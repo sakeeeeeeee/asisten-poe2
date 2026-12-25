@@ -1,5 +1,7 @@
 # Tahap 0: Pembuktian Mesin PoB Implementation Plan
 
+> **Sebagian rencana ini sudah diganti.** Kalau isinya berbeda, yang berlaku adalah [keputusan Tahap 0](../notes/2026-12-25-tahap-0-keputusan.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Membuktikan bahwa mesin hitung PoB bisa dijalankan tanpa layar, di Linux dan di laptop Windows pemain, dengan angka yang sama seperti PoB.
