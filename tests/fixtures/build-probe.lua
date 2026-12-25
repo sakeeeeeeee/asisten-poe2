@@ -25,6 +25,13 @@ function methods.wear(params)
 	return save(build)
 end
 
+-- Takes a passive and those on the way to it, and returns the build file.
+function methods.allocate(params)
+	local build = main.modes["BUILD"]
+	build.spec:AllocNode(build.spec.nodes[params.id])
+	return save(build)
+end
+
 -- Makes the next calculations break inside PoB.
 function methods.breakPob(params)
 	local calcsTab = common.classes.CalcsTab

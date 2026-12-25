@@ -3,5 +3,6 @@
   "skip": -3,
   "durabilityWeight": { "seimbang": 0.5, "tahan": 0.75, "sakit": 0.25 },
   "craft": { "useful": 1, "share": 25, "max": 3, "shelf": 12 },
-  "trade": { "target": 5, "stats": 12, "smallest": 0.2, "speed": 10 }
+  "trade": { "target": 5, "stats": 12, "smallest": 0.2, "speed": 10 },
+  "levelUp": { "passives": 5, "supports": 3, "swapFrom": 8 }
 }

@@ -283,3 +283,20 @@ class Work {
     return value;
   }
 }
+
+/** Runs a plan that asks for trials, in parts, so that a check of an item can come in between. */
+export async function followPlan<T, R, Answer>(plan: Generator<T[], R, Answer[]>, ask: (trials: T[]) => Promise<Answer[]>): Promise<R> {
+  let size = 5;
+  let next = plan.next();
+  while (!next.done) {
+    const answers: Answer[] = [];
+    while (answers.length < next.value.length) {
+      const part = next.value.slice(answers.length, answers.length + size);
+      const start = performance.now();
+      answers.push(...(await ask(part)));
+      size = Math.max(1, Math.min(40, Math.floor((REQUEST_MS * part.length) / (performance.now() - start))));
+    }
+    next = plan.next(answers);
+  }
+  return next.value;
+}

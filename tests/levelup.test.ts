@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { planLevelUp } from "../app/core/levelup.ts";
+import type { LevelUp, LevelUpNumbers, LevelUpTrial, Passive, Stats, Support, Unmet } from "../app/core/types.ts";
+
+// Which passives and support gems to advise, with a make-believe engine.
+
+const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"];
+const nilai = (score: number, lain: Partial<LevelUpNumbers> = {}): LevelUpNumbers => {
+  const stats = (n: number) => ({ Life: 1, ...Object.fromEntries(HITS.map((t) => [`${t}MaximumHitTaken`, 1000 * (1 + n / 100)])) }) as Stats;
+  const dps = { value: null, kind: "skill" } as const;
+  const caps = { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 };
+  return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null, mana: { before: 10, after: 12 }, ...lain };
+};
+const passive = (id: number, points: number, lain: Partial<Passive> = {}): Passive =>
+  ({ id, name: `P${id}`, kind: "Notable", points, path: Array.from({ length: points }, (_, i) => `j${i}`), hasAttributes: false, stats: ["10% x"], uncounted: [], ...lain });
+const support = (name: string, tier = 1, family = name.replace(/ I+$/, "")): Support => ({ id: name, name, tier, family, text: `Supports ${name}` });
+type Mesin = (trial: LevelUpTrial) => LevelUpNumbers | { error: string };
+function rencana(data: LevelUp, mesin: Mesin, tier?: number) {
+  const langkah = planLevelUp(data, "seimbang", tier ?? null);
+  let next = langkah.next();
+  while (!next.done) next = langkah.next(next.value.map(mesin));
+  return next.value;
+}
+const KOSONG: LevelUp = { passives: [], skill: null };
+
+test("passive diurutkan menurut nilai per poin, paling banyak lima", () => {
+  const passives = [passive(1, 1), passive(2, 2), passive(3, 5), passive(4, 3), passive(5, 1), passive(6, 4), passive(7, 2), passive(8, 1, { kind: "Normal" })];
+  const skor: Record<number, number> = { 1: 1, 2: 6, 3: 10, 4: 0, 5: -2, 6: 4, 7: 5, 8: 2 };
+  const r = rencana({ ...KOSONG, passives }, ({ passive }) => nilai(skor[passive!]));
+  assert.deepEqual(r.passives.map((p) => [p.name, p.score, p.perPoint]), [["P2", 6, 3], ["P7", 5, 2.5], ["P3", 10, 2], ["P1", 1, 1], ["P6", 4, 1]]);
+  assert.deepEqual([r.onePoint!.name, r.onePoint!.kind, r.tried], ["P8", "Normal", 8]);
+  assert.ok(!("id" in r.passives[0]));
+});
+
+test("passive yang gagal dihitung dilewati, dan tanpa passive tidak ada saran", () => {
+  const r = rencana({ ...KOSONG, passives: [passive(1, 1), passive(2, 1)] }, ({ passive }) => (passive === 1 ? { error: "x" } : nilai(0)));
+  assert.deepEqual([r.passives, r.onePoint, r.support], [[], null, null]);
+});
+
+const SKILL: NonNullable<LevelUp["skill"]> = {
+  name: "Ice Strike", tier: 1,
+  gems: [{ index: 2, name: "Lama I", tier: 1, family: "Lama" }, { index: 3, name: "Kuat I", tier: 1, family: "Kuat" }],
+  supports: [support("Baru I"), support("Biasa I"), support("Lama II", 2), support("Mahal I"), support("Tinggi I", 3)],
+};
+const TAMBAH: Record<string, number> = { "Baru I": 12, "Biasa I": 4, "Lama II": 9, "Mahal I": 20, "Tinggi I": 50 };
+const BUTUH: Unmet = { what: "Dex", needs: 30, has: 25, item: "Support Gems" };
+const mesinGem: Mesin = ({ remove, add }) => {
+  const lepas = remove === 2 ? -3 : remove === 3 ? -15 : 0;
+  if (add === "Mahal I") return nilai(20 + lepas, { unmet: [BUTUH] });
+  return nilai((add ? TAMBAH[add] : 0) + lepas);
+};
+
+test("support: nilai yang terpasang, pengganti yang paling lemah, dan tambahan untuk soket kosong", () => {
+  const { support: s } = rencana({ passives: [], skill: SKILL }, mesinGem);
+  assert.deepEqual([s!.skill, s!.tier, s!.gems], ["Ice Strike", 1, [{ name: "Lama I", worth: 3 }, { name: "Kuat I", worth: 15 }]]);
+  // Not what the character lacks the attributes for, and not a higher tier than it uses.
+  assert.deepEqual(s!.swaps.map((a) => [a.name, a.replaces, a.score]), [["Baru I", "Lama I", 9], ["Biasa I", "Lama I", 1]]);
+  assert.deepEqual(s!.additions.map((a) => [a.name, a.replaces, a.score]), [["Baru I", null, 12], ["Biasa I", null, 4]]);
+  assert.deepEqual([s!.additions[0].mana, s!.additions[0].text], [{ before: 10, after: 12 }, "Supports Baru I"]);
+});
+
+test("support: tier lebih tinggi, dan versi lebih tinggi mengganti versi lamanya", () => {
+  const { support: s } = rencana({ passives: [], skill: { ...SKILL, gems: [...SKILL.gems].reverse() } }, mesinGem, 2);
+  assert.equal(s!.tier, 2);
+  assert.ok(s!.swaps.some((a) => a.name === "Lama II" && a.replaces === "Lama I" && a.score === 6));
+  // It cannot be next to its own older version.
+  assert.ok(!s!.additions.some((a) => a.name === "Lama II"));
+});
+
+test("support: skill tanpa support hanya mendapat tambahan", () => {
+  const { support: s } = rencana({ passives: [], skill: { ...SKILL, gems: [] } }, mesinGem);
+  assert.deepEqual([s!.gems, s!.swaps, s!.additions.map((a) => a.name)], [[], [], ["Baru I", "Biasa I"]]);
+});

@@ -8,17 +8,18 @@ import { TOOLS } from "./claude/tools.ts";
 import { AppError } from "./core/errors.ts";
 import { listOwned, notAdvised, spend } from "./core/craft.ts";
 import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
+import { planLevelUp } from "./core/levelup.ts";
 import { planTrade, type TradeSearch, tradeUrl } from "./core/trade.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TrialResult, View,
+  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, LevelUpAnswer, LevelUpPlan, PobStatus, Resources, ShelfView,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, View,
 } from "./core/types.ts";
-import { CURRENCIES, INFINITE, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
+import { CURRENCIES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import { judgeItem, needsMatched } from "./core/verdict.ts";
-import { CraftAdvisor, type CraftInput } from "./crafts.ts";
+import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
 import { choosePob, completeTrees, removeOldCopies } from "./engine/guard.ts";
@@ -52,9 +53,6 @@ type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers";
 
 const CRAFT_CHOICES: CraftChoices = { share: 25, allowRiskyWorn: false, gamePatch: null };
 const SHARES = [10, 25, 50, 100];
-
-/** So many trials take about a quarter of a second. */
-const TRADE_TRIALS = 20;
 
 const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
 
@@ -90,6 +88,7 @@ export class Assistant {
   #done: Done[] = [];
   /** The last plan for buying, because the player opens it right after seeing it. */
   #trade: { info: BuildInfo; key: string; plan: TradeSearch } | null = null;
+  #levelUp: { info: BuildInfo; key: string; plan: LevelUpPlan } | null = null;
   /** The engine is opening another build, so what it says now is not about `#loaded`. */
   #isLoading = false;
   #shelfRun = 0;
@@ -383,37 +382,60 @@ export class Assistant {
   async #planTrade(choices: TradeChoices): Promise<{ plan: TradeSearch; league: string; cannotOpen: string | null }> {
     const { slot, target, needsSpeed } = choices;
     if (!TRADE_TARGETS.includes(target)) throw new AppError("bad_params", JSON.stringify(choices));
+    return this.#forCharacter(async (loaded, { focus, league }) => {
+      const { info } = loaded;
+      const cannotOpen = info.realm !== null && info.realm !== "PoE2" ? "Karakter ini bukan dari PoE2 di PC, jadi pencariannya tidak bisa dibuka."
+        : !league ? "Nama league-mu belum diketahui. Impor lagi karaktermu dari akunmu di PoB, atau isi nama league-nya di Resource." : null;
+      const key = JSON.stringify([slot, target, needsSpeed, focus]);
+      if (this.#trade?.info !== info || this.#trade.key !== key) {
+        const tradeSlot = await this.#service.tradeSlot(slot);
+        const plan = await followPlan(planTrade(tradeSlot, tradeSlot.worn, info, { focus, target, needsSpeed }), (trials) => this.#service.tryCrafts(trials, { later: false }));
+        this.#checkSame(loaded);
+        this.#trade = { info, key, plan };
+      }
+      return { plan: this.#trade.plan, league, cannotOpen };
+    });
+  }
+
+  /** Does something with the character that is loaded, and once more with the next one when that comes in between. */
+  async #forCharacter<T>(work: (loaded: Loaded, character: Character) => Promise<T>): Promise<T> {
     for (let attempt = 1; ; attempt++) {
       const loaded = this.#loaded;
       const character = this.#active();
       if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
       if (!loaded || !character) throw new AppError("no_build", "no character is loaded");
       if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
-      const { info } = loaded;
-      const { focus, league } = character;
-      const key = JSON.stringify([slot, target, needsSpeed, focus]);
-      const cannotOpen = info.realm !== null && info.realm !== "PoE2" ? "Karakter ini bukan dari PoE2 di PC, jadi pencariannya tidak bisa dibuka."
-        : !league ? "Nama league-mu belum diketahui. Impor lagi karaktermu dari akunmu di PoB, atau isi nama league-nya di Resource." : null;
       try {
-        if (this.#trade?.info !== info || this.#trade.key !== key) {
-          const tradeSlot = await this.#service.tradeSlot(slot);
-          const steps = planTrade(tradeSlot, tradeSlot.worn, info, { focus, target, needsSpeed });
-          let next = steps.next();
-          while (!next.done) {
-            const results: TrialResult[] = [];
-            // In parts, so that a check of an item can come in between.
-            for (let i = 0; i < next.value.length; i += TRADE_TRIALS)
-              results.push(...(await this.#service.tryCrafts(next.value.slice(i, i + TRADE_TRIALS), { later: false })));
-            next = steps.next(results);
-          }
-          if (this.#loaded !== loaded) throw new AppError("superseded", "the character has changed");
-          this.#trade = { info, key, plan: next.value };
-        }
-        return { plan: this.#trade.plan, league, cannotOpen };
+        return await work(loaded, character);
       } catch (error) {
         if (!(error instanceof AppError && error.code === "superseded") || attempt === 3) throw error;
       }
       await this.#changes;
+    }
+  }
+
+  #checkSame(loaded: Loaded): void {
+    if (this.#loaded !== loaded) throw new AppError("superseded", "the character has changed");
+  }
+
+  // ---- Levelling up ------------------------------------------------------------
+
+  /** Which passives and support gems to take next. tier: up to which support gems, or null for what the character uses already. */
+  async planLevelUp(tier: number | null = null): Promise<LevelUpAnswer> {
+    try {
+      if (tier !== null && !(SUPPORT_TIERS as readonly number[]).includes(tier)) throw new AppError("bad_params", String(tier));
+      return await this.#forCharacter(async (loaded, { focus }) => {
+        const { info } = loaded;
+        const key = JSON.stringify([tier, focus]);
+        if (this.#levelUp?.info !== info || this.#levelUp.key !== key) {
+          const plan = await followPlan(planLevelUp(await this.#service.levelUp(), focus, tier), (trials) => this.#service.tryLevelUp(trials));
+          this.#checkSame(loaded);
+          this.#levelUp = { info, key, plan };
+        }
+        return { ok: true, plan: this.#levelUp.plan };
+      });
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
     }
   }
 

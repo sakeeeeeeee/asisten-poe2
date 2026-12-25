@@ -748,5 +748,6 @@ local directory = debug.getinfo(1, "S").source:match("^@(.*)[/\\]")
 dofile(directory .. "/craft.lua")(api, core)
 dofile(directory .. "/lookup.lua")(api, core)
 dofile(directory .. "/trade.lua")(api, core)
+dofile(directory .. "/levelup.lua")(api, core)
 
 return api

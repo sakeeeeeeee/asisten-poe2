@@ -1,0 +1,66 @@
+// Which passives and support gems to take next. It only says what one step from here is worth. A plan
+// for the whole tree is for PoB itself.
+import { round1 } from "./numbers.ts";
+import thresholds from "./thresholds.json" with { type: "json" };
+import type { Focus, LevelUp, LevelUpNumbers, LevelUpPlan, LevelUpTrial, PassiveAdvice, Support, SupportAdvice, Worth } from "./types.ts";
+import { weigh } from "./verdict.ts";
+
+const LIMITS = thresholds.levelUp;
+
+type Result = LevelUpNumbers | { error: string };
+/** Asks for trials, and ends with the advice. */
+export type LevelUpPlanning = Generator<LevelUpTrial[], LevelUpPlan, Result[]>;
+
+/** tier: the highest tier of support gem to look at, or null for what the character uses already. */
+export function* planLevelUp({ passives, skill }: LevelUp, focus: Focus, tier: number | null): LevelUpPlanning {
+  const worthOf = (result: Result): Worth | null => ("error" in result ? null : weigh(result, focus));
+
+  const results = passives.length ? yield passives.map(({ id }) => ({ passive: id })) : [];
+  const advice = passives.flatMap(({ id: _id, ...passive }, i): PassiveAdvice[] => {
+    const worth = worthOf(results[i]);
+    return worth && worth.score > 0 ? [{ ...passive, ...worth, perPoint: round1(worth.score / passive.points) }] : [];
+  }).sort((a, b) => b.perPoint - a.perPoint || a.points - b.points);
+
+  return {
+    passives: advice.filter(({ kind }) => kind === "Notable").slice(0, LIMITS.passives),
+    onePoint: advice.find(({ points }) => points === 1) ?? null,
+    tried: passives.length,
+    support: skill && (yield* planSupports(skill, tier ?? skill.tier, worthOf)),
+  };
+}
+
+function* planSupports(
+  { name, gems, supports }: NonNullable<LevelUp["skill"]>, tier: number, worthOf: (result: Result) => Worth | null,
+): Generator<LevelUpTrial[], NonNullable<LevelUpPlan["support"]>, Result[]> {
+  const within = supports.filter((support) => support.tier <= tier);
+  const results = yield [...gems.map(({ index }) => ({ remove: index })), ...within.map(({ id }) => ({ add: id }))];
+  const worths = gems.map((_, i) => worthOf(results[i])).map((worth) => (worth ? round1(-worth.score) : null));
+
+  const describe = ({ id: _id, family: _family, ...support }: Support, replaces: string | null, result: Result): SupportAdvice[] => {
+    const worth = worthOf(result);
+    // Without the attributes that it needs a support gem cannot be used.
+    if (!worth || "error" in result || result.unmet.length > 0 || worth.score < thresholds.craft.useful) return [];
+    return [{ ...support, ...worth, replaces, mana: result.mana }];
+  };
+  const best = (advice: SupportAdvice[]) => advice.sort((a, b) => b.score - a.score).slice(0, LIMITS.supports);
+
+  const added = within.map((support, i) => ({ support, result: results[gems.length + i] }));
+  const additions = best(added.filter(({ support }) => !gems.some(({ family }) => family === support.family))
+    .flatMap(({ support, result }) => describe(support, null, result)));
+
+  // The best ones in place of the one that does the least, and higher versions in place of their own.
+  const weakest = gems.map((gem, i) => ({ ...gem, worth: worths[i] ?? Infinity })).sort((a, b) => a.worth - b.worth)[0];
+  const scoreOf = (result: Result) => worthOf(result)?.score ?? -Infinity;
+  const candidates = !weakest ? [] : [
+    ...added.filter(({ support }) => !gems.some(({ family }) => family === support.family))
+      .sort((a, b) => scoreOf(b.result) - scoreOf(a.result)).slice(0, LIMITS.swapFrom).map(({ support }) => ({ support, old: weakest })),
+    ...added.flatMap(({ support }) => gems.filter((gem) => gem.family === support.family && gem.tier < support.tier).map((old) => ({ support, old }))),
+  ];
+  const swapped = candidates.length ? yield candidates.map(({ support, old }) => ({ remove: old.index, add: support.id })) : [];
+  return {
+    skill: name, tier,
+    gems: gems.map((gem, i) => ({ name: gem.name, worth: worths[i] })),
+    swaps: best(candidates.flatMap(({ support, old }, i) => describe(support, old.name, swapped[i]))),
+    additions,
+  };
+}

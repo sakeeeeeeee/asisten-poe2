@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, GearDetail, PoolEntry, SkillChoice, SkillDps, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, GearDetail, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -137,6 +137,16 @@ export class EngineService {
   /** What the trade site needs to know to search for this slot. Fails with `bad_slot`. */
   tradeSlot(slot: string): Promise<TradeSlot> {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "tradeSlot", { slot }) });
+  }
+
+  /** The passives that are close, and the support gems that fit the main skill. */
+  levelUp(): Promise<LevelUp> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "levelUp") });
+  }
+
+  /** About 15 ms for each trial, and ten times as much for a character of a high level. */
+  tryLevelUp(trials: LevelUpTrial[]): Promise<(LevelUpNumbers | { error: string })[]> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "tryLevelUp", { trials }) });
   }
 
   /** The names of all runes and essences that PoB knows. */

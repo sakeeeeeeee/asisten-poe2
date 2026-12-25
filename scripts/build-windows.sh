@@ -29,7 +29,7 @@ mkdir -p "$package/engine/lua" "$package/engine/vendor"
 (cd "$root/engine/host" && "${zig[@]}" cc -target x86_64-windows-gnu -std=gnu17 -O2 -s -Wall -Wextra \
 	-I "$dev/luajit/src" -o "$work/pobhost.exe" pobhost.c pobhost.rc -lole32 -lshell32 -luuid -lntdll)
 cp "$work/pobhost.exe" "$package/Tes Mesin PoB.exe"
-cp "$root"/engine/lua/{selftest,stubs,api,craft,lookup,trade}.lua "$package/engine/lua/"
+cp "$root"/engine/lua/{selftest,stubs,api,craft,lookup,trade,levelup}.lua "$package/engine/lua/"
 cp "$root"/engine/vendor/* "$package/engine/vendor/"
 cp "$root"/tests/fixtures/reference.{xml,json} "$package/"
 sed 's/$/\r/' "$root/packaging/BACA DULU.txt" >"$package/BACA DULU.txt"

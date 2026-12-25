@@ -367,6 +367,78 @@ export type TradeView = {
   share: CraftChoices["share"];
 };
 
+// ---- Levelling up --------------------------------------------------------------
+
+/** A passive close to those that the character has. */
+export type Passive = {
+  id: number;
+  name: string;
+  kind: "Notable" | "Normal";
+  /** How many points it takes from here. */
+  points: number;
+  /** The names of all passives on the way, this one last. */
+  path: string[];
+  /** Whether some on the way let the player choose an attribute. Those are not in the numbers. */
+  hasAttributes: boolean;
+  stats: string[];
+  /** Those of `stats` that PoB does not fully understand. */
+  uncounted: string[];
+};
+
+export type Support = {
+  id: string;
+  name: string;
+  /** I to V in the game: the level of the Uncut Support Gem that it takes. */
+  tier: number;
+  /** The same for "Crescendo I" and "Crescendo II". */
+  family: string;
+  text: string;
+};
+
+export type LevelUp = {
+  passives: Passive[];
+  /** The main skill, or null when the build has none. */
+  skill: { name: string; /** The highest tier of support gem on any skill. */ tier: number; gems: { index: number; name: string; tier: number; family: string }[]; supports: Support[] } | null;
+};
+
+/** With a passive and those on the way to it, or with other support gems for the main skill. */
+export type LevelUpTrial = { passive?: number; remove?: number; add?: string };
+export const SUPPORT_TIERS = [1, 2, 3, 4, 5] as const;
+
+/** What one step is worth, in percent like for an item. */
+export type Worth = { score: number; durability: number; dpsChange: number | null };
+
+export type PassiveAdvice = Omit<Passive, "id"> & Worth & { perPoint: number };
+
+export type SupportAdvice = Omit<Support, "id" | "family"> & Worth & {
+  /** The support gem that it takes the place of, or null when it needs an empty socket. */
+  replaces: string | null;
+  mana: { before: number; after: number } | null;
+};
+
+export type LevelUpPlan = {
+  /** The best per point first. */
+  passives: PassiveAdvice[];
+  /** The best for a single point, also when it is not a notable. */
+  onePoint: PassiveAdvice | null;
+  /** How many passives were tried. */
+  tried: number;
+  support: {
+    skill: string;
+    /** Up to which tier was looked. */
+    tier: number;
+    /** What the skill has now, with what each is worth. null: PoB could not tell. */
+    gems: { name: string; worth: number | null }[];
+    swaps: SupportAdvice[];
+    additions: SupportAdvice[];
+  } | null;
+};
+
+export type LevelUpAnswer = { ok: true; plan: LevelUpPlan } | { ok: false; message: string };
+
+/** mana: what the main skill costs, or null. */
+export type LevelUpNumbers = Omit<TrialNumbers, "weapon"> & { mana: { before: number; after: number } | null };
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {
