@@ -43,6 +43,8 @@ export class ClaudeReader {
   }
 
   async #answer(name: ToolName, input: any): Promise<Reply> {
+    // Right after the start the app does not know yet what there is.
+    await Promise.race([this.#assistant.ready, new Promise((done) => setTimeout(done, MAX_WAIT).unref())]);
     for (let attempt = 1; ; attempt++) {
       // While a character is being read, what is on the screen is about to change.
       for (let waited = 0; this.#assistant.view.busy && waited < MAX_WAIT; waited += WAIT) await sleep(WAIT);

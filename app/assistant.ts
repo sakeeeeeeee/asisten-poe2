@@ -2,6 +2,9 @@
 // keeps the shelf. The screens show `view` and call the methods.
 import { randomUUID } from "node:crypto";
 import { basename, join } from "node:path";
+import { ClaudeReader } from "./claude/answers.ts";
+import { ClaudeServer } from "./claude/pipe.ts";
+import { TOOLS } from "./claude/tools.ts";
 import { AppError } from "./core/errors.ts";
 import { listOwned, notAdvised, spend } from "./core/craft.ts";
 import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
@@ -74,6 +77,11 @@ export class Assistant {
   #loaded: Loaded | null = null;
   #stopWatching = () => {};
   readonly #evaluations = new Map<string, Evaluation>();
+  readonly #claude: ClaudeServer;
+  #claudeRead: View["claude"]["lastRead"] = null;
+  #claudeProblem: string | null = null;
+  /** Switching on and off, one after the other. */
+  #claudeWork: Promise<void> = Promise.resolve();
   #rules: CraftRules;
   #done: Done[] = [];
   /** The engine is opening another build, so what it says now is not about `#loaded`. */
@@ -95,9 +103,18 @@ export class Assistant {
     this.#service = new EngineService({ host: options.host, script: options.script });
     this.#advisor = new CraftAdvisor(this.#service, () => this.#emit());
     this.#rules = newestRules(bundledRules, readRules(importedRules));
+    this.#claude = new ClaudeServer({
+      dataDir: options.dataDir,
+      reader: new ClaudeReader(this),
+      onRead: (tool) => {
+        this.#claudeRead = { tool: TOOLS.find(({ name }) => name === tool)?.title ?? tool, at: Date.now() };
+        this.#emit();
+      },
+    });
     if (store.notice) this.#notices.set("data", store.notice);
     this.#busy = "Memeriksa Path of Building…";
     this.#view = this.#buildView();
+    void this.#switchClaude();
     this.ready = this.rescan().then(() => {
       this.#isReady = true;
       this.#emit();
@@ -128,6 +145,7 @@ export class Assistant {
     if (this.#isClosed) return;
     this.#isClosed = true;
     this.#stopWatching();
+    await this.#switchClaude();
     this.#advisor.update(null);
     await this.#service.close();
     await this.idle();
@@ -319,7 +337,33 @@ export class Assistant {
     });
   }
 
+  // ---- Claude ------------------------------------------------------------------
+
+  /** Lets the Claude app on this computer read what is here, or no longer. */
+  setClaudeAccess(isAllowed: boolean): Promise<Answer> {
+    return this.#answer(async () => {
+      await this.#save((state) => void (state.claude = { isAllowed: isAllowed === true }));
+      await this.#switchClaude();
+      this.#emit();
+      if (this.#claudeProblem) throw new AppError("refused", this.#claudeProblem);
+    });
+  }
+
   // ---- Inside ------------------------------------------------------------------
+
+  /** Makes the pipe to Claude like the player wants it. */
+  #switchClaude(): Promise<void> {
+    this.#claudeWork = this.#claudeWork.then(async () => {
+      this.#claudeProblem = null;
+      if (!this.#isClosed && this.#store.state.claude?.isAllowed)
+        await this.#claude.start().catch(() => (this.#claudeProblem = "Claude belum bisa membaca aplikasi ini, karena folder datanya tidak bisa ditulis. Kosongkan ruang di disk, lalu matikan dan nyalakan lagi izinnya."));
+      else {
+        await this.#claude.stop();
+        await ClaudeServer.clean(this.#options.dataDir).catch(() => {});
+      }
+    });
+    return this.#claudeWork;
+  }
 
   async #spend({ league, resource }: Done, amount: number): Promise<void> {
     await this.#save((state) => {
@@ -650,6 +694,7 @@ export class Assistant {
       leagues: Object.keys(state.resources).filter(Boolean).sort(),
       resources,
       craft: this.#craftView(resources),
+      claude: { isAllowed: state.claude?.isAllowed ?? false, lastRead: this.#claudeRead, problem: this.#claudeProblem },
       craftNames: this.#craftNames,
     };
   }

@@ -302,6 +302,8 @@ export type State = {
   resources: Record<string, Resources>;
   /** Since stage 2, so older data does not have it. */
   craft?: CraftChoices;
+  /** Since stage 3. Whether the Claude app may read what is here. */
+  claude?: { isAllowed: boolean };
 };
 
 /** What the player chose for the suggestions. */
@@ -376,6 +378,14 @@ export type ShelfView = {
   canDiscard: boolean;
 };
 
+export type ClaudeView = {
+  isAllowed: boolean;
+  /** The last thing that Claude has read since the app was opened: the title of the tool, and when. */
+  lastRead: { tool: string; at: number } | null;
+  /** For the player: why it does not work although it is allowed. */
+  problem: string | null;
+};
+
 /** The names of items of which it is not known where they have room. */
 export type Unreadable = { worn: string[]; shelf: string[] };
 
@@ -419,6 +429,7 @@ export type View = {
   leagues: string[];
   resources: Resources;
   craft: CraftView;
+  claude: ClaudeView;
   craftNames: { runes: string[]; essences: string[] };
 };
 
