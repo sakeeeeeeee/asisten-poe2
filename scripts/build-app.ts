@@ -52,6 +52,7 @@ const host = process.platform === "win32" ? "pobhost.exe" : "pobhost";
 for (const [from, to] of [
   ["app/ui/index.html", "ui/index.html"],
   ["app/ui/styles.css", "ui/styles.css"],
+  ["packaging/icon.ico", "icon.ico"],
   [`.dev/bin/${host}`, `engine/${host}`],
   ["engine/lua", "engine/lua"],
   ["engine/vendor", "engine/vendor"],

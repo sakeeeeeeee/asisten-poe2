@@ -16,7 +16,7 @@ function rencana(answer: LevelUpAnswer): LevelUpPlan {
 test("passive dan support untuk karakter yang aktif", async () => {
   const { app } = await siap(dukung(kuat, "Ice Strike", "Rapid Attacks I"));
   const p = rencana(await app.planLevelUp());
-  assert.ok(p.tried > 0 && p.passives.every((x, i) => x.score > 0 && (i === 0 || x.perPoint <= p.passives[i - 1].perPoint)));
+  assert.ok(p.tried > 0 && p.passives.every((x, i) => x.perPoint >= 0.2 && (i === 0 || x.perPoint <= p.passives[i - 1].perPoint)));
   assert.equal(p.support!.skill, "Ice Strike");
   const terpasang = p.support!.gems.find((g) => g.name === "Rapid Attacks I")!;
   assert.ok(terpasang.worth! > 0, JSON.stringify(p.support!.gems));

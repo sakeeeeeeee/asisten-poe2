@@ -153,7 +153,7 @@ function special(
 ): SlotVerdict {
   const isTooHigh = level > context.level;
   return {
-    slot, replaces, score, notes, durability: 0, dpsChange: null, changes: reasons.slice(0, 1), lostOnScore: false,
+    slot, replaces, score, notes, durability: 0, dpsChange: null, changes: reasons.slice(0, 1), lostOnScore: false, isOwnScale: true,
     verdict: isTooHigh && verdict !== "LEWATI" ? "SIMPAN" : verdict,
     keepUntilLevel: isTooHigh && verdict !== "LEWATI" ? level : null,
     reasons: [...(isTooHigh ? [`Hanya level yang kurang: butuh level ${level}, kamu level ${context.level}`] : []), ...(reasons.length ? reasons : ["Tidak ada angka yang berubah"])].slice(0, MAX_REASONS),

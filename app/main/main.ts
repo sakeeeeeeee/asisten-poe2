@@ -1,10 +1,10 @@
 // The window around the app. Decides what the screens may ask for, reads the clipboard when the
 // player comes to the window, and keeps everything else out.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, screen, session, shell } from "electron";
 import { Assistant } from "../assistant.ts";
 import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
@@ -24,6 +24,7 @@ const folder = (name: string, usual: string) => app.commandLine.getSwitchValue(n
 const appData = folder("app-data", app.getPath("appData"));
 const documents = folder("documents", app.getPath("documents"));
 const dataDir = folder("data-dir", join(appData, "Asisten PoE2"));
+const PLACE = join(dataDir, "jendela.json");
 
 app.setName("Asisten PoE2");
 // What the browser part of Electron stores stays apart from the player's data.
@@ -42,6 +43,7 @@ if (app.requestSingleInstanceLock()) {
   app.on("window-all-closed", () => app.quit());
   app.on("before-quit", (event) => {
     if (!assistant) return;
+    if (window && !window.isDestroyed()) writePlace(window);
     // First let the engine stop and the last change reach the disk.
     event.preventDefault();
     const closing = assistant;
@@ -84,9 +86,10 @@ async function start(): Promise<void> {
 function openWindow(assistant: Assistant): void {
   // The tests use a hidden window. Drawn off the screen, because Chromium draws a hidden one once a second.
   const isHidden = app.commandLine.hasSwitch("hidden");
+  const place = readPlace();
   window = new BrowserWindow({
-    width: 1100, height: 800, minWidth: 480, minHeight: 600,
-    title: "Asisten PoE2", backgroundColor: "#14171a", show: !isHidden,
+    ...place.bounds, minWidth: 480, minHeight: 600, alwaysOnTop: place.isOnTop,
+    title: "Asisten PoE2", icon: join(HERE, "icon.ico"), backgroundColor: "#111417", show: !isHidden,
     webPreferences: { preload: join(HERE, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, offscreen: isHidden },
   });
   const { webContents } = window;
@@ -94,6 +97,7 @@ function openWindow(assistant: Assistant): void {
   webContents.on("will-navigate", (event) => event.preventDefault());
   const stop = assistant.onChange((view) => webContents.send("view", view));
   window.on("closed", stop);
+  window.on("close", () => writePlace(window!));
   void window.loadFile(PAGE);
 
   app.on("browser-window-focus", async () => {
@@ -107,6 +111,30 @@ function openWindow(assistant: Assistant): void {
   });
 }
 
+type Place = { bounds: { width: number; height: number; x?: number; y?: number }; isOnTop: boolean };
+
+/** Where the window was the last time, when that is still on a screen. */
+function readPlace(): Place {
+  const usual: Place = { bounds: { width: 1100, height: 800 }, isOnTop: false };
+  try {
+    const { bounds, isOnTop } = JSON.parse(readFileSync(PLACE, "utf8")) as Place;
+    const { workArea } = screen.getDisplayMatching(bounds as Required<Place["bounds"]>);
+    const isVisible = bounds.x! < workArea.x + workArea.width - 100 && bounds.x! + bounds.width > workArea.x + 100
+      && bounds.y! >= workArea.y - 10 && bounds.y! < workArea.y + workArea.height - 50;
+    return { bounds: isVisible ? bounds : usual.bounds, isOnTop: isOnTop === true };
+  } catch {
+    return usual; // The first time, or a file that cannot be read.
+  }
+}
+
+function writePlace(window: BrowserWindow): void {
+  try {
+    writeFileSync(PLACE, JSON.stringify({ bounds: window.getNormalBounds(), isOnTop: window.isAlwaysOnTop() } satisfies Place));
+  } catch {
+    // The window opens at its usual place then.
+  }
+}
+
 /** Answers our own page only, and only the methods in the contract. */
 function answerScreens(assistant: Assistant): void {
   const answer = (channel: string, handler: (...args: any[]) => unknown) =>
@@ -114,11 +142,15 @@ function answerScreens(assistant: Assistant): void {
       if (event.senderFrame?.url !== pathToFileURL(PAGE).href) throw new Error("not our page");
       return handler(...args);
     });
-  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem }));
+  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem, isOnTop: window?.isAlwaysOnTop() ?? false, version: app.getVersion() }));
   for (const method of METHODS) answer(method, (...args) => (assistant[method] as (...args: unknown[]) => unknown)(...args));
   answer("openLink", (name: unknown) => {
     const url = findLink(String(name), assistant);
     return url ? shell.openExternal(url) : undefined;
+  });
+  answer("setOnTop", (isOnTop: unknown) => {
+    window!.setAlwaysOnTop(isOnTop === true);
+    writePlace(window!);
   });
   answer("choosePobFolder", async () => {
     const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pilih folder Path of Building (PoE2)", properties: ["openDirectory"] });

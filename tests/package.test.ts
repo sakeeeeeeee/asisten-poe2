@@ -31,7 +31,7 @@ describe("paket untuk pemain", { skip }, () => {
     for (const name of [
       "Asisten PoE2.exe", "BACA DULU.txt", "LICENSE", "LICENSES.chromium.html", "resources/app/main.js", "resources/app/preload.cjs",
       "resources/app/ui/index.html", "resources/app/engine/pobhost.exe", "resources/app/engine/lua/bridge.lua",
-      "resources/app/engine/lua/craft.lua", "resources/app/engine/lua/lookup.lua", "resources/app/engine/lua/trade.lua", "resources/app/engine/lua/levelup.lua", "resources/app/engine/lua/flasks.lua", "resources/app/claude/asisten-poe2.mcpb", "resources/app/LICENSES.txt",
+      "resources/app/engine/lua/craft.lua", "resources/app/engine/lua/lookup.lua", "resources/app/engine/lua/trade.lua", "resources/app/engine/lua/levelup.lua", "resources/app/engine/lua/flasks.lua", "resources/app/claude/asisten-poe2.mcpb", "resources/app/icon.ico", "resources/app/LICENSES.txt",
       "resources/app/engine/vendor/LICENSE.md", "resources/app/engine/reference.xml",
     ]) assert.ok(files.includes(name), `tidak ada: ${name}`);
     assert.deepEqual(files.filter((name) => /node_modules|\.test\.|\.dev|\.superpowers|\.ts$|state\.json/.test(name)), []);

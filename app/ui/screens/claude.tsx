@@ -37,7 +37,7 @@ function WhatIsRead() {
       <b>Yang bisa dibaca Claude</b>
       <ul>
         <li>Karakter yang sedang dipakai, gear-nya, dan riwayatnya</li>
-        <li>Rak, resource, dan saran craft</li>
+        <li>Rak, resource, saran craft, dan saran naik level</li>
         <li>Hasil cek item, dan data item atau stat dari PoB</li>
       </ul>
       <p>Claude hanya membaca. Ia tidak bisa mengubah apa pun di sini, di PoB, atau di game.</p>

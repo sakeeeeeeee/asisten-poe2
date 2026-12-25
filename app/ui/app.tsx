@@ -2,6 +2,7 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
+import { ICONS, Mark } from "./icons.tsx";
 import { Notices } from "./parts.tsx";
 import { BuyScreen } from "./screens/buy.tsx";
 import { CharacterScreen } from "./screens/character.tsx";
@@ -19,6 +20,8 @@ function App() {
   const [view, setView] = useState<View | null>(null);
   const [tab, setTab] = useState<Tab>("character");
   const [itemText, setItemText] = useState("");
+  const [isOnTop, setOnTop] = useState(false);
+  const [version, setVersion] = useState("");
 
   useEffect(() => {
     const showItem = (text: string) => {
@@ -26,7 +29,9 @@ function App() {
       setTab("check");
     };
     const stops = [api.onView(setView), api.onItem(showItem)];
-    void api.hello().then(({ view, item }) => {
+    void api.hello().then(({ view, item, isOnTop, version }) => {
+      setOnTop(isOnTop);
+      setVersion(version);
       setView((newer) => newer ?? view);
       if (item) showItem(item);
     });
@@ -39,13 +44,22 @@ function App() {
   return (
     <div class="shell">
       <nav aria-label="Menu">
-        <b>Asisten PoE2</b>
+        <b class="brand"><Mark />Asisten PoE2</b>
         {Object.entries(TABS).map(([key, name]) => (
           <button key={key} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>
-            {name}{key === "shelf" && view.shelf.length > 0 && <span class="num">{view.shelf.length}</span>}
+            {ICONS[key as Tab]}<span>{name}</span>{key === "shelf" && view.shelf.length > 0 && <span class="num count">{view.shelf.length}</span>}
           </button>
         ))}
         <p class="dim small busy" role="status">{view.busy}</p>
+        <label class="check small pin">
+          <input type="checkbox" checked={isOnTop} onChange={(e) => {
+            const isOnTop = e.currentTarget.checked;
+            setOnTop(isOnTop);
+            void api.setOnTop(isOnTop);
+          }} />
+          <span>Jendela selalu di atas</span>
+        </label>
+        <span class="dim small version">Versi {version}</span>
       </nav>
       <main data-ready={view.isReady}>
         <Notices view={view} />

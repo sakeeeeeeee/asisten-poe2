@@ -50,7 +50,7 @@ function Item({ item, onRemove }: { item: ShelfView; onRemove: () => void }) {
         <td class={item.rarity}>{item.itemName}</td>
         <td>{best?.slot ?? ""}</td>
         <td>
-          {best ? <span class={best.verdict}>{verdictText(best)}</span> : item.verdict || item.note ? "–" : "Menghitung…"}
+          {best ? <span class={`badge ${best.verdict}`}>{verdictText(best)}</span> : item.verdict || item.note ? "–" : "Menghitung…"}
           {item.canDiscard && <div class="dim small">boleh dibuang</div>}
         </td>
         <td>

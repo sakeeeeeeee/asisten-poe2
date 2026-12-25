@@ -1,4 +1,5 @@
 // Naik level: which passives and support gems are worth most from here.
+import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, type PassiveAdvice, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
@@ -38,7 +39,7 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
 }
 
 const describeWorth = ({ dpsChange, durability }: Worth) =>
-  [...(dpsChange ? [`DPS ${percent(dpsChange)}`] : []), ...(durability ? [`ketahanan ${percent(durability)}`] : [])].join(", ");
+  [...(dpsChange ? [`DPS ${percent(dpsChange)}`] : []), ...(durability ? [`${dpsChange ? "ketahanan" : "Ketahanan"} ${percent(durability)}`] : [])].join(", ");
 
 function Passives({ plan: { passives, onePoint, tried } }: { plan: LevelUpPlan }) {
   const isListed = passives.some((passive) => passive.points === 1 && passive.name === onePoint?.name);
@@ -88,7 +89,9 @@ type SupportsProps = { support: LevelUpPlan["support"]; tier: number | null; set
 function Supports({ support, tier, setTier }: SupportsProps) {
   if (!support) return <section><h2>Support gem</h2><div class="card"><b>Belum ada skill utama</b><p>Pilih dulu skill utamamu di Karakterku.</p></div></section>;
   const { skill, gems, swaps, additions } = support;
-  const isSilent = (name: string | null) => gems.some((gem) => gem.name === name && gem.worth === 0);
+  const isSilent = (name?: string | null) => gems.some((gem) => gem.name === name && gem.worth === 0);
+  const names = [...new Set([...swaps, ...additions].map(({ name }) => name))];
+  const offers: Offer[] = names.map((name) => ({ swap: swaps.find((s) => s.name === name), addition: additions.find((s) => s.name === name) }));
   return (
     <section>
       <div class="row section">
@@ -107,40 +110,41 @@ function Supports({ support, tier, setTier }: SupportsProps) {
           ))}
         </ul>
       )}
-      {swaps.length === 0 && additions.length === 0 && (
+      {offers.length === 0 && (
         <div class="card"><b>Belum ada yang lebih baik</b><p>Sampai tier ini, tidak ada support gem yang menaikkan nilai minimal 1%.</p></div>
       )}
-      {swaps.length > 0 && (
-        <>
-          <h3 class="sub">Ganti yang terpasang</h3>
-          <div class="stack">{swaps.map((advice) => <SupportCard key={advice.name} advice={advice} isOldSilent={isSilent(advice.replaces)} />)}</div>
-        </>
-      )}
-      {additions.length > 0 && (
-        <>
-          <h3 class="sub">Kalau ada soket yang kosong</h3>
-          <div class="stack">{additions.map((advice) => <SupportCard key={advice.name} advice={advice} isOldSilent={false} />)}</div>
-        </>
-      )}
+      {offers.length > 0 && <div class="stack">{offers.map((offer) => <SupportCard key={(offer.swap ?? offer.addition!).name} {...offer} isOldSilent={isSilent(offer.swap?.replaces)} />)}</div>}
     </section>
   );
 }
 
-function SupportCard({ advice, isOldSilent }: { advice: SupportAdvice; isOldSilent: boolean }) {
-  const { name, tier, text, replaces, score, mana } = advice;
+type Offer = { swap?: SupportAdvice; addition?: SupportAdvice };
+
+/** One card for each support gem, in place of another one and in an empty socket. */
+function SupportCard({ swap, addition, isOldSilent }: Offer & { isOldSilent: boolean }) {
+  const { name, tier, text } = (swap ?? addition)!;
   return (
     <article class="card tight">
       <div class="row">
         <h3>{name}</h3>
         <span class="chip">tier {tier}</span>
-        <span class="end num score up">Nilai {percent(score)}</span>
       </div>
       <p>{text}</p>
-      <p class="dim small num">
-        {replaces && `Menggantikan ${replaces}. `}{describeWorth(advice)}
-        {mana && mana.before !== mana.after && `. Mana per pakai ${formatNumber(mana.before)} → ${formatNumber(mana.after)}`}.
-      </p>
-      {isOldSilent && <p class="small TERGANTUNG">PoB tidak melihat efek {replaces} di hitungan ini. Baca dulu gunanya sebelum menggantinya.</p>}
+      <ul class="ways num">
+        {swap && <Way advice={swap}>Menggantikan <b>{swap.replaces}</b></Way>}
+        {addition && <Way advice={addition}>Di soket yang kosong</Way>}
+      </ul>
+      {isOldSilent && <p class="small TERGANTUNG">PoB tidak melihat efek {swap!.replaces} di hitungan ini. Baca dulu gunanya sebelum menggantinya.</p>}
     </article>
   );
 }
+
+const Way = ({ advice, children }: { advice: SupportAdvice; children: ComponentChildren }) => (
+  <li class="row">
+    <span>{children}</span>
+    <span class="dim small">
+      {describeWorth(advice)}{advice.mana && advice.mana.before !== advice.mana.after && `. Mana per pakai ${formatNumber(advice.mana.before)} → ${formatNumber(advice.mana.after)}`}
+    </span>
+    <span class="end score up">Nilai {percent(advice.score)}</span>
+  </li>
+);

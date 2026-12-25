@@ -71,7 +71,7 @@ function Result({ verdict, result, character, text }: { verdict: ItemVerdict; re
   const [best] = verdict.slots;
   if (!best) return <div class="card"><b class={verdict.rarity}>{verdict.itemName}</b><p>{verdict.noSlot}</p></div>;
   return (
-    <div class="card">
+    <div class="card result">
       <div class="row">
         <span class={`verdict ${best.verdict}`} data-testid="putusan">{verdictText(best)}</span>
         <span>
@@ -79,7 +79,7 @@ function Result({ verdict, result, character, text }: { verdict: ItemVerdict; re
         </span>
         {hasScore(best) && <span class="dim num end" data-testid="nilai">Nilai {percent(best.score)}</span>}
       </div>
-      <div class={verdict.rarity}>{verdict.itemName}</div>
+      <div class={`name ${verdict.rarity}`}>{verdict.itemName}</div>
       <ul class="num" data-testid="alasan">{best.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
       {best.notes.length > 0 && <div class="notes small">{best.notes.map((note) => <p key={note}>{note}</p>)}</div>}
       <div class="row">

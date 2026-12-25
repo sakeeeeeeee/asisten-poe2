@@ -18,7 +18,8 @@ export function* planLevelUp({ passives, skill }: LevelUp, focus: Focus, tier: n
   const results = passives.length ? yield passives.map(({ id }) => ({ passive: id })) : [];
   const advice = passives.flatMap(({ id: _id, ...passive }, i): PassiveAdvice[] => {
     const worth = worthOf(results[i]);
-    return worth && worth.score > 0 ? [{ ...passive, ...worth, perPoint: round1(worth.score / passive.points) }] : [];
+    const perPoint = worth ? round1(worth.score / passive.points) : 0;
+    return worth && perPoint >= LIMITS.perPoint ? [{ ...passive, ...worth, perPoint }] : [];
   }).sort((a, b) => b.perPoint - a.perPoint || a.points - b.points);
 
   return {

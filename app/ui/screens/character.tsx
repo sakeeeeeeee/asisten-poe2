@@ -6,6 +6,7 @@ import { type NextStep, nextSteps } from "../../core/next.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, LevelUpPlan, Resist, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
+import { Arrow } from "../icons.tsx";
 import { Against, BuildList, CodeForm, Confirm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
 
 const RESISTS: Resist[] = ["Fire", "Cold", "Lightning", "Chaos"];
@@ -66,7 +67,7 @@ export function CharacterScreen({ view, character, open }: Props) {
               return [
                 <span>{type}</span>,
                 <progress class={`bar ${type}`} max={cap} value={Math.max(0, value)} aria-label={`${type} Resistance`} />,
-                <span class="n">{value} / {cap}%</span>,
+                <span class={`n ${value < 0 ? "down" : ""}`}>{value < 0 ? `−${-value}` : value} / {cap}%</span>,
               ];
             })}
           </div>
@@ -118,11 +119,12 @@ function Next({ view, character, open }: Props) {
       </div>
       {steps.length === 0 && !isBusy && <p>Belum ada yang bisa menaikkan karaktermu sekarang. Lanjutkan grinding, dan cek item yang kamu temukan.</p>}
       <ol class="nextsteps">
-        {steps.map(({ tab, title, score }) => (
+        {steps.map(({ tab, title, score, note }) => (
           <li key={title}>
             <button onClick={() => open(tab)}>
               <span>{title}</span>
-              <span class={`num ${score === null ? "dim small" : "score up"}`}>{score === null ? "sambil grinding" : `Nilai ${percent(score)}`}</span>
+              <span class={`num end ${score === null ? "dim small" : "score up"}`}>{note ?? `Nilai ${percent(score!)}`}</span>
+              <Arrow />
             </button>
           </li>
         ))}
@@ -201,7 +203,7 @@ function History({ character: { history } }: { character: CharacterView }) {
               return (
                 <tr key={version.savedAt}>
                   <td>{formatDate(version.savedAt)}</td>
-                  <td class="n">{version.level}</td>
+                  <td class="n" aria-label={`Level ${version.level}`}>{version.level}</td>
                   <td class="n">{formatNumber(version.stats.Life)}</td>
                   <td class="n">{version.dps.value === null ? "–" : formatNumber(version.dps.value)}</td>
                   <td>{!older ? <span class="dim">versi pertama</span> : changes.length === 0 ? <span class="dim">tidak ada catatan</span> : changes.map((change) => <div key={change}>{change}</div>)}</td>

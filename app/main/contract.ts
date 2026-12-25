@@ -18,10 +18,12 @@ export const LINKS = {
 export type LinkName = keyof typeof LINKS | `craft-source:${number}`;
 
 /** The first answer to the page: what to show, and an item that was on the clipboard before it was ready. */
-export type Hello = { view: View; item: string | null };
+export type Hello = { view: View; item: string | null; /** The window stays above the game. */ isOnTop: boolean; version: string };
 
 export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   hello(): Promise<Hello>;
+  /** Whether the window stays above the others, for example next to the game. */
+  setOnTop(isOnTop: boolean): Promise<void>;
   /** Opens a page in the player's browser: one of LINKS, or the source of a rule for currency, by its number. */
   openLink(name: LinkName): Promise<void>;
   /** Lets the player point out where PoB is. */

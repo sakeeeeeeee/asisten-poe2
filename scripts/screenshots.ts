@@ -1,0 +1,109 @@
+// Takes a picture of every screen, with the example character and a made-up player, in docs/gambar
+// or in the folder that is given. For the documentation, and to compare before and after a change.
+//   npm run screenshots -- [folder] [--width=480]
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import electron from "electron";
+import { _electron } from "playwright-core";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const args = process.argv.slice(2);
+const width = Number(args.find((arg) => arg.startsWith("--width="))?.slice(8) ?? 1100);
+const out = resolve(args.find((arg) => !arg.startsWith("--")) ?? join(ROOT, "docs/gambar"));
+const POB = join(ROOT, ".dev/pob-installed");
+
+const { denganMod, dukung, kuat, pakai } = await import("../tests/fixtures/builds.ts");
+const { flaskBagus, helmSoketKosong, quarterstaff, ringFire30, ringImpor } = await import("../tests/fixtures/items.ts");
+
+const home = await mkdtemp(join(tmpdir(), "gambar-"));
+const [appData, documents] = [join(home, "Roaming"), join(home, "Documents")];
+const dataDir = join(appData, "Asisten PoE2");
+const builds = join(documents, "Path of Building (PoE2)", "Builds");
+await Promise.all([join(dataDir, "pob"), builds, out].map((dir) => mkdir(dir, { recursive: true })));
+await symlink(POB, join(appData, "Path of Building Community (PoE2)"), "junction");
+await symlink(POB, join(dataDir, "pob", "0.28.1"), "junction");
+
+const base = pakai(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet", helmSoketKosong), "Ring 2", ringImpor)
+  .replace("</PathOfBuilding2>", '<Import lastRealm="PoE2" lastLeague="Standard"/></PathOfBuilding2>');
+const at = (level: number, life: number) => denganMod(base, `+${life} to maximum Life`).replace('level="60"', `level="${level}"`);
+const save = (xml: string) => writeFile(join(builds, "Contoh.xml"), xml);
+
+const app = await _electron.launch({
+  executablePath: electron as unknown as string,
+  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`],
+});
+try {
+  const page = await app.firstWindow();
+  await page.setViewportSize({ width, height: 800 });
+  await page.locator("main[data-ready=true]").waitFor();
+  const shoot = async (name: string) => {
+    await page.waitForTimeout(150);
+    // As high as the page is, so that nothing falls off.
+    const height = Math.max(600, Math.min(2200, await page.evaluate(() => Math.ceil((document.querySelector("main") as HTMLElement).scrollHeight))));
+    await page.setViewportSize({ width, height });
+    await page.screenshot({ path: join(out, `${name}.png`) });
+    await page.setViewportSize({ width, height: 800 });
+    console.log(name);
+  };
+  const tab = (name: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  const settle = async () => {
+    await page.waitForTimeout(600);
+    await page.waitForFunction(() => !/Menghitung|Menghitung ulang/.test(document.body.innerText), null, { timeout: 60_000 });
+  };
+
+  await shoot("panduan-awal");
+  await save(at(57, 0));
+  await page.getByRole("button", { name: /Contoh/ }).click({ timeout: 30_000 }).catch(async () => {
+    await page.getByRole("button", { name: /Periksa|Cari|lagi/ }).first().click();
+    await page.getByRole("button", { name: /Contoh/ }).click();
+  });
+  await page.getByRole("button", { name: "Pakai Ice Strike" }).click();
+  await page.getByRole("heading", { name: "Contoh" }).waitFor();
+  for (const [level, life] of [[58, 40], [59, 40], [60, 90]]) {
+    await page.waitForTimeout(1200);
+    await save(at(level, life));
+    await page.getByText(`level ${level}`, { exact: false }).first().waitFor();
+  }
+  await tab("Resource");
+  for (const [name, count] of [["Exalted", 12], ["Regal", 3], ["Chaos", 8]] as const) {
+    await page.getByLabel(name, { exact: true }).fill(String(count));
+    await page.getByLabel(name, { exact: true }).press("Tab");
+  }
+  await page.getByLabel("Tambah essence atau rune").fill("Desert Rune");
+  await page.getByRole("button", { name: "Tambah", exact: true }).click();
+  await tab("Cek item");
+  for (const item of [ringFire30, flaskBagus, quarterstaff]) {
+    await page.getByLabel("Teks item").fill(item);
+    await page.getByTestId("putusan").waitFor();
+    if (item === ringFire30) {
+      await page.getByRole("button", { name: "Lihat rincian" }).click();
+      await shoot("cek-item");
+    }
+    await page.getByRole("button", { name: "Simpan ke Rak" }).click();
+    await page.getByText("Tersimpan di Rak.").waitFor();
+    await page.getByRole("button", { name: "Kosongkan" }).click();
+  }
+  await tab("Karakterku");
+  await settle();
+  await shoot("karakterku");
+  await tab("Naik level");
+  await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
+  await shoot("naik-level");
+  await tab("Rak");
+  await settle();
+  await shoot("rak");
+  await tab("Resource");
+  await settle();
+  await shoot("resource");
+  await tab("Beli");
+  await page.getByLabel("Slot").selectOption("Ring 1");
+  await page.locator('article[data-slot="Ring 1"][aria-busy=false]').waitFor();
+  await shoot("beli");
+  await tab("Tanya Claude");
+  await shoot("tanya-claude");
+} finally {
+  await app.close();
+  await rm(home, { recursive: true, force: true, maxRetries: 5 });
+}

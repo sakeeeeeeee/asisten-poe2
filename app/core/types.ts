@@ -135,6 +135,8 @@ export type SlotVerdict = {
   notes: string[];
   /** true: there was nothing alike to compare it with, so the score says nothing. */
   hasNoScore?: boolean;
+  /** true: a flask or charm. The score is about what it does itself, and not about the character. */
+  isOwnScale?: boolean;
   /** true: LEWATI only because of the score, so quality and runes could still save the item. */
   lostOnScore: boolean;
 };

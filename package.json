@@ -1,6 +1,6 @@
 {
   "name": "poe2-helper",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build-app.ts",
     "start": "npm run -s build && electron app/dist",
-    "package": "node scripts/package-app.ts"
+    "package": "node scripts/package-app.ts",
+    "screenshots": "npm run -s build && node scripts/screenshots.ts",
+    "icon": "node scripts/icon.ts"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",

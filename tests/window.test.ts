@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
-import { reference, tambahSkill } from "./fixtures/builds.ts";
+import { kuat, reference, tambahSkill } from "./fixtures/builds.ts";
 import { teks, useJendela } from "./window-helpers.ts";
 
 const { komputerBaru, buka } = useJendela();
@@ -116,4 +117,36 @@ test("warna tema memenuhi kontras", async () => {
   for (const name of ["text", "dim", "accent", "pakai", "tergantung", "lewati", "simpan", "rare", "magic", "unique"])
     for (const di of latar) assert.ok(kontras(name, di) >= 4.5, `${name} di ${di}: ${kontras(name, di).toFixed(2)}`);
   for (const di of latar) assert.ok(kontras("edge", di) >= 3, `garis di ${di}`);
+});
+
+test("jendela selalu di atas, dan tempatnya diingat", async () => {
+  const k = await komputerBaru();
+  await k.pasangPob();
+  await k.simpan("monk", kuat);
+  const { page, app } = await buka(k);
+  await page.getByRole("button", { name: /monk/ }).click();
+  await page.getByRole("button", { name: "Pakai Ice Strike" }).click();
+  const pin = page.getByLabel("Jendela selalu di atas");
+  assert.equal(await pin.isChecked(), false);
+  await pin.check();
+  const keadaan = (a: typeof app) => a.evaluate(({ BrowserWindow }) => { const [w] = BrowserWindow.getAllWindows(); return { ...w.getNormalBounds(), isOnTop: w.isAlwaysOnTop() }; });
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 30, width: 700, height: 650 }));
+  const sebelum = await keadaan(app);
+  assert.equal(sebelum.isOnTop, true);
+  await app.close();
+  const lagi = await buka(k);
+  const sesudah = await keadaan(lagi.app);
+  assert.equal(sesudah.isOnTop, true);
+  // With a scaled screen Windows rounds these.
+  for (const sisi of ["x", "y", "width", "height"] as const) assert.ok(Math.abs(sesudah[sisi] - sebelum[sisi]) <= 3, `${sisi}: ${sesudah[sisi]} dan ${sebelum[sisi]}`);
+  assert.equal(await lagi.page.getByLabel("Jendela selalu di atas").isChecked(), true);
+  await lagi.app.close();
+  // On a screen that is gone, or a broken file: the usual place.
+  for (const isi of ['{"bounds":{"x":90000,"y":90000,"width":700,"height":650},"isOnTop":false}', "rusak"]) {
+    await writeFile(join(k.dataDir, "jendela.json"), isi);
+    const { app } = await buka(k);
+    const { width, height } = await keadaan(app);
+    assert.ok(Math.abs(width - 1100) <= 3 && Math.abs(height - 800) <= 3, `${isi}: ${width} x ${height}`);
+    await app.close();
+  }
 });

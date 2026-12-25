@@ -21,6 +21,7 @@ const [made] = await packager({
   name: NAME,
   platform: "win32",
   arch: "x64",
+  icon: join(ROOT, "packaging/icon.ico"),
   electronVersion: devDependencies.electron,
   // The engine is a program of its own, which cannot start from inside an archive.
   asar: false,

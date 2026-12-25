@@ -30,6 +30,17 @@ test("paling banyak tiga, yang paling menaikkan nilai dulu", () => {
   ]);
 });
 
+test("flask dan charm punya nilainya sendiri, jadi tidak diurutkan bersama yang lain", () => {
+  const flask = rak("Flask Besar", "PAKAI", 100, "Life Flask");
+  Object.assign(flask.verdict.slots[0], { isOwnScale: true });
+  const steps = nextSteps(view([flask, rak("Cincin", "PAKAI", 4)], [], petunjuk), null);
+  assert.deepEqual(steps.map((s) => [s.title, s.score, s.note]), [
+    ["Pakai Cincin di Ring 1", 4, null], ["Pakai Flask Besar di Life Flask", null, "lebih baik dari yang sekarang"], ["Cari Ring 2 dengan +20 to maximum Life", null, "sambil grinding"],
+  ]);
+  Object.assign(flask.verdict.slots[0], { replaces: null });
+  assert.equal(nextSteps(view([flask]), null)[0].note, "slotnya masih kosong");
+});
+
 test("craft dan petunjuk grinding mengisi yang kosong", () => {
   const steps = nextSteps(view([], [craft], petunjuk), null);
   assert.deepEqual(steps.map((s) => [s.tab, s.title, s.score]), [["resources", "Pasang rune di Topi (Helmet)", 2], ["resources", "Cari Ring 2 dengan +20 to maximum Life", null]]);
