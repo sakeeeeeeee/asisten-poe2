@@ -141,6 +141,7 @@ describe("yang menghalangi", () => {
     const fire = (before: number, after: number) => judgeOne({ before: { FireResist: before }, after: { ...lebihTahan(20), FireResist: after } });
     assert.equal(fire(75, 70).verdict, "TERGANTUNG");
     assert.equal(fire(75, 70).reasons[0], "Fire Resistance turun di bawah batas, 75% → 70%");
+    assert.equal(fire(75, -3).reasons[0], "Fire Resistance turun di bawah batas, 75% → −3%");
     assert.equal(fire(40, 30).verdict, "PAKAI");
     const chaos = judgeOne({ before: { ChaosResist: 75 }, after: { ...lebihTahan(20), ChaosResist: 60 } });
     assert.equal(chaos.verdict, "PAKAI");

@@ -15,7 +15,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - Tahap 0 (pembuktian mesin) selesai dibuat di Linux, di branch `tahap-0-mesin-pob`. 85 tes lulus, termasuk 15 di Wine.
 - **Terbukti di Windows asli pada 25 Des 2026.** `hasil-tes.txt` dari laptop pemilik berisi `HASIL: LULUS` dengan PoB 0.28.1: build contoh cocok (114 angka), build Monk pemilik cocok (116 angka), ganti ring cocok (26 angka). Tidak ada file PoB atau build yang berubah.
 - **Tahap 1 (aplikasi) sudah dibuat** di branch `tahap-1-aplikasi`: Panduan awal, Karakterku, Cek item, Rak, dan Resource. Zip untuk pemilik ada di `dist/asisten-poe2.zip`.
-- **Tahap 1 belum selesai:** pemeriksaan bersama pemilik (rencana Task 11, langkah 3) belum dilakukan, yaitu tiga item dari game dicocokkan dengan jendela PoB dan lima build dari class berbeda. Tahap 2 menunggu itu.
+- **Pemeriksaan Tahap 1 (25 Des 2026):** ganti item di build pemilik sama dengan jendela PoB, dan sembilan build publik dari delapan class lain cocok (1.006 angka, 0 beda). Yang tersisa hanya bagian pemilik: membuka aplikasinya sendiri dan mencoba item yang disalin dari game.
 
 ## Kalau folder ini belum punya riwayat Git
 

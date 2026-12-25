@@ -28,6 +28,21 @@ Adds 1 to 4 Physical Damage to Attacks (implicit)
 +30(26-30)% to Fire Resistance
 `;
 
+/** Copies the ring on the other hand. Common on real characters, and with an apostrophe in its name. */
+export const kalandrasTouch = `Item Class: Rings
+Rarity: Unique
+Kalandra's Touch
+Ring
+--------
+Item Level: 82
+--------
+Reflects opposite Ring
+--------
+Power is a matter of perspective.
+--------
+Mirrored
+`;
+
 /** One line that PoB does not know at all. */
 export const ringDenganBarisNgawur = ringFire30 + "Grants a Tiny Hat to nearby Goats\n";
 

@@ -4,7 +4,7 @@ import { useEngine } from "./compare-helpers.ts";
 import { denganMod, gantiSkill, kuat, pakai, reference } from "./fixtures/builds.ts";
 import {
   body, bow, charm, flask, greathammer, helmQuality10, helmQuality10DenganRune, helmSoketKosong, helmTanpaQuality, jewel,
-  mace, ringAdvanced, ringDenganBarisNgawur, ringFire30, shield,
+  kalandrasTouch, mace, ringAdvanced, ringDenganBarisNgawur, ringFire30, shield,
 } from "./fixtures/items.ts";
 
 // What the engine says about an item besides its numbers: why it cannot be used, what comes off
@@ -106,6 +106,17 @@ test("matchWorn tidak menambah soket dan tidak mengubah yang sudah setara", asyn
   assert.equal((await compare(ringFire30, { matchWorn: true })).slots[0].added, null);
   // Corrupted items can no longer be changed.
   assert.equal((await compare(`${helmSoketKosong}--------\nCorrupted\n`, { matchWorn: true })).slots[0].added, null);
+});
+
+test("Kalandra's Touch meniru ring di tangan lain", async () => {
+  const { unread, slots } = await compareWith(kuat, kalandrasTouch);
+  assert.deepEqual(unread, []);
+  // Ember Loop has 25% fire and 24% lightning resistance, Frost Band 26% cold and 22% fire.
+  const selisih = (slot: string) => {
+    const { before, after } = slots.find((s) => s.slot === slot)!;
+    return [after.FireResist - before.FireResist, after.ColdResist - before.ColdResist, after.LightningResist - before.LightningResist];
+  };
+  assert.deepEqual([selisih("Ring 1"), selisih("Ring 2")], [[-3, 26, -24], [3, -26, 24]]);
 });
 
 test("teks Advanced Mod Descriptions sama hasilnya", async () => {

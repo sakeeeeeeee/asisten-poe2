@@ -94,7 +94,7 @@ function judgeSlot(slot: SlotResult, item: CompareResult, context: Context, matc
       : []),
   ];
   const caps = lostCaps.map((type) =>
-    `${type} Resistance turun di bawah batas, ${slot.before[`${type}Resist`]}% → ${slot.after[`${type}Resist`]}%`);
+    `${type} Resistance turun di bawah batas, ${resist(slot.before[`${type}Resist`])}% → ${resist(slot.after[`${type}Resist`])}%`);
   const others = differences.filter((d) => !lostCaps.some((type) => d.reason.startsWith(`${type} Resistance `)));
   // With something in the way the changes do not matter to the player.
   const reasons = isBlocked ? blockers : [...blockers, ...caps, ...others.map((d) => d.reason)];

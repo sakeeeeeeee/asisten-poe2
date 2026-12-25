@@ -17,13 +17,20 @@ Catatan ini berlaku di atas [rencana Tahap 1](../plans/2026-12-25-tahap-1-aplika
 
 - Semua tes mesin Tahap 0 berjalan di Windows asli, tanpa WSL. Tes `selftest` dan `windows` dilewati di Windows karena butuh Linux atau Wine.
 - Dengan PoB dan build pemilik: buka pertama 10 detik (sekali untuk setiap versi PoB), berikutnya 2,5 detik, cek ring 0,8 detik. File PoB dan build tidak berubah.
+- **Ganti item sama dengan jendela PoB.** Di salinan build Monk pemilik, tiga item berformat Ctrl+C (quarterstaff, ring di kedua slot, body armour) dipasang lewat jendela PoB 0.28.1 lalu disimpan. Ke-13 angka yang dipakai aplikasi sama di keempat kasus, dan 116 angka lain di file juga cocok.
+- **Build dari class lain cocok.** Sembilan karakter publik level 99-100 dari poe.ninja dibuka dan disimpan di jendela PoB 0.28.1, setelah angka lamanya dihapus: Shadow, Druid, Huntress, Mercenary, Ranger, Sorceress (dua), Warrior, dan Witch. Dua memakai minion dan dua memakai Chaos Inoculation. 1.006 angka dibandingkan, 0 beda.
+- **Menempel item yang sudah dipakai tidak mengubah angka** di semua slot gear kesembilan build itu, kecuali weapon set yang tidak dipakai skill utama, yang memang tidak dicoba.
 - Aplikasi dari zip menyala di folder dengan spasi dan huruf beraksen, tanpa permintaan internet.
 
 ## Belum terbukti
 
-- Hasil ganti item di karakter pemilik dibandingkan dengan jendela PoB (Task 11, langkah 3).
-- Lima build asli dari class berbeda, termasuk satu build minion.
+- Teks item yang benar-benar disalin dari game pemilik. Ketiga item di atas ditulis dengan format Ctrl+C, bukan disalin dari game.
+- Pemakaian oleh pemilik sendiri: aplikasinya belum pernah ia buka.
 - Pembaruan PoB sungguhan. Yang dites adalah versi buatan: satu rusak, satu berfungsi.
+
+## Cara mengulang pencocokan dengan jendela PoB
+
+Jangan memakai PoB pemilik. Salin `.dev/pob-installed` ke folder lain, hapus `installed.cfg`, dan lengkapi `TreeData` dari PoB terpasang supaya PoB tidak mengunduhnya. Tanpa `installed.cfg`, PoB menyimpan pengaturan dan build di foldernya sendiri. Taruh build di `Builds/` tanpa elemen `PlayerStat`, atur `defaultItemQuality="0"` dan `migrateAugments="false"` di `Settings.xml`, buka tiap build, lalu tekan Ctrl+S. Setelah itu `loadBuild` harus memberi `mismatches` kosong. Build orang lain tidak disimpan di repositori.
 
 ## Dibiarkan
 
