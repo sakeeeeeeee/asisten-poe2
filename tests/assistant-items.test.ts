@@ -77,7 +77,12 @@ test("resource disimpan per league", async () => {
   assert.ok(app.view.craftNames.essences.includes("Lesser Essence of the Body"));
 
   await app.setLeague("Standard");
-  assert.deepEqual(await app.setResources("Standard", { currency: { Exalted: 3 }, items: [{ name: "Desert Rune", count: 2 }] }), { ok: true });
+  // All at once: none may undo another.
+  const jawaban = await Promise.all([["Exalted", 3], ["Desert Rune", 2], ["Vaal", 1], ["Desert Rune", 4], ["Lesser Body Rune", 0]].map(([nama, n]) => app.setCount("Standard", nama as string, n as number)));
+  assert.ok(jawaban.every((j) => j.ok));
+  assert.deepEqual(app.view.resources, { currency: { Exalted: 3, Vaal: 1 }, items: [{ name: "Desert Rune", count: 4 }, { name: "Lesser Body Rune", count: 0 }] });
+  await Promise.all([app.setCount("Standard", "Vaal", null), app.setCount("Standard", "Lesser Body Rune", null), app.setCount("Standard", "tidak ada", null)]);
+  assert.deepEqual(app.view.resources, { currency: { Exalted: 3 }, items: [{ name: "Desert Rune", count: 4 }] });
   const exalted = () => app.view.resources.currency.Exalted;
   await app.setLeague("Hardcore");
   assert.equal(exalted(), undefined);
@@ -85,7 +90,7 @@ test("resource disimpan per league", async () => {
   assert.equal(exalted(), 3);
   assert.deepEqual(app.view.leagues, ["Hardcore", "Standard"]);
   for (const Exalted of [-1, 1.5, Number.NaN, "3" as unknown as number])
-    assert.equal((await app.setResources("Standard", { currency: { Exalted }, items: [] })).ok, false);
+    assert.equal((await app.setCount("Standard", "Exalted", Exalted)).ok, false);
   assert.equal(exalted(), 3);
 });
 

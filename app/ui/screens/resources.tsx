@@ -1,6 +1,6 @@
 // Resource: what the player has, filled in by hand, for each league, and what to do with it.
 import { useState } from "preact/hooks";
-import { CURRENCIES, type Resources, type View } from "../../core/types.ts";
+import { CURRENCIES, type View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { ErrorText, useAnswer, useDraft } from "../parts.tsx";
 import { Crafts, GamePatch } from "./crafts.tsx";
@@ -9,11 +9,7 @@ export function ResourceScreen({ view }: { view: View }) {
   const { resources, craftNames } = view;
   const league = view.character?.league ?? "";
   const [error, run] = useAnswer();
-  const save = (change: Partial<Resources>) => run(() => api.setResources(league, { ...resources, ...change }));
-  const setCount = (name: string, count: number | null) => save({
-    items: count === null ? resources.items.filter((item) => item.name !== name)
-      : resources.items.map((item) => (item.name === name ? { name, count } : item)),
-  });
+  const setCount = (name: string, count: number | null) => run(() => api.setCount(league, name, count));
   return (
     <>
       <div class="row">
@@ -26,14 +22,11 @@ export function ResourceScreen({ view }: { view: View }) {
       </p>
       <div class="fields">
         {CURRENCIES.map((name) => (
-          <Count key={name} label={name} value={resources.currency[name] ?? null} onSave={(count) => {
-            const { [name]: _old, ...others } = resources.currency;
-            return save({ currency: count === null ? others : { ...others, [name]: count } });
-          }} />
+          <Count key={name} label={name} value={resources.currency[name] ?? null} onSave={(count) => setCount(name, count)} />
         ))}
       </div>
       <AddItem names={[...craftNames.essences, ...craftNames.runes]} onAdd={(name) =>
-        resources.items.some((item) => item.name === name) ? Promise.resolve(true) : save({ items: [...resources.items, { name, count: 1 }] })} />
+        resources.items.some((item) => item.name === name) ? Promise.resolve(true) : setCount(name, 1)} />
       <ul class="items">
         {resources.items.map(({ name, count }) => (
           <li key={name}>

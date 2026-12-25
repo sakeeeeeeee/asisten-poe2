@@ -6,7 +6,7 @@ import type { Assistant } from "../app/assistant.ts";
 import { ClaudeReader } from "../app/claude/answers.ts";
 import { INSTRUCTIONS, type Reply, TOOLS } from "../app/claude/tools.ts";
 import { formatNumber, percent } from "../app/core/numbers.ts";
-import { sampai, useKomputer } from "./assistant-helpers.ts";
+import { isiResource, sampai, useKomputer } from "./assistant-helpers.ts";
 import { denganMod, gantiSkill, kuat, pakai } from "./fixtures/builds.ts";
 import { helmQuality10DenganRune, helmSoketKosong, jewel, ringAdvanced, ringFire30, ringImpor } from "./fixtures/items.ts";
 
@@ -92,7 +92,7 @@ test("rak panjang dipotong, dan jumlah aslinya disebut", async () => {
 
 test("resource dan saran sama dengan layar Resource", async () => {
   const { app } = await siap(pakai(pakai(kuat, "Helmet", helmSoketKosong), "Ring 2", ringImpor));
-  await app.setResources("", { currency: { Exalted: 3, Vaal: 1 }, items: [{ name: "Desert Rune", count: 1 }] });
+  await isiResource(app, { Exalted: 3, Vaal: 1 }, [{ name: "Desert Rune", count: 1 }]);
   assert.match((await tanya(app, "resource_dan_saran")).sumber.sibuk!, /masih menghitung/i);
   await app.idle();
   const { isi, sumber } = await tanya(app, "resource_dan_saran");

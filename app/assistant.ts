@@ -15,7 +15,7 @@ import type {
   Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, PobStatus, Resources, ShelfView,
   SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, View,
 } from "./core/types.ts";
-import { INFINITE } from "./core/types.ts";
+import { CURRENCIES, INFINITE } from "./core/types.ts";
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput } from "./crafts.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
@@ -237,12 +237,21 @@ export class Assistant {
     this.#emit();
   }
 
-  setResources(league: string, resources: Resources): Promise<Answer> {
+  /** How many of a currency, an essence or a rune the player has. null: it goes from the list. Only this
+   * one, because the screen may not know yet what was changed just before. */
+  setCount(league: string, name: string, count: number | null): Promise<Answer> {
     return this.#answer(async () => {
-      const counts = [...Object.values(resources.currency), ...resources.items.map((item) => item.count)];
-      if (!counts.every((count) => Number.isInteger(count) && count >= 0))
-        throw new AppError("bad_resources", "counts must be whole numbers from 0");
-      await this.#save((state) => void (state.resources[league] = resources));
+      if (count !== null && !(Number.isInteger(count) && count >= 0)) throw new AppError("bad_resources", "counts must be whole numbers from 0");
+      await this.#save((state) => {
+        const { currency, items } = (state.resources[league] ??= { currency: {}, items: [] });
+        const known = items.find((item) => item.name === name);
+        if (isCurrency(name)) {
+          if (count === null) delete currency[name];
+          else currency[name] = count;
+        } else if (count === null) state.resources[league].items = items.filter((item) => item !== known);
+        else if (known) known.count = count;
+        else items.push({ name, count });
+      });
       this.#emit();
     });
   }
@@ -713,6 +722,8 @@ export class Assistant {
     return { id, itemName: verdict.itemName, rarity: verdict.rarity, text, verdict, note: null, canDiscard: verdict.slots[0]?.verdict === "LEWATI" };
   }
 }
+
+const isCurrency = (name: string): name is (typeof CURRENCIES)[number] => (CURRENCIES as readonly string[]).includes(name);
 
 /** The rules that the player imported before, or null when that file is gone or broken. */
 function readRules(json: string | null): CraftRules | null {

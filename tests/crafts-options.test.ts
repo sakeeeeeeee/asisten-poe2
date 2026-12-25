@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { Assistant } from "../app/assistant.ts";
 import { bundledRules } from "../app/core/craft-rules.ts";
 import type { Answer, Resources } from "../app/core/types.ts";
-import { useKomputer } from "./assistant-helpers.ts";
+import { isiResource, useKomputer } from "./assistant-helpers.ts";
 import { kuat, pakai } from "./fixtures/builds.ts";
 import { helmSoketKosong, ringImpor } from "./fixtures/items.ts";
 
@@ -14,7 +14,7 @@ import { helmSoketKosong, ringImpor } from "./fixtures/items.ts";
 const { komputerBaru, buka, siap } = useKomputer();
 
 const denganRare = pakai(kuat, "Ring 2", ringImpor);
-const isi = (app: Assistant, currency: Resources["currency"], items: Resources["items"] = []) => app.setResources("", { currency, items });
+const isi = isiResource;
 const berhasil = (answer: Answer) => assert.ok(answer.ok, JSON.stringify(answer));
 
 test("patch game lebih baru dari aturan: langkah berisiko hilang, dan labelnya muncul", async () => {

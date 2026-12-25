@@ -4,7 +4,7 @@ import type { Answer, View } from "../core/types.ts";
 
 export const METHODS = [
   "rescan", "addCharacter", "addFromCode", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setLeague",
-  "setResources", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess",
+  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess",
 ] as const;
 
 export const LINKS = {

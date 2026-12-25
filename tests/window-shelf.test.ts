@@ -76,6 +76,30 @@ test("resource diisi per league dan tetap ada setelah dibuka lagi", async () => 
   assert.equal(await lagi.getByLabel("League").inputValue(), "Standard");
 });
 
+test("dua kolom yang diisi cepat sama-sama tersimpan", async () => {
+  const { page, app, k } = await siap(kuat);
+  await pilihTab(page, "Resource");
+  await page.getByLabel("Tambah essence atau rune").fill("Desert Rune");
+  await page.getByRole("button", { name: "Tambah", exact: true }).click();
+  await page.getByLabel("Jumlah Desert Rune").waitFor();
+  // Faster than the first change can come back to the screen.
+  await page.evaluate(async () => {
+    for (const [nama, jumlah] of [["Exalted", "3"], ["Vaal", "1"], ["Jumlah Desert Rune", "7"], ["Chaos", "5"]]) {
+      const input = [...document.querySelectorAll("input")].find((i) => (i.ariaLabel ?? i.labels?.[0]?.textContent) === nama)!;
+      input.value = jumlah;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((ok) => setTimeout(ok));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+  await page.waitForTimeout(500);
+  await app.close();
+  const { page: lagi } = await buka(k);
+  await pilihTab(lagi, "Resource");
+  const isi = await Promise.all(["Exalted", "Vaal", "Chaos", "Jumlah Desert Rune"].map((n) => lagi.getByLabel(n, { exact: true }).inputValue()));
+  assert.deepEqual(isi, ["3", "1", "5", "7"]);
+});
+
 test("setiap kontrol punya nama, dan tidak ada yang terpotong di jendela sempit", async () => {
   const jendela = await siap(kuat);
   const { page } = jendela;

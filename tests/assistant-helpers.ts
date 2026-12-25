@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before } from "node:test";
 import { Assistant } from "../app/assistant.ts";
-import type { View } from "../app/core/types.ts";
+import type { Answer, Resources, View } from "../app/core/types.ts";
 import { reference, referensi } from "./fixtures/builds.ts";
 import { BRIDGE, POB_DIR, POBHOST } from "./paths.ts";
 
@@ -83,6 +83,18 @@ export function useKomputer() {
     return { k, app };
   };
   return { komputerBaru, buka, siap };
+}
+
+/** Makes the resources exactly these, one by one like the player does. */
+export async function isiResource(app: Assistant, currency: Resources["currency"], items: Resources["items"] = [], league = ""): Promise<Answer> {
+  const mau = new Map<string, number>([...Object.entries(currency), ...items.map((i): [string, number] => [i.name, i.count])]);
+  const ada = [...Object.keys(app.view.resources.currency), ...app.view.resources.items.map((i) => i.name)];
+  for (const name of ada.filter((n) => !mau.has(n))) await app.setCount(league, name, null);
+  for (const [name, count] of mau) {
+    const jawaban = await app.setCount(league, name, count);
+    if (!jawaban.ok) return jawaban;
+  }
+  return { ok: true };
 }
 
 /** Resolves when the view is as expected. */

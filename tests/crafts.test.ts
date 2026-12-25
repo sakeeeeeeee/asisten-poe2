@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Answer, CraftView, Resources, View } from "../app/core/types.ts";
 import type { Assistant } from "../app/assistant.ts";
-import { sampai, useKomputer } from "./assistant-helpers.ts";
+import { isiResource, sampai, useKomputer } from "./assistant-helpers.ts";
 import { kuat, pakai } from "./fixtures/builds.ts";
 import { ringAdvanced, ringFire30, ringImpor } from "./fixtures/items.ts";
 
@@ -17,7 +17,7 @@ const denganMagic = pakai(kuat, "Ring 2", ringMagic);
 const denganRare = pakai(kuat, "Ring 2", ringImpor);
 const ESSENCE = "Lesser Essence of Grounding";
 
-const isi = (app: Assistant, currency: Resources["currency"], items: Resources["items"] = []) => app.setResources("", { currency, items });
+const isi = isiResource;
 const berhasil = (answer: Answer) => assert.ok(answer.ok, JSON.stringify(answer));
 const saran = (view: View | CraftView, itemId = "worn:Ring 2") => ("craft" in view ? view.craft : view).suggestions.find((s) => s.itemId === itemId);
 
