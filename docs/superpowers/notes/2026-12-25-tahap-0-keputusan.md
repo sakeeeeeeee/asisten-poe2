@@ -43,6 +43,7 @@ Catatan ini berlaku di atas [rencana Tahap 0](../plans/2026-12-25-tahap-0-mesin-
 ### Ketahanan program
 
 - `PobEngine.stop()` perlu batas waktu.
+- PoB yang kita jalankan tidak membaca `Settings.xml` milik pemain. Penggantinya `GetUserPath` mengembalikan teks kosong, jadi PoB mencarinya di akar drive dan memakai pengaturan bawaan.
 - `bridge.lua` membaca JSON di luar `xpcall`. JSON dengan 200.000 kurung bersarang mematikan mesin; seharusnya dibalas `bad_request`.
 - Selisih dengan angka NaN tampil sebagai 0 dan 0.
 - Di Windows, `pobhost` harus dijalankan tersembunyi supaya tidak muncul jendela konsol.
