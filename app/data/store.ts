@@ -53,15 +53,16 @@ export class Store {
 
   async addSnapshot(characterId: string, snapshot: Snapshot): Promise<void> {
     const [last] = await this.history(characterId);
-    if (last?.savedAt === snapshot.savedAt) return;
+    if (JSON.stringify(last) === JSON.stringify(snapshot)) return;
     // The line break comes first: the line before may have been cut off.
     await appendFile(this.#historyFile(characterId), `\n${JSON.stringify(snapshot)}`);
   }
 
-  /** The last version first. */
+  /** The last version first. Of notes about the same version, for example with another skill, the last counts. */
   async history(characterId: string): Promise<Snapshot[]> {
     const text = await readFile(this.#historyFile(characterId), "utf8").catch(() => "");
-    return text.split("\n").flatMap((line) => parse<Snapshot>(line) ?? []).reverse();
+    const versions = new Map(text.split("\n").flatMap((line) => parse<Snapshot>(line) ?? []).map((s) => [s.savedAt, s]));
+    return [...versions.values()].sort((a, b) => b.savedAt - a.savedAt);
   }
 
   async saveXml(characterId: string, xml: string): Promise<void> {

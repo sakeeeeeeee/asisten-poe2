@@ -1,0 +1,28 @@
+// What the player reads when something does not work: the cause, and what to do next.
+import { AppError } from "./errors.ts";
+
+const MESSAGES: Record<string, string> = {
+  not_an_item: "Teks ini bukan item. Tekan Ctrl+C saat kursor ada di atas item dalam game, lalu coba lagi.",
+  unknown_base: "PoB belum mengenal jenis item ini. Kalau itemnya baru dari patch terakhir, perbarui PoB dulu.",
+  internal: "PoB gagal menghitung item ini. Item lain tetap bisa dicek.",
+  engine_stopped: "Mesin hitung berhenti saat mencoba ini, lalu dinyalakan lagi. Coba sekali lagi; item lain tetap bisa dicek.",
+  bad_build: "PoB tidak bisa membuka build ini. Buka karaktermu di PoB, simpan lagi, lalu coba lagi.",
+  not_a_build_code: "Ini bukan kode build PoE2. Di PoB, buka Import/Export Build, klik Generate, lalu Copy.",
+  no_build: "Pilih dulu karaktermu di Karakterku.",
+  no_skill: "Pilih dulu skill utamamu di Karakterku.",
+  no_pob: "Path of Building PoE2 belum siap dipakai.",
+  pob_failed: "Path of Building yang terpasang tidak bisa dijalankan. Buka PoB sekali. Kalau di sana juga error, pasang ulang, lalu periksa lagi.",
+  not_on_shelf: "Jewel, flask, dan charm belum bisa disimpan di Rak.",
+  bad_resources: "Jumlah harus angka bulat, 0 atau lebih.",
+  superseded: "Karaktermu baru saja berubah. Coba sekali lagi.",
+};
+
+export function messageFor(error: unknown): string {
+  const known = error instanceof AppError ? MESSAGES[error.code] : undefined;
+  return known ?? "Ada yang tidak beres di aplikasi ini. Coba lagi, atau tutup lalu buka lagi aplikasinya.";
+}
+
+const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** For example "25 Des 2026, 21.11". */
+export const formatDate = (time: number): string => date.format(time);

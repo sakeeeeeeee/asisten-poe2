@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test } from "node:test";
+import { deflateSync } from "node:zlib";
+import type { CheckAnswer } from "../app/core/types.ts";
+import { useKomputer } from "./assistant-helpers.ts";
+import { kuat, reference, tambahSkill } from "./fixtures/builds.ts";
+import { ringFire30 } from "./fixtures/items.ts";
+
+const { komputerBaru, buka, siap } = useKomputer();
+const ICE_STRIKE = { kind: "skill", name: "Ice Strike", nth: 1 } as const;
+
+function berhasil(answer: CheckAnswer) {
+  assert.ok(answer.ok, JSON.stringify(answer));
+  return answer;
+}
+
+test("panduan maju langkah demi langkah", async () => {
+  const k = await komputerBaru();
+  const app = await buka(k);
+  await app.ready;
+  assert.deepEqual([app.view.setup, app.view.pob.kind], ["pob", "missing"]);
+
+  await k.pasangPob();
+  await app.rescan();
+  assert.deepEqual([app.view.setup, app.view.pob.kind], ["build", "ok"]);
+
+  await k.simpan("strongest", reference);
+  await app.rescan();
+  assert.equal(app.view.setup, "character");
+  assert.deepEqual(app.view.builds.map((b) => [b.name, b.className, b.level]), [["strongest", "Monk", 60]]);
+
+  assert.deepEqual(await app.addCharacter(k.buildPath("strongest")), { ok: true });
+  assert.equal(app.view.setup, "skill");
+  assert.equal(app.view.character!.skillQuestion, "first");
+  assert.deepEqual(await app.check(ringFire30), { ok: false, message: "Pilih dulu skill utamamu di Karakterku." });
+  const daftar = await app.skillDps();
+  assert.ok(daftar.find((s) => s.name === "Ice Strike")!.dps.value! > 0);
+
+  assert.deepEqual(await app.confirmSkill(ICE_STRIKE), { ok: true });
+  assert.equal(app.view.setup, "done");
+  assert.deepEqual([app.view.character!.name, app.view.character!.skillLabel], ["strongest", "Ice Strike"]);
+  assert.equal(app.view.character!.history.length, 1);
+  await app.close();
+
+  // Next week: everything is still there, without questions.
+  const lagi = await buka(k);
+  await lagi.ready;
+  assert.deepEqual([lagi.view.setup, lagi.view.character!.name, lagi.view.character!.history.length], ["done", "strongest", 1]);
+  berhasil(await lagi.check(ringFire30));
+});
+
+test("kode build ditempel sebagai cadangan", async () => {
+  const k = await komputerBaru();
+  await k.pasangPob();
+  const app = await buka(k);
+  await app.ready;
+  const salah = await app.addFromCode("Monk", "bukan kode");
+  assert.ok(!salah.ok && /bukan kode build/.test(salah.message));
+  assert.equal(app.view.characters.length, 0);
+
+  assert.deepEqual(await app.addFromCode("Monk", deflateSync(reference).toString("base64url")), { ok: true });
+  await app.confirmSkill(ICE_STRIKE);
+  assert.ok(Date.now() - app.view.character!.savedAt < 60_000);
+  await app.close();
+  const lagi = await buka(k);
+  await lagi.ready;
+  assert.deepEqual([lagi.view.setup, lagi.view.character!.info.level], ["done", 60]);
+});
+
+test("file yang bukan build tidak jadi karakter", async () => {
+  const k = await komputerBaru();
+  await k.pasangPob();
+  await k.simpan("rusak", reference.replace('treeVersion="1_0"', 'treeVersion="9_9"'));
+  const app = await buka(k);
+  await app.ready;
+  const answer = await app.addCharacter(k.buildPath("rusak"));
+  assert.ok(!answer.ok && /PoB tidak bisa membuka build ini/.test(answer.message));
+  assert.deepEqual([app.view.characters, app.view.setup], [[], "character"]);
+});
+
+test("beberapa karakter, satu yang aktif", async () => {
+  const { k, app } = await siap(kuat);
+  await k.simpan("kedua", tambahSkill(reference, "Spark").replace('level="60"', 'level="61"'));
+  await app.shelve(ringFire30);
+  await app.addCharacter(k.buildPath("kedua"));
+  await app.confirmSkill({ kind: "skill", name: "Spark", nth: 1 });
+  assert.deepEqual([app.view.characters.length, app.view.character!.info.level, app.view.shelf.length], [2, 61, 0]);
+  assert.equal(app.view.character!.skillLabel, "Spark");
+
+  // The same file is the same character.
+  await app.addCharacter(k.buildPath("monk"));
+  assert.deepEqual([app.view.characters.length, app.view.character!.name, app.view.character!.skillLabel, app.view.shelf.length], [2, "monk", "Ice Strike", 1]);
+
+  await app.removeCharacter(app.view.character!.id);
+  assert.deepEqual([app.view.characters.length, app.view.character!.name], [1, "kedua"]);
+  assert.equal(await readFile(k.buildPath("monk"), "utf8"), kuat);
+});
+
+test("cadangan PoB yang tidak bisa dibuat diberitahukan, aplikasi tetap jalan", async () => {
+  const { k, app } = await siap(kuat);
+  await app.close();
+  // A file where the folder for the copy has to come.
+  await writeFile(join(k.root, "bukan folder"), "");
+  const lagi = await buka(k, { backupDir: join(k.root, "bukan folder", "pob-cadangan") });
+  await lagi.ready;
+  await lagi.idle();
+  assert.match(lagi.view.notices.join(), /Cadangan PoB tidak bisa dibuat/);
+  berhasil(await lagi.check(ringFire30));
+});
+
+test("data dari aplikasi yang lebih baru: berhenti sebelum mengubah apa pun", async () => {
+  const { k, app } = await siap(kuat);
+  await app.close();
+  const path = join(k.dataDir, "state.json");
+  await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, "utf8")), schema: 2 }));
+  await assert.rejects(buka(k), { code: "newer_state" });
+});

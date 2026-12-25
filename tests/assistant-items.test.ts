@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test } from "node:test";
+import type { CheckAnswer } from "../app/core/types.ts";
+import { clipboardItem } from "../app/core/text.ts";
+import { hashFiles, useKomputer } from "./assistant-helpers.ts";
+import { kuat, pakai, reference, referensi, ubahPlayerStat } from "./fixtures/builds.ts";
+import { bow, helmQuality10DenganRune, helmSoketKosong, jewel, ringBaseNgawur, ringFire30 } from "./fixtures/items.ts";
+import { POB_DIR } from "./paths.ts";
+
+const { siap } = useKomputer();
+
+function berhasil(answer: CheckAnswer) {
+  assert.ok(answer.ok, JSON.stringify(answer));
+  return answer;
+}
+
+test("cek ring di build contoh memberi hasil per slot", async () => {
+  const { app } = await siap(reference);
+  const { verdict, result } = berhasil(await app.check(ringFire30));
+  assert.equal(verdict.slots.length, 2);
+  for (const { slot, after } of result.slots) {
+    const expected = referensi.after[slot];
+    assert.equal(after.FireResist, expected.FireResist);
+    assert.ok(Math.abs(after.CombinedDPS - expected.CombinedDPS) < 1e-6);
+  }
+
+  // Another focus gives other scores.
+  const seimbang = verdict.slots.map((s) => s.score);
+  await app.setFocus("sakit");
+  assert.equal(app.view.character!.focus, "sakit");
+  assert.notDeepEqual(berhasil(await app.check(ringFire30)).verdict.slots.map((s) => s.score), seimbang);
+});
+
+test("item yang kalah karena belum diberi quality dan rune jadi TERGANTUNG", async () => {
+  const lama = helmQuality10DenganRune.replace("+41 to maximum Life", "+101 to maximum Life");
+  const baru = helmSoketKosong.replace("+41 to maximum Life", "+101 to maximum Life").replace("+30 to maximum Energy", "+1 to maximum Energy");
+  const { app } = await siap(pakai(kuat, "Helmet", lama));
+  await app.setFocus("tahan");
+  const [slot] = berhasil(await app.check(baru)).verdict.slots;
+  assert.ok(slot.score < -3, `nilai ${slot.score}`);
+  assert.equal(slot.verdict, "TERGANTUNG");
+  assert.match(slot.notes.join(), /Kalau diberi quality 10% dan Desert Rune seperti item lamamu, nilainya −?\+?\d+,\d%\./);
+});
+
+test("pesan yang bisa dimengerti untuk yang tidak bisa dicek", async () => {
+  const { app } = await siap(kuat);
+  const pesan = async (text: string) => {
+    const answer = await app.check(text);
+    assert.ok(!answer.ok);
+    return answer.message;
+  };
+  assert.match(await pesan("halo dunia"), /^Teks ini bukan item\. .*Ctrl\+C/);
+  assert.match(await pesan(ringBaseNgawur), /^PoB belum mengenal jenis item ini\./);
+  assert.equal(berhasil(await app.check(jewel)).verdict.noSlot, "Jewel, flask, dan charm belum bisa dicek di versi ini.");
+  assert.equal(berhasil(await app.check(bow)).verdict.slots[0].reasons[0], "Ice Strike tidak bisa dipakai dengan item ini");
+});
+
+test("angka mesin yang beda dari angka tersimpan diberitahukan", async () => {
+  const { app } = await siap(ubahPlayerStat(reference, "Life", 1.05));
+  assert.match(app.view.notices.join(), /berbeda dari yang disimpan PoB: Life\b/);
+  const { app: cocok } = await siap(reference);
+  assert.deepEqual(cocok.view.notices, []);
+});
+
+test("resource disimpan per league", async () => {
+  const { app } = await siap(kuat);
+  assert.deepEqual(app.view.resources, { currency: {}, items: [] });
+  assert.ok(app.view.craftNames.runes.includes("Desert Rune"));
+  assert.ok(app.view.craftNames.essences.includes("Lesser Essence of the Body"));
+
+  await app.setLeague("Standard");
+  assert.deepEqual(await app.setResources({ currency: { Exalted: 3 }, items: [{ name: "Desert Rune", count: 2 }] }), { ok: true });
+  const exalted = () => app.view.resources.currency.Exalted;
+  await app.setLeague("Hardcore");
+  assert.equal(exalted(), undefined);
+  await app.setLeague("Standard");
+  assert.equal(exalted(), 3);
+  assert.deepEqual(app.view.leagues, ["Hardcore", "Standard"]);
+  for (const Exalted of [-1, 1.5, Number.NaN, "3" as unknown as number])
+    assert.equal((await app.setResources({ currency: { Exalted }, items: [] })).ok, false);
+  assert.equal(exalted(), 3);
+});
+
+test("isi clipboard yang bukan item tidak tersimpan di mana pun", async () => {
+  assert.equal(clipboardItem("password-rahasia-123", null), null);
+  assert.equal(clipboardItem(ringFire30, null), ringFire30);
+  assert.equal(clipboardItem(ringFire30, ringFire30), null);
+
+  const { k, app } = await siap(kuat);
+  await app.check("password-rahasia-123");
+  await app.shelve("password-rahasia-123");
+  assert.equal(app.view.shelf.length, 0);
+  for (const path of Object.keys(await hashFiles(k.dataDir)))
+    assert.ok(!(await readFile(path, "utf8")).includes("password-rahasia-123"), path);
+});
+
+test("tidak ada file PoB dan build yang berubah", async () => {
+  const pob = await hashFiles(POB_DIR);
+  const { k, app } = await siap(kuat);
+  const builds = await hashFiles(k.documents);
+  berhasil(await app.check(ringFire30));
+  await app.shelve(ringFire30);
+  await app.idle();
+  await app.close();
+  assert.deepEqual(await hashFiles(k.documents), builds);
+  assert.deepEqual(await hashFiles(POB_DIR), pob);
+});

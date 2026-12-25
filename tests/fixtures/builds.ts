@@ -51,8 +51,9 @@ export function gantiSkill(xml: string, name: string): string {
 export const denganMod = (xml: string, line: string): string =>
   xml.replace(/<CustomModifierBlock [^>]*>/, (tag) => `${tag}${line}\n`);
 
-/** The example build with enough attributes for every item in the tests. */
-export const kuat = denganMod(reference, "+200 to all Attributes");
+/** The example build with enough attributes for every item in the tests. Without the numbers that PoB
+ * saved, because those are of the example build. */
+export const kuat = denganMod(reference, "+200 to all Attributes").replace(/<PlayerStat [^>]*>/g, "");
 
 /** The build file with one more skill, after the others. */
 export function tambahSkill(xml: string, name: string, options: { level?: number; inFullDps?: boolean } = {}): string {

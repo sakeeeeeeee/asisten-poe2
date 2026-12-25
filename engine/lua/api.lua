@@ -615,6 +615,23 @@ function api.methods.compareItem(params)
 	return api.compareItem(params.text, params.matchWorn == true)
 end
 
+-- The names of everything that goes into a socket, and of all essences, for the list of resources.
+function api.methods.craftNames()
+	local runes, essences, seen = {}, {}, {}
+	for name in pairs(data.itemMods.Runes) do
+		table.insert(runes, name)
+	end
+	for _, essence in pairs(data.essences) do
+		if not seen[essence.name] then
+			seen[essence.name] = true
+			table.insert(essences, essence.name)
+		end
+	end
+	table.sort(runes)
+	table.sort(essences)
+	return { runes = runes, essences = essences }
+end
+
 -- Cleans up the memory that PoB no longer uses. Takes up to a second, so not while a player waits.
 function api.methods.collect()
 	collectgarbage()

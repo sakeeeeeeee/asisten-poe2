@@ -1,6 +1,6 @@
 // PoB updates itself, and a new version can break the engine. So every version is tried once with
 // the example build. The last version that passed is kept as a copy, for when the next one fails.
-import { cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { AppError } from "../core/errors.ts";
 import type { BuildInfo, CompareResult } from "../core/types.ts";
@@ -32,25 +32,46 @@ export async function readPobVersion(dir: string): Promise<string | null> {
 
 export async function choosePob(options: Options): Promise<PobChoice> {
   const { installed, backupDir } = options;
-  const passedFile = join(dirname(backupDir), "pob-lulus.json");
   const version = (await readPobVersion(installed)) ?? "?";
-  const passed = await readFile(passedFile, "utf8").then((text) => JSON.parse(text).version, () => null);
-  const backupVersion = await readPobVersion(backupDir);
-  if (passed === version && backupVersion === version) return { dir: installed, version, fallback: null };
+  const record = await readRecord(backupDir);
+  if (record.passed === version) return { dir: installed, version, fallback: null };
 
   try {
     await tryOut(installed, options);
   } catch (error) {
-    if (backupVersion && passed === backupVersion)
-      return { dir: backupDir, version: backupVersion, fallback: { failedVersion: version } };
+    if (record.copied) return { dir: backupDir, version: record.copied, fallback: { failedVersion: version } };
     throw new AppError("pob_failed", `PoB ${version} does not work: ${error}`);
   }
-  // Without room for the copy the app still works, only without a safety net.
-  await keepCopy(installed, backupDir)
-    .then(() => writeFile(passedFile, JSON.stringify({ version })))
-    .catch(() => {});
+  await writeRecord(backupDir, { ...record, passed: version }).catch(() => {}); // Then it is tried again next time.
   return { dir: installed, version, fallback: null };
 }
+
+/**
+ * Keeps a copy of the chosen PoB, if there is none of this version. Call it when no engine runs
+ * from the copy any more, because Windows does not replace a folder that is in use.
+ */
+export async function backUpPob({ dir, version, fallback }: PobChoice, backupDir: string): Promise<void> {
+  if (fallback || (await readRecord(backupDir)).copied === version) return;
+  await keepCopy(dir, backupDir);
+  // After the copy, so that it is never about a half one.
+  await writeRecord(backupDir, { passed: version, copied: version });
+}
+
+/** The version that passed last, and the version of the copy. */
+type PobRecord = { passed: string | null; copied: string | null };
+
+const recordFile = (backupDir: string) => join(dirname(backupDir), "pob-lulus.json");
+
+async function readRecord(backupDir: string): Promise<PobRecord> {
+  const record: PobRecord = await readFile(recordFile(backupDir), "utf8").then(JSON.parse).catch(() => null);
+  const copied = record?.copied ?? null;
+  return { passed: record?.passed ?? null, copied: copied === (await readPobVersion(backupDir)) ? copied : null };
+}
+
+const writeRecord = async (backupDir: string, record: PobRecord) => {
+  await mkdir(dirname(backupDir), { recursive: true });
+  await writeFile(recordFile(backupDir), JSON.stringify(record));
+};
 
 /** Throws when this PoB cannot do what the app needs. The numbers may differ: new versions change them. */
 async function tryOut(pobDir: string, { host, script, reference }: Options): Promise<void> {
@@ -73,7 +94,8 @@ async function keepCopy(from: string, to: string): Promise<void> {
   const unfinished = `${to}.baru`;
   await rm(unfinished, { recursive: true, force: true });
   await mkdir(dirname(to), { recursive: true });
-  await cp(from, unfinished, { recursive: true, filter: (path) => !isOldTree(path) });
+  // The real folder: a link would only be copied as a link.
+  await cp(await realpath(from), unfinished, { recursive: true, filter: (path) => !isOldTree(path) });
   await rm(to, { recursive: true, force: true, maxRetries: 5 });
   await rename(unfinished, to);
 }

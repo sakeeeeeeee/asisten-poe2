@@ -81,6 +81,14 @@ test("riwayat terbaru dulu, versi yang sama tidak dicatat dua kali", async () =>
   assert.deepEqual(await s.history("lain"), []);
 });
 
+test("skill lain untuk versi yang sama menggantikan catatannya", async () => {
+  const s = await Store.open(dir);
+  await s.addSnapshot("monk-1", snapshot(100));
+  await s.addSnapshot("monk-1", snapshot(200));
+  await s.addSnapshot("monk-1", { ...snapshot(200), skill: "Spark" });
+  assert.deepEqual((await s.history("monk-1")).map((h) => [h.savedAt, h.skill]), [[200, "Spark"], [100, "Ice Strike"]]);
+});
+
 test("baris riwayat yang terpotong dilewati, sisanya terbaca", async () => {
   const s = await Store.open(dir);
   await s.addSnapshot("monk-1", snapshot(100));

@@ -120,7 +120,8 @@ export type ItemVerdict = {
 export type Character = {
   id: string;
   name: string;
-  source: { kind: "file"; path: string } | { kind: "code" };
+  /** A build file of PoB, or a code that the player pasted then. */
+  source: { kind: "file"; path: string } | { kind: "code"; savedAt: number };
   /** The skill that the player confirmed. null: not yet. */
   skill: SkillChoice | null;
   /** The choice in the build file at that moment, to notice when the player changes it in PoB. */
@@ -170,3 +171,61 @@ export type PobStatus =
 
 /** A build that the player saved in PoB. `name` includes the folders below the folder for builds. */
 export type BuildFile = { path: string; name: string; className: string; level: number; savedAt: number };
+
+// ---- What the screens get ------------------------------------------------------
+
+/** The first thing that the player still has to do before the app can judge items. */
+export type SetupStep = "pob" | "build" | "character" | "skill" | "done";
+
+/**
+ * Why the player has to look at the main skill:
+ * first: it was never confirmed; missing: the confirmed skill is no longer in the build;
+ * changed-in-pob: the file now has another main skill than when the player confirmed this one.
+ */
+export type SkillQuestion = "first" | "missing" | "changed-in-pob";
+
+export type CharacterView = {
+  id: string;
+  name: string;
+  savedAt: number;
+  info: BuildInfo;
+  /** The skill that the DPS is for, as the player reads it, or null when the build has no skill. */
+  skillLabel: string | null;
+  weakestHit: Resist | "Physical";
+  focus: Focus;
+  league: string;
+  history: Snapshot[];
+  skillQuestion: SkillQuestion | null;
+};
+
+export type ShelfView = {
+  id: string;
+  itemName: string;
+  rarity: string;
+  /** null while it is calculated, or when that failed. */
+  verdict: ItemVerdict | null;
+  /** Why there is no verdict. */
+  note: string | null;
+  canDiscard: boolean;
+};
+
+export type View = {
+  /** false until the app has looked for PoB and the character for the first time. */
+  isReady: boolean;
+  setup: SetupStep;
+  pob: PobStatus;
+  /** For the player, about something that is not as it should be. */
+  notices: string[];
+  /** What the app is doing now, or null. */
+  busy: string | null;
+  builds: BuildFile[];
+  characters: { id: string; name: string }[];
+  character: CharacterView | null;
+  shelf: ShelfView[];
+  leagues: string[];
+  resources: Resources;
+  craftNames: { runes: string[]; essences: string[] };
+};
+
+export type Answer = { ok: true } | { ok: false; message: string };
+export type CheckAnswer = { ok: true; verdict: ItemVerdict; result: CompareResult } | { ok: false; message: string };

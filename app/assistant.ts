@@ -1,0 +1,528 @@
+// The whole app without its window: finds PoB and the character, follows changes, judges items and
+// keeps the shelf. The screens show `view` and call the methods.
+import { randomUUID } from "node:crypto";
+import { basename, join } from "node:path";
+import { AppError } from "./core/errors.ts";
+import { formatDate, messageFor } from "./core/messages.ts";
+import { decodeBuildCode, itemName, looksLikeItem } from "./core/text.ts";
+import type {
+  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, Focus, ItemVerdict, PobStatus, Resources, ShelfView,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, View,
+} from "./core/types.ts";
+import { INFINITE } from "./core/types.ts";
+import { judgeItem, needsMatched } from "./core/verdict.ts";
+import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
+import { Store } from "./data/store.ts";
+import { backUpPob, choosePob } from "./engine/guard.ts";
+import { EngineService } from "./engine/service.ts";
+
+type Options = {
+  /** Where the app keeps its data. */
+  dataDir: string;
+  /** Folders of the player, to look for PoB and the builds. */
+  appData: string;
+  documents: string;
+  /** The folder of this app. */
+  programDir: string;
+  host: string;
+  script: string;
+  /** The example build and ring, to try a new version of PoB with. */
+  reference: { xml: string; item: string };
+  backupDir?: string;
+  watch?: { intervalMs: number; stableMs: number };
+};
+
+/** The character that the engine has open. */
+type Loaded = { id: string; info: BuildInfo; savedAt: number; history: Snapshot[]; question: SkillQuestion | null };
+
+/** What the engine said about an item, or why it could not. */
+type Evaluation = { result: CompareResult; matched?: CompareResult } | { note: string };
+
+type Topic = "data" | "pob" | "backup" | "build" | "numbers";
+
+const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
+
+export class Assistant {
+  /** Resolves when the app has looked for PoB and has loaded the character. */
+  readonly ready: Promise<void>;
+  readonly #options: Options & { backupDir: string };
+  readonly #store: Store;
+  readonly #service: EngineService;
+  readonly #listeners = new Set<(view: View) => void>();
+  #view: View;
+
+  #isReady = false;
+  #isClosed = false;
+  #busy: string | null = null;
+  readonly #notices = new Map<Topic, string>();
+  #pob: PobStatus = { kind: "missing" };
+  /** The PoB that the engine was started for, or null when there is no engine. */
+  #engineFor: { installed: string; dir: string } | null = null;
+  #backingUp: Promise<void> = Promise.resolve();
+  #builds: BuildFile[] = [];
+  #craftNames: View["craftNames"] = { runes: [], essences: [] };
+  #loaded: Loaded | null = null;
+  #stopWatching = () => {};
+  readonly #evaluations = new Map<string, Evaluation>();
+  #shelfRun = 0;
+  #shelfWork: Promise<void> = Promise.resolve();
+  /** Everything that changes the character in the engine, one after the other. */
+  #changes: Promise<unknown> = Promise.resolve();
+
+  /** Throws `newer_state` when the data is of a newer version of the app. */
+  static async start(options: Options): Promise<Assistant> {
+    return new Assistant(options, await Store.open(options.dataDir));
+  }
+
+  private constructor(options: Options, store: Store) {
+    this.#options = { backupDir: join(options.dataDir, "pob-cadangan"), ...options };
+    this.#store = store;
+    this.#service = new EngineService({ host: options.host, script: options.script });
+    if (store.notice) this.#notices.set("data", store.notice);
+    this.#busy = "Memeriksa Path of Building…";
+    this.#view = this.#buildView();
+    this.ready = this.rescan().then(() => {
+      this.#isReady = true;
+      this.#emit();
+    });
+  }
+
+  get view(): View {
+    return this.#view;
+  }
+
+  /** Returns a function that removes the listener. */
+  onChange(listener: (view: View) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /** Resolves when nothing is being calculated in the background. */
+  async idle(): Promise<void> {
+    let work;
+    do {
+      work = [this.#changes, this.#shelfWork, this.#backingUp];
+      await Promise.all(work);
+    } while (work[0] !== this.#changes || work[1] !== this.#shelfWork || work[2] !== this.#backingUp);
+  }
+
+  async close(): Promise<void> {
+    if (this.#isClosed) return;
+    this.#isClosed = true;
+    this.#stopWatching();
+    await this.#service.close();
+    await this.idle();
+    await this.#store.update(() => {});
+  }
+
+  // ---- PoB and characters ------------------------------------------------------
+
+  /** Looks for PoB and builds again. */
+  rescan(): Promise<void> {
+    return this.#change(async () => {
+      const isRestarted = await this.#findEngine();
+      this.#builds = this.#pob.kind === "ok"
+        ? (await findBuilds({ pobDir: this.#pob.dir, documents: this.#options.documents })).builds
+        : [];
+      if (isRestarted || this.#loaded?.id !== this.#store.state.activeId) await this.#loadActive();
+    });
+  }
+
+  async setPobDir(dir: string): Promise<void> {
+    await this.#store.update((state) => void (state.pobDir = dir));
+    await this.rescan();
+  }
+
+  /** Adds the character of a build file and makes it the active one. */
+  addCharacter(path: string): Promise<Answer> {
+    return this.#answer(async () => {
+      const known = this.#store.state.characters.find((c) => c.source.kind === "file" && c.source.path === path);
+      if (known) return this.#activate(known.id);
+      const build = await readBuild(path).catch(() => {
+        throw new AppError("bad_build", `cannot read ${path}`);
+      });
+      await this.#add(basename(path).replace(/\.xml$/i, ""), { kind: "file", path }, build.xml, build.savedAt, build.signature);
+    });
+  }
+
+  addFromCode(name: string, code: string): Promise<Answer> {
+    return this.#answer(async () => {
+      const savedAt = Date.now();
+      await this.#add(name.trim() || "Karakter", { kind: "code", savedAt }, decodeBuildCode(code), savedAt);
+    });
+  }
+
+  activate(id: string): Promise<Answer> {
+    return this.#answer(() => this.#activate(id));
+  }
+
+  /** Forgets the character and its shelf. The build in PoB stays. */
+  async removeCharacter(id: string): Promise<void> {
+    await this.#store.update((state) => {
+      state.characters = state.characters.filter((c) => c.id !== id);
+      state.shelf = state.shelf.filter((item) => item.characterId !== id);
+      if (state.activeId === id) state.activeId = state.characters[0]?.id ?? null;
+    });
+    await this.#change(async () => {
+      if (this.#loaded?.id !== this.#store.state.activeId) await this.#loadActive();
+    });
+  }
+
+  /** The damage of every skill, to choose the main one from. */
+  skillDps(): Promise<SkillDps[]> {
+    return this.#service.skillDps();
+  }
+
+  confirmSkill(skill: SkillChoice): Promise<Answer> {
+    return this.#answer(() => this.#change(async () => {
+      const character = this.#active();
+      if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
+      const { fileSkill } = this.#loaded.info;
+      const xml = await this.#store.loadXml(character.id);
+      await this.#store.update(() => Object.assign(character, { skill, fileSkill }));
+      await this.#load(character, xml!, this.#loaded.savedAt);
+    }));
+  }
+
+  async setFocus(focus: Focus): Promise<void> {
+    await this.#store.update(() => void (this.#active() && (this.#active()!.focus = focus)));
+    this.#emit();
+    // Another focus can make an item lose that did not before, so that its quality and runes matter now.
+    this.#evaluateShelf((evaluation) => "result" in evaluation && !evaluation.matched && needsMatched(this.#judge(evaluation)));
+  }
+
+  async setLeague(league: string): Promise<void> {
+    await this.#store.update((state) => {
+      const character = this.#active();
+      if (character) character.league = league.trim();
+      state.resources[league.trim()] ??= { currency: {}, items: [] };
+    });
+    this.#emit();
+  }
+
+  setResources(resources: Resources): Promise<Answer> {
+    return this.#answer(async () => {
+      const counts = [...Object.values(resources.currency), ...resources.items.map((item) => item.count)];
+      if (!counts.every((count) => Number.isInteger(count) && count >= 0))
+        throw new AppError("bad_resources", "counts must be whole numbers from 0");
+      await this.#store.update((state) => void (state.resources[this.#active()?.league ?? ""] = resources));
+      this.#emit();
+    });
+  }
+
+  // ---- Items -------------------------------------------------------------------
+
+  async check(text: string): Promise<CheckAnswer> {
+    try {
+      const evaluation = await this.#evaluate(text, false);
+      return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Puts an item on the shelf, or a new version of it in the place of the old one. */
+  shelve(text: string, replaceId?: string): Promise<Answer> {
+    return this.#answer(async () => {
+      const evaluation = await this.#evaluate(text, false);
+      if (["Jewel", "Flask", "Charm"].includes(evaluation.result.itemType))
+        throw new AppError("not_on_shelf", evaluation.result.itemType);
+      const characterId = this.#loaded!.id;
+      const old = this.#store.state.shelf.find((item) => item.id === replaceId);
+      const id = old?.id ?? randomUUID();
+      this.#evaluations.set(id, evaluation);
+      await this.#store.update((state) => {
+        if (old) Object.assign(old, { text, addedAt: Date.now() });
+        else state.shelf.push({ id, characterId, text, addedAt: Date.now() });
+      });
+      this.#emit();
+    });
+  }
+
+  async discard(id: string): Promise<void> {
+    this.#evaluations.delete(id);
+    await this.#store.update((state) => void (state.shelf = state.shelf.filter((item) => item.id !== id)));
+    this.#emit();
+  }
+
+  // ---- Inside ------------------------------------------------------------------
+
+  #active(): Character | null {
+    return this.#store.state.characters.find((c) => c.id === this.#store.state.activeId) ?? null;
+  }
+
+  async #answer(work: () => Promise<void>): Promise<Answer> {
+    try {
+      await work();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Runs after the changes that were asked for before, and shows the result. */
+  #change(work: () => Promise<void>): Promise<void> {
+    const done = this.#changes.then(async () => {
+      if (this.#isClosed) return;
+      try {
+        await work();
+      } catch (error) {
+        if (!this.#isClosed) throw error;
+      } finally {
+        this.#setBusy(null);
+      }
+    });
+    this.#changes = done.catch(() => {});
+    return done;
+  }
+
+  /** Finds PoB and starts the engine if this is another PoB than before. Returns whether it did. */
+  async #findEngine(): Promise<boolean> {
+    const { appData, programDir, backupDir, host, script, reference } = this.#options;
+    this.#pob = await findPob({ chosen: this.#store.state.pobDir, appData, programDir });
+    if (this.#pob.kind !== "ok") return false;
+    const installed = `${this.#pob.dir}|${this.#pob.version}`;
+    // While the copy is in use, the installed PoB gets another chance every time.
+    if (this.#engineFor?.installed === installed && !this.#notices.has("pob")) return false;
+
+    this.#setBusy("Menyalakan mesin hitung…");
+    try {
+      const choice = await choosePob({ installed: this.#pob.dir, backupDir, host, script, reference });
+      const isSame = this.#engineFor?.dir === choice.dir && choice.fallback !== null;
+      if (!isSame) await this.#service.open(choice.dir);
+      this.#engineFor = { installed, dir: choice.dir };
+      if (choice.fallback)
+        this.#notices.set("pob", `PoB ${choice.fallback.failedVersion} belum bisa dipakai aplikasi ini, jadi hitungannya masih memakai PoB ${choice.version}. Datanya mungkin lama.`);
+      else this.#notices.delete("pob");
+      this.#craftNames = await this.#service.craftNames();
+      this.#backingUp = backUpPob(choice, backupDir).then(() => void this.#notices.delete("backup"), () => {
+        this.#notices.set("backup", "Cadangan PoB tidak bisa dibuat, mungkin karena disk penuh. Aplikasi tetap jalan, tapi tanpa cadangan kalau versi PoB berikutnya bermasalah.");
+      }).then(() => this.#emit());
+      return !isSame;
+    } catch (error) {
+      this.#engineFor = null;
+      this.#notices.set("pob", messageFor(error instanceof AppError ? error : new AppError("pob_failed", String(error))));
+      return false;
+    }
+  }
+
+  async #add(name: string, source: Character["source"], xml: string, savedAt: number, signature?: string): Promise<void> {
+    await this.#change(async () => {
+      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+      const character: Character = { id: randomUUID(), name, source, skill: null, fileSkill: null, focus: "seimbang", league: this.#active()?.league ?? "" };
+      const previous = this.#active();
+      this.#stopWatching();
+      try {
+        await this.#load(character, xml, savedAt);
+      } catch (error) {
+        // The engine still has the previous character.
+        if (previous) this.#watch(previous, "");
+        throw error;
+      }
+      await this.#store.update((state) => {
+        state.characters.push(character);
+        state.activeId = character.id;
+      });
+      this.#watch(character, signature ?? "");
+    });
+  }
+
+  async #activate(id: string): Promise<void> {
+    await this.#store.update((state) => void (state.activeId = id));
+    await this.#change(async () => {
+      if (this.#loaded?.id !== id) await this.#loadActive();
+    });
+  }
+
+  /** Loads the active character from its file, or else from the last version that the app has read. */
+  async #loadActive(): Promise<void> {
+    this.#stopWatching();
+    this.#loaded = null;
+    this.#notices.delete("build");
+    this.#notices.delete("numbers");
+    const character = this.#active();
+    if (!character || !this.#engineFor) return;
+
+    const { source } = character;
+    const file = source.kind === "file" ? await readBuild(source.path).catch(() => null) : null;
+    if (file) {
+      try {
+        await this.#load(character, file.xml, file.savedAt);
+        this.#watch(character, file.signature);
+        return;
+      } catch {
+        // The version that the app kept is used below.
+      }
+    }
+    const [last] = await this.#store.history(character.id);
+    const savedAt = source.kind === "code" ? source.savedAt : (last?.savedAt ?? 0);
+    const xml = await this.#store.loadXml(character.id);
+    if (xml) await this.#load(character, xml, savedAt).catch(() => {});
+    if (source.kind === "file") this.#reportOldData(file ? "unreadable" : "missing");
+    this.#watch(character, file?.signature ?? "missing");
+  }
+
+  #watch(character: Character, signature: string): void {
+    if (character.source.kind !== "file") return;
+    const isActive = () => this.#store.state.activeId === character.id;
+    this.#stopWatching = watchBuild(character.source.path, signature, {
+      onChange: ({ xml, savedAt }) => void this.#change(async () => {
+        if (!isActive()) return;
+        // PoB updates itself when the player opens it, which is just before saving.
+        await this.#findEngine();
+        try {
+          await this.#load(character, xml, savedAt);
+          this.#notices.delete("build");
+        } catch {
+          this.#reportOldData("unreadable");
+        }
+      }).catch(() => {}),
+      onMissing: () => void this.#change(async () => {
+        if (isActive()) this.#reportOldData("missing");
+      }),
+    }, this.#options.watch);
+  }
+
+  #reportOldData(problem: "missing" | "unreadable"): void {
+    const kept = this.#loaded ? `Yang tampil masih data ${formatDate(this.#loaded.savedAt)}.` : "";
+    this.#notices.set("build", problem === "missing"
+      ? `File build ini tidak ditemukan. ${kept} Simpan lagi karaktermu di PoB dengan nama yang sama, atau pilih build lain.`
+      : `File build ini belum bisa dibaca. ${kept} Buka karaktermu di PoB, lalu klik Save lagi.`);
+  }
+
+  /** Opens the build in the engine. When that fails, the engine and the app keep the previous one. */
+  async #load(character: Character, xml: string, savedAt: number): Promise<void> {
+    this.#setBusy("Membaca karakter…");
+    const info = await this.#service.load(xml, character.skill ?? undefined);
+    const question = askForSkill(character, info);
+    await this.#store.saveXml(character.id, xml);
+    // Not before the player has confirmed the skill: the DPS could be of a wrong guess.
+    if (question !== "first" && question !== "missing")
+      await this.#store.addSnapshot(character.id, {
+        savedAt, level: info.level, skill: skillLabel(info), dps: info.dps, stats: info.stats,
+        gear: info.gear.map(({ slot, name }) => ({ slot, name })),
+      });
+    this.#loaded = { id: character.id, info, savedAt, history: await this.#store.history(character.id), question };
+
+    const names = info.mismatches.map((m) => m.stat);
+    if (names.length > 0)
+      this.#notices.set("numbers", `Hitungan aplikasi berbeda dari yang disimpan PoB: ${names.slice(0, 3).join(", ")}${names.length > 3 ? `, dan ${names.length - 3} lainnya` : ""}. Buka karaktermu di PoB, lalu simpan lagi.`);
+    else this.#notices.delete("numbers");
+
+    this.#evaluations.clear();
+    this.#evaluateShelf(() => true);
+  }
+
+  /** Compares the item, and once more with the quality and runes of the worn one when that can matter. */
+  async #evaluate(text: string, later: boolean): Promise<Extract<Evaluation, { result: unknown }>> {
+    for (let attempt = 0; ; attempt++) {
+      const loaded = this.#loaded;
+      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+      if (!loaded) throw new AppError("no_build", "no character is loaded");
+      if (loaded.question === "first" || loaded.question === "missing") throw new AppError("no_skill", "the skill is not confirmed");
+      if (!looksLikeItem(text)) throw new AppError("not_an_item", "the text is not an item");
+      try {
+        const result = await this.#service.compare(text, { later });
+        const matched = needsMatched(this.#judge({ result })) ? await this.#service.compare(text, { later, matchWorn: true }) : undefined;
+        if (this.#loaded === loaded) return { result, matched };
+      } catch (error) {
+        if (!(error instanceof AppError && error.code === "superseded") || attempt >= 2) throw error;
+      }
+      // The character changed meanwhile: wait for the new one and start again.
+      await this.#changes;
+    }
+  }
+
+  #judge({ result, matched }: { result: CompareResult; matched?: CompareResult }): ItemVerdict {
+    const { info } = this.#loaded!;
+    return judgeItem(result, { focus: this.#active()?.focus ?? "seimbang", level: info.level, skillName: info.mainSkill, matched });
+  }
+
+  /** Calculates in the background the items on the shelf that are new or for which `isDue` holds. */
+  #evaluateShelf(isDue: (evaluation: Evaluation) => boolean): void {
+    const run = ++this.#shelfRun;
+    const isCurrent = () => run === this.#shelfRun && !this.#isClosed;
+    const previous = this.#shelfWork;
+    this.#shelfWork = (async () => {
+      await Promise.all([previous, this.#changes]);
+      const characterId = this.#loaded?.id;
+      for (const { id, text } of this.#store.state.shelf.filter((item) => item.characterId === characterId)) {
+        if (!isCurrent()) return;
+        const known = this.#evaluations.get(id);
+        if (known && !isDue(known)) continue;
+        const evaluation = await this.#evaluate(text, true).catch((error) => ({ note: messageFor(error) }));
+        if (!isCurrent()) return;
+        // Not for an item that the player has changed or removed meanwhile.
+        if (this.#store.state.shelf.some((item) => item.id === id && item.text === text)) this.#evaluations.set(id, evaluation);
+        this.#emit();
+      }
+    })();
+  }
+
+  #setBusy(text: string | null): void {
+    this.#busy = text;
+    this.#emit();
+  }
+
+  #emit(): void {
+    if (this.#isClosed) return;
+    this.#view = this.#buildView();
+    for (const listener of this.#listeners) listener(this.#view);
+  }
+
+  #buildView(): View {
+    const { state } = this.#store;
+    const character = this.#active();
+    const loaded = this.#loaded && this.#loaded.id === character?.id ? this.#loaded : null;
+    const league = character?.league ?? "";
+    return {
+      isReady: this.#isReady,
+      setup: this.#setupStep(loaded),
+      pob: this.#pob,
+      notices: [...this.#notices.values()],
+      busy: this.#busy,
+      builds: this.#builds,
+      characters: state.characters.map(({ id, name }) => ({ id, name })),
+      character: character && loaded && {
+        id: character.id, name: character.name, savedAt: loaded.savedAt, info: loaded.info, skillLabel: skillLabel(loaded.info),
+        weakestHit: weakestHit(loaded.info), focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
+      },
+      shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],
+      leagues: Object.keys(state.resources).filter(Boolean).sort(),
+      resources: state.resources[league] ?? { currency: {}, items: [] },
+      craftNames: this.#craftNames,
+    };
+  }
+
+  #setupStep(loaded: Loaded | null): SetupStep {
+    if (this.#pob.kind !== "ok" || !this.#engineFor) return "pob";
+    if (!loaded) return this.#builds.length > 0 ? "character" : "build";
+    return loaded.question === "first" || loaded.question === "missing" ? "skill" : "done";
+  }
+
+  #shelfView({ id, text }: { id: string; text: string }): ShelfView {
+    const evaluation = this.#evaluations.get(id);
+    if (!evaluation || "note" in evaluation)
+      return { id, itemName: itemName(text), rarity: "", verdict: null, note: evaluation?.note ?? null, canDiscard: false };
+    const verdict = this.#judge(evaluation);
+    return { id, itemName: verdict.itemName, rarity: verdict.rarity, verdict, note: null, canDiscard: verdict.slots[0]?.verdict === "LEWATI" };
+  }
+}
+
+function askForSkill(character: Character, info: BuildInfo): SkillQuestion | null {
+  // Nothing to choose from: the app then judges without DPS.
+  if (info.skills.length === 0) return null;
+  if (!character.skill) return "first";
+  if (!info.skillFound) return "missing";
+  return JSON.stringify(info.fileSkill) === JSON.stringify(character.fileSkill) ? null : "changed-in-pob";
+}
+
+function skillLabel(info: BuildInfo): string | null {
+  if (info.dps.kind !== "full") return info.mainSkill;
+  return `Full DPS (${info.skills.filter((skill) => skill.inFullDps).map((skill) => skill.name).join(", ")})`;
+}
+
+function weakestHit({ stats }: BuildInfo) {
+  const hit = (type: (typeof HITS)[number]) => Math.min(stats[`${type}MaximumHitTaken`], INFINITE);
+  return HITS.reduce((weakest, type) => (hit(type) < hit(weakest) ? type : weakest));
+}
