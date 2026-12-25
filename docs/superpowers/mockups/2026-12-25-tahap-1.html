@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Tahap 1: Asisten PoE2</title>
+<style>
+  :root {
+    --bg: #14171a; --panel: #1c2024; --raised: #252a2f; --line: #343a40; --tepi: #76818b;
+    --text: #e6e4df; --dim: #9aa0a6; --accent: #7fb4c9;
+    --pakai: #6fbf73; --tergantung: #d9a441; --lewati: #e27d73; --simpan: #8a9fe0;
+    --rare: #e3d36a; --magic: #8f9bf0; --unique: #c9793f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 20px 80px; background: #0d0f11; color: var(--text);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
+  .catatan { color: var(--dim); max-width: 68ch; margin: 0 0 12px; }
+  .label { margin: 44px 0 10px; font-size: 16px; font-weight: 600; }
+  .label span { color: var(--dim); font-weight: 400; }
+
+  .app { display: grid; grid-template-columns: 172px 1fr; background: var(--bg);
+         border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .app.penuh { grid-template-columns: 1fr; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 8px; }
+  nav b { display: block; padding: 0 10px 14px; font-weight: 600; }
+  nav button { width: 100%; background: none; border: 0; text-align: left; display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 5px; color: var(--dim); }
+  nav button.aktif { background: var(--raised); color: var(--text); }
+  .isi { padding: 20px 24px 24px; min-width: 0; }
+  .baris { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .ujung { margin-left: auto; }
+  h2 { font-size: 19px; font-weight: 600; margin: 0; }
+  h3 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; }
+  .dim { color: var(--dim); }
+  .kecil { font-size: 13px; }
+  .angka { font-variant-numeric: tabular-nums; }
+  button, .pilih { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--tepi);
+                   border-radius: 5px; padding: 6px 12px; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.bahaya { color: var(--lewati); border-color: var(--lewati); }
+  label.judul { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+  button.utama { background: var(--accent); border-color: var(--accent); color: #0f1a1f; font-weight: 600; }
+  button.teks { background: none; border: 0; color: var(--accent); padding: 4px 6px; margin: 0 -6px; min-height: 26px; }
+  button.teks.bahaya { color: var(--lewati); margin-left: 14px; }
+  .rare { color: var(--rare); } .magic { color: var(--magic); } .unique { color: var(--unique); }
+
+  .ringkas { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 18px 0 4px; }
+  .ringkas strong { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; }
+  .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .resist { display: grid; grid-template-columns: 74px 1fr 62px; gap: 6px 10px; align-items: center; }
+  .bar { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+  th { color: var(--dim); font-size: 13px; }
+  td.n, th.n { text-align: right; padding-right: 0; }
+
+  ol.langkah { list-style: none; margin: 18px 0 0; padding: 0; max-width: 640px; }
+  ol.langkah li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 10px 0; }
+  ol.langkah .no { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; }
+  ol.langkah .beres .no { background: var(--pakai); border-color: var(--pakai); color: #10210f; }
+  ol.langkah .beres { color: var(--dim); }
+  .skill { display: grid; gap: 6px; margin: 10px 0 14px; }
+  .skill label { display: flex; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px 12px; }
+  .skill label.terpilih { border-color: var(--accent); }
+
+  textarea { width: 100%; height: 86px; margin: 0; background: var(--panel); color: var(--dim); border: 1px solid var(--tepi);
+             border-radius: 5px; padding: 10px 12px; font: 13px/1.45 Consolas, monospace; resize: none; }
+  .hasil { margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px 18px; }
+  .putusan { font-size: 28px; font-weight: 700; line-height: 1.15; }
+  .p { color: var(--pakai); } .t { color: var(--tergantung); } .l { color: var(--lewati); } .s { color: var(--simpan); }
+  .hasil ul { margin: 10px 0 14px; padding-left: 18px; }
+  .naik { color: var(--pakai); } .turun { color: var(--lewati); }
+  td.naik::before { content: "▲ "; font-size: 11px; } td.turun::before { content: "▼ "; font-size: 11px; }
+  .tiga { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .keadaan p { margin: 6px 0 12px; }
+  .tiga .hasil { margin: 0; } .tiga .putusan { font-size: 21px; }
+  .isian { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .isian label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
+  .isian > input, .isian label input { width: 100%; font: inherit; font-size: 15px; color: var(--text); background: var(--panel); border: 1px solid var(--tepi); border-radius: 5px; padding: 6px 10px; }
+  @media (max-width: 760px) {
+    .rak tr:first-child { display: none; } .rak tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .rak td { border: 0; padding: 0; } .rak td:first-child, .rak td:nth-child(4) { width: 100%; }
+    .app { grid-template-columns: 1fr; } nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav b { display: none; } nav button { width: 100%; background: none; border: 0; text-align: left; gap: 8px; white-space: nowrap; } .dua, .tiga { grid-template-columns: 1fr; } .isian { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Mockup Tahap 1</h1>
+<p class="catatan">Gambar layar untuk disetujui sebelum dibuat, jadi tombolnya belum berfungsi. Angka karakter dan hasil cek berasal dari hitungan mesin PoB pada build <b>strongest</b> (25 Des 2026) dengan item percobaan. Bagian yang hanya ilustrasi diberi tanda.</p>
+
+<div class="label">1. Panduan awal <span>hanya muncul sampai semua langkah selesai</span></div>
+<div class="app penuh"><div class="isi">
+  <h2>Siapkan karaktermu</h2>
+  <ol class="langkah">
+    <li class="beres"><span class="no">✓</span><div>Pasang Path of Building PoE2<div class="kecil">Ditemukan, versi 0.28.1</div></div></li>
+    <li class="beres"><span class="no">✓</span><div>Login dan impor karakter di PoB, lalu simpan<div class="kecil">1 build tersimpan</div></div></li>
+    <li class="beres"><span class="no">✓</span><div>Pilih karakter<div class="kecil">strongest, Monk level 18</div></div></li>
+    <li><span class="no">4</span><div><b>Skill apa yang paling sering kamu pakai untuk menyerang?</b>
+      <div class="dim kecil">Semua item dinilai untuk skill ini. PoB menebak Ice Strike.</div>
+      <div class="skill">
+        <label class="terpilih"><input type="radio" checked> Ice Strike <span class="ujung dim angka">DPS 52</span></label>
+        <label><input type="radio"> Quarterstaff Strike <span class="ujung dim angka">DPS 47</span></label>
+        <label><input type="radio"> Glacial Cascade <span class="ujung dim angka">DPS 20</span></label>
+        <label><input type="radio"> Tempest Bell <span class="ujung dim">PoB tidak punya angka DPS-nya</span></label>
+      </div>
+      <button class="utama">Pakai Ice Strike</button></div></li>
+  </ol>
+</div></div>
+
+<div class="label">2. Karakterku</div>
+<div class="app">
+  <nav><b>Asisten PoE2</b><button class="aktif" aria-current="page">Karakterku</button><button>Cek item</button><button>Rak <span>2</span></button><button>Resource</button></nav>
+  <div class="isi">
+    <div class="baris"><h2>strongest</h2><span class="dim">Monk level 18</span><span class="pilih kecil ujung">Ganti karakter ▾</span></div>
+    <div class="dim kecil">Data per 25 Des 2026, 21.11. Untuk memperbarui, impor lagi di PoB lalu Save.</div>
+    <div class="ringkas angka">
+      <div><strong>434</strong><span class="dim">Life</span></div>
+      <div><strong>63</strong><span class="dim">Energy Shield</span></div>
+      <div><strong>52</strong><span class="dim">DPS dihitung untuk skill Ice Strike</span> <button class="teks kecil">Ganti skill</button></div>
+    </div>
+    <div class="dua">
+      <div><h3>Resist dibanding batasnya</h3>
+        <div class="resist angka">
+          <span>Fire</span><div class="bar"><i style="width:14.7%;background:#d5603f"></i></div><span>11 / 75%</span>
+          <span>Cold</span><div class="bar"><i style="width:12%;background:#5aa4d6"></i></div><span>9 / 75%</span>
+          <span>Lightning</span><div class="bar"><i style="width:9.3%;background:#d8c04e"></i></div><span>7 / 75%</span>
+          <span>Chaos</span><div class="bar"><i style="width:0"></i></div><span>0 / 75%</span>
+        </div></div>
+      <div><h3>Pukulan terbesar yang masih bisa ditahan (max hit)</h3>
+        <table class="angka"><tr><td>Physical</td><td class="n">507</td></tr><tr><td>Fire</td><td class="n">540</td></tr><tr><td>Cold</td><td class="n">529</td></tr><tr><td>Lightning</td><td class="n">518</td></tr><tr><td>Chaos <span class="l">paling lemah</span></td><td class="n">466</td></tr></table></div>
+    </div>
+    <h3>Gear yang dipakai</h3>
+    <table>
+      <tr><td class="dim">Weapon 1</td><td class="rare">Loath Spire, Gothic Quarterstaff</td><td class="dim">Body Armour</td><td class="rare">Pain Shelter, Fur Plate</td></tr>
+      <tr><td class="dim">Helmet</td><td class="unique">Leer Cast, Hooded Mask</td><td class="dim">Gloves</td><td class="unique">Jarngreipr, Ringmail Gauntlets</td></tr>
+      <tr><td class="dim">Ring 1</td><td class="magic">Glinting Lazuli Ring of the Newt</td><td class="dim">Boots</td><td class="rare">Bramble Sole, Wrapped Sandals</td></tr>
+      <tr><td class="dim">Ring 2</td><td class="rare">Mind Whorl, Iron Ring</td><td class="dim">Belt</td><td class="rare">Morbid Twine, Wide Belt</td></tr>
+      <tr><td class="dim">Amulet</td><td class="rare">Pandemonium Choker, Crimson Amulet</td><td></td><td></td></tr>
+    </table>
+    <h3>Riwayat</h3>
+    <table class="angka"><tr><th>Disimpan</th><th>Level</th><th>Life</th><th>DPS</th><th>Skill</th></tr>
+      <tr><td>25 Des, 21.11</td><td>18</td><td>434</td><td>52</td><td>Ice Strike</td></tr>
+      <tr><td>25 Des, 20.54</td><td>18</td><td>434</td><td>47</td><td>Quarterstaff Strike</td></tr></table>
+  </div>
+</div>
+
+<div class="label">3. Cek item <span>tekan Ctrl+C di atas item dalam game, lalu buka aplikasi ini</span></div>
+<div class="app">
+  <nav><b>Asisten PoE2</b><button>Karakterku</button><button class="aktif" aria-current="page">Cek item</button><button>Rak <span>2</span></button><button>Resource</button></nav>
+  <div class="isi">
+    <div class="baris"><h2>Cek item</h2><span class="ujung dim kecil">Fokus</span><span class="pilih kecil">Seimbang ▾</span></div>
+    <label class="judul" for="teks-item">Teks item</label>
+    <textarea id="teks-item" readonly>Item Class: Rings
+Rarity: Rare
+Cinder Coil
+Iron Ring</textarea>
+    <div class="hasil">
+      <div class="baris"><span class="putusan p">PAKAI</span><span>di <b>Ring 1</b>, mengganti <span class="magic">Glinting Lazuli Ring of the Newt</span></span></div>
+      <ul class="angka">
+        <li>Fire Resistance <b>11% → 41%</b></li>
+        <li>Ketahanan rata-rata <b class="naik">+9,7%</b> (max hit fire 540 → 802)</li>
+        <li>DPS Ice Strike hampir sama, <b>52 → 53</b></li>
+      </ul>
+      <div class="baris"><button>Simpan ke Rak</button><button class="teks">Tutup rincian</button></div>
+      <h3>Rincian</h3>
+      <table class="angka">
+        <tr><th></th><th class="n">Sekarang</th><th class="n">Di Ring 1</th><th class="n">Di Ring 2</th></tr>
+        <tr><td>Nilai (Seimbang)</td><td class="n"></td><td class="n naik">+5,2%</td><td class="n">−0,6%</td></tr>
+        <tr><td>DPS Ice Strike</td><td class="n">52</td><td class="n">53</td><td class="n turun">48</td></tr>
+        <tr><td>Fire Resistance</td><td class="n">11%</td><td class="n naik">41%</td><td class="n naik">34%</td></tr>
+        <tr><td>Max hit fire</td><td class="n">540</td><td class="n naik">802</td><td class="n naik">720</td></tr>
+        <tr><td>Life</td><td class="n">434</td><td class="n">434</td><td class="n">434</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="label">4. Hasil lain di Cek item</div>
+<div class="tiga">
+  <div class="hasil"><div class="putusan t">TERGANTUNG</div><div>Storm Cord, Wide Belt</div>
+    <ul class="angka"><li>Lightning Resistance 7% → 27%</li><li>Life 434 → 427</li><li>Nilai +1,8%, belum sampai 3%</li></ul><button>Simpan ke Rak</button></div>
+  <div class="hasil"><div class="putusan l">LEWATI</div><div>Gemini Bow</div>
+    <ul><li>Ice Strike tidak bisa dipakai dengan bow</li><li>Butuh level 78, kamu level 18</li><li>Butuh 163 Dexterity, kamu punya 48</li></ul></div>
+  <div class="hasil"><div class="putusan s">SIMPAN sampai level 24</div><div>Contoh ring <span class="dim kecil">(ilustrasi)</span></div>
+    <ul><li>Hanya level yang kurang</li><li>Kalau sudah bisa dipakai: PAKAI di Ring 1</li></ul><button>Simpan ke Rak</button></div>
+</div>
+<p class="catatan kecil" style="margin-top:12px">Kalau ada efek yang tidak dibaca PoB, hasilnya paling tinggi TERGANTUNG, dan efeknya ditulis: “belum dihitung: …”.</p>
+
+<div class="label">5. Rak calon item <span>dihitung ulang setiap kali karakter berubah</span></div>
+<div class="app">
+  <nav><b>Asisten PoE2</b><button>Karakterku</button><button>Cek item</button><button class="aktif" aria-current="page">Rak <span>2</span></button><button>Resource</button></nav>
+  <div class="isi">
+    <h2>Rak</h2>
+    <table class="angka rak" style="margin-top:12px">
+      <tr><th>Item</th><th>Slot</th><th>Hasil</th><th>Selisih dengan gear sekarang</th><th></th></tr>
+      <tr><td class="rare">Storm Cord, Wide Belt</td><td>Belt</td><td class="t">TERGANTUNG</td><td>Nilai +1,8%. Lightning +20%, Life −7</td><td class="n" style="white-space:nowrap"><button class="teks">Ganti versi</button> <button class="teks bahaya">Hapus</button></td></tr>
+      <tr><td class="rare">Swift Track, Wrapped Sandals</td><td>Boots</td><td class="t">TERGANTUNG</td><td>Nilai −1,3%. Cold +18%, Lightning −10%, Life −28</td><td class="n" style="white-space:nowrap"><button class="teks">Ganti versi</button> <button class="teks bahaya">Hapus</button></td></tr>
+    </table>
+    <p class="dim kecil">“Ganti versi” dipakai setelah kamu meng-craft item itu: tempel teks barunya. Item yang sudah tidak layak diberi tanda “boleh dibuang”, tapi hanya kamu yang bisa menghapusnya.</p>
+  </div>
+</div>
+
+<div class="label">6. Resource <span>boleh dikosongkan, baru dipakai di Tahap 2</span></div>
+<div class="app">
+  <nav><b>Asisten PoE2</b><button>Karakterku</button><button>Cek item</button><button>Rak <span>2</span></button><button class="aktif" aria-current="page">Resource</button></nav>
+  <div class="isi">
+    <div class="baris"><h2>Resource</h2><span class="ujung dim kecil">League</span><span class="pilih kecil">Conquerors of Wraeclast ▾</span></div>
+    <div class="isian">
+      <label>Exalted<input></label><label>Divine<input></label><label>Chaos<input></label><label>Regal<input></label>
+      <label>Alchemy<input></label><label>Vaal<input></label><label>Annulment<input></label>
+    </div>
+    <label class="judul" for="cari" style="margin-top:22px">Tambah essence atau rune</label>
+    <div class="baris isian" style="display:flex;margin:0"><input id="cari" style="width:320px" placeholder="Ketik sebagian namanya"><button>Tambah</button></div>
+  </div>
+</div>
+
+<div class="label">7. Keadaan lain <span>supaya layar tidak pernah kosong atau diam tanpa penjelasan</span></div>
+<div class="tiga keadaan">
+  <div class="hasil"><b>Cek item, belum ada item</b><p>Di game, arahkan kursor ke item, tekan Ctrl+C, lalu kembali ke sini. Kotaknya terisi sendiri.</p></div>
+  <div class="hasil"><b>Menghitung Cinder Coil…</b><p>Mencoba di Ring 1 dan Ring 2. Biasanya sekitar satu detik.</p></div>
+  <div class="hasil"><b class="l">Teks ini bukan item</b><p>Tekan Ctrl+C saat kursor ada di atas item dalam game, lalu coba lagi. Teks yang tadi tetap ada di kotak.</p></div>
+  <div class="hasil"><b class="t">Build belum bisa dibaca</b><p>Yang tampil masih data 25 Des 2026, 21.11. Buka karaktermu di PoB, lalu klik Save lagi.</p><button>Coba lagi</button></div>
+  <div class="hasil"><b>Rak masih kosong</b><p>Simpan item yang lumayan dari hasil Cek item. Nanti dihitung ulang setiap kali karaktermu berubah.</p><button>Buka Cek item</button></div>
+  <div class="hasil"><b>Hapus Storm Cord dari Rak?</b><p>Hanya catatannya yang dihapus. Item di game tidak terpengaruh.</p><div class="baris"><button class="bahaya">Hapus</button><button>Batal</button></div></div>
+</div>
+</main>
+</body>
+</html>
