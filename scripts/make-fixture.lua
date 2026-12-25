@@ -1,0 +1,91 @@
+-- Creates the example build for the tests and prints it as a PoB build file.
+-- Usage: .dev/bin/pobhost .dev/pob-installed scripts/make-fixture.lua > tests/fixtures/reference.xml
+dofile(host.scriptDir .. "/../engine/lua/stubs.lua").boot()
+
+-- The elemental resistances stay well below the 75% cap, so that more
+-- resistance on an item always shows in the results.
+local items = {
+	["Weapon 1"] = [[
+		Rarity: Rare
+		Storm Pillar
+		Barbarous Quarterstaff
+		Quality: 10
+		62% increased Physical Damage
+		Adds 7 to 124 Lightning Damage
+		15% increased Attack Speed
+		+22 to Dexterity
+	]],
+	["Helmet"] = [[
+		Rarity: Rare
+		Raven Veil
+		Oak Mask
+		+58 to maximum Life
+		+27% to Fire Resistance
+		+21% to Cold Resistance
+	]],
+	["Body Armour"] = [[
+		Rarity: Rare
+		Dusk Shelter
+		Ascetic Garb
+		45% increased Evasion and Energy Shield
+		+84 to maximum Life
+		+30% to Lightning Resistance
+		+13% to Chaos Resistance
+	]],
+	["Ring 1"] = [[
+		Rarity: Rare
+		Ember Loop
+		Ruby Ring
+		Implicits: 1
+		+25% to Fire Resistance
+		Adds 5 to 9 Fire damage to Attacks
+		+31 to maximum Life
+		+24% to Lightning Resistance
+	]],
+	["Ring 2"] = [[
+		Rarity: Rare
+		Frost Band
+		Sapphire Ring
+		Implicits: 1
+		+26% to Cold Resistance
+		+120 to Accuracy Rating
+		+17 to Intelligence
+		+22% to Fire Resistance
+	]],
+	["Belt"] = [[
+		Rarity: Rare
+		Gale Cord
+		Heavy Belt
+		Implicits: 2
+		Has 1 Charm Slot
+		25% increased Stun Threshold
+		+67 to maximum Life
+		+19 to Strength
+		+23% to Cold Resistance
+		+20% to Lightning Resistance
+	]],
+}
+
+main:SetMode("BUILD", false, "")
+runCallback("OnFrame")
+local build = main.modes["BUILD"]
+
+build.characterLevel = 60
+build.characterLevelAutoMode = false
+build.spec:SelectClass(build.spec.tree.classNameMap["Monk"])
+build.configTab:BuildModList()
+
+for slotName, text in pairsSortByKey(items) do
+	local item = new("Item"):Item(text)
+	build.itemsTab:AddItem(item, true)
+	build.itemsTab.slots[slotName]:SetSelItemId(item.id)
+end
+build.itemsTab:PopulateSlots()
+
+build.skillsTab:PasteSocketGroup("Ice Strike 13/0  1")
+build.skillsTab.socketGroupList[1].includeInFullDPS = true
+
+build.buildFlag = true
+runCallback("OnFrame")
+
+io.stdout:write(build:SaveDB("reference.xml"))

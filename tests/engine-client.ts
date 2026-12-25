@@ -8,6 +8,23 @@ export const POBHOST = fromRoot(".dev/bin/pobhost");
 export const POB_DIR = fromRoot(".dev/pob-installed");
 export const BRIDGE = fromRoot("engine/lua/bridge.lua");
 
+/** Numbers under PoB's own names. What PoB does not calculate is 0, and infinite is 1e308. */
+export type Stats = Record<
+  | "Life" | "EnergyShield" | "FireResist" | "ColdResist" | "LightningResist" | "ChaosResist"
+  | "PhysicalMaximumHitTaken" | "FireMaximumHitTaken" | "ColdMaximumHitTaken"
+  | "LightningMaximumHitTaken" | "ChaosMaximumHitTaken" | "CombinedDPS" | "FullDPS",
+  number
+>;
+
+export type BuildInfo = {
+  className: string;
+  ascendClassName: string;
+  level: number;
+  mainSkill: string | null;
+  stats: Stats;
+  mismatches: { stat: string; saved: number; current: number }[];
+};
+
 /** An error reply from the engine, or `engine_stopped` when the process is gone. */
 export class EngineError extends Error {
   readonly code: string;
@@ -33,14 +50,14 @@ export class PobEngine {
   #stopped: EngineError | undefined;
 
   /** Resolves once PoB has started. Rejects with what the engine printed if it could not. */
-  static async start(pobDir: string): Promise<PobEngine> {
-    const engine = new PobEngine(pobDir);
+  static async start(pobDir: string, script = BRIDGE): Promise<PobEngine> {
+    const engine = new PobEngine(pobDir, script);
     await engine.call("hello");
     return engine;
   }
 
-  private constructor(pobDir: string) {
-    this.#process = spawn(POBHOST, [pobDir, BRIDGE]);
+  private constructor(pobDir: string, script: string) {
+    this.#process = spawn(POBHOST, [pobDir, script]);
 
     // PoB logs to stderr. Keep the tail for the error message, never print it.
     let log = "";
