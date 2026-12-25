@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, cp, mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, rename, rm, rmdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { sampai, useKomputer } from "./assistant-helpers.ts";
@@ -36,6 +36,9 @@ test("build rusak atau hilang: data lama tetap tampil dengan pemberitahuan", asy
   await k.simpan("monk", "<rusak");
   await sampai(app, (v) => /belum bisa dibaca/.test(v.notices.join()));
   assert.deepEqual(app.view.character!.info, info);
+  await app.rescan(); // "Periksa ulang" does not lose the old data either
+  assert.match(app.view.notices.join(), /belum bisa dibaca/);
+  assert.deepEqual(app.view.character!.info, info);
   assert.ok((await app.check(ringFire30)).ok);
 
   await k.simpan("monk", kuat);
@@ -44,6 +47,35 @@ test("build rusak atau hilang: data lama tetap tampil dengan pemberitahuan", asy
   await unlink(k.buildPath("monk"));
   await sampai(app, (v) => /tidak ditemukan/.test(v.notices.join()));
   assert.ok((await app.check(ringFire30)).ok);
+});
+
+test("disk penuh: yang tampil tetap benar, dan pemain diberi tahu", async () => {
+  const { k, app } = await siap(kuat);
+  // Nothing can be written where these are in the way.
+  const penghalang = [join(k.dataDir, "state.json.baru"), join(k.dataDir, "builds"), join(k.dataDir, "history")];
+  await mkdir(penghalang[0]);
+  for (const path of penghalang.slice(1)) {
+    await rename(path, `${path} asli`);
+    await writeFile(path, "");
+  }
+  await k.simpan("monk", pakai(kuat, "Ring 1", ringFire30).replace('level="60"', 'level="61"'));
+  await sampai(app, (v) => v.character!.info.level === 61);
+  await app.setFocus("tahan");
+  assert.match(app.view.notices.join(), /tidak bisa disimpan.*disk penuh/);
+  assert.equal(app.view.character!.focus, "tahan");
+  const answer = await app.check(ringFire30);
+  assert.ok(answer.ok);
+  assert.equal(answer.verdict.slots.find((s) => s.slot === "Ring 1")!.score, 0); // judged with the new build
+  assert.deepEqual(await app.confirmSkill({ kind: "skill", name: "Ice Strike", nth: 1 }), { ok: true });
+  assert.equal(app.view.character!.info.level, 61);
+
+  await rmdir(penghalang[0]);
+  for (const path of penghalang.slice(1)) {
+    await unlink(path);
+    await rename(`${path} asli`, path);
+  }
+  await app.setFocus("seimbang");
+  assert.deepEqual(app.view.notices, []);
 });
 
 test("skill pilihan hilang setelah impor: aplikasi bertanya", async () => {

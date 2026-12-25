@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { cp, open, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
 import type { CheckAnswer } from "../app/core/types.ts";
-import { useKomputer } from "./assistant-helpers.ts";
+import { sampai, useKomputer } from "./assistant-helpers.ts";
 import { kuat, reference, tambahSkill } from "./fixtures/builds.ts";
 import { ringFire30 } from "./fixtures/items.ts";
+import { POB_DIR } from "./paths.ts";
 
 const { komputerBaru, buka, siap } = useKomputer();
 const ICE_STRIKE = { kind: "skill", name: "Ice Strike", nth: 1 } as const;
@@ -98,16 +99,35 @@ test("beberapa karakter, satu yang aktif", async () => {
   assert.equal(await readFile(k.buildPath("monk"), "utf8"), kuat);
 });
 
-test("cadangan PoB yang tidak bisa dibuat diberitahukan, aplikasi tetap jalan", async () => {
-  const { k, app } = await siap(kuat);
-  await app.close();
-  // A file where the folder for the copy has to come.
-  await writeFile(join(k.root, "bukan folder"), "");
-  const lagi = await buka(k, { backupDir: join(k.root, "bukan folder", "pob-cadangan") });
-  await lagi.ready;
-  await lagi.idle();
-  assert.match(lagi.view.notices.join(), /Cadangan PoB tidak bisa dibuat/);
-  berhasil(await lagi.check(ringFire30));
+test("mesin tidak mengunci file PoB, supaya PoB bisa memperbarui diri", async () => {
+  const k = await komputerBaru();
+  await cp(POB_DIR, k.pobDir, { recursive: true });
+  await rm(join(k.dataDir, "pob", "0.28.1")); // the app makes its own copy
+  await k.simpan("monk", kuat);
+  const app = await buka(k);
+  await sampai(app, (v) => /hanya sekali/.test(v.busy ?? ""));
+  await app.ready;
+  await app.addCharacter(k.buildPath("monk"));
+  await app.confirmSkill(ICE_STRIKE);
+  berhasil(await app.check(ringFire30));
+  // PoB's updater opens every file like this, and tries for ever when it cannot.
+  for (const name of ["lua51.dll", "lua-utf8.dll", "zlib1.dll", "Launch.lua"]) await (await open(join(k.pobDir, name), "r+")).close();
+  assert.deepEqual(app.view.notices, []);
+});
+
+test("salinan PoB yang tidak bisa dibuat diberitahukan, aplikasi tetap jalan", async () => {
+  const k = await komputerBaru();
+  await k.pasangPob();
+  await k.simpan("monk", kuat);
+  // A file where the folder for the copies has to come.
+  await rm(join(k.dataDir, "pob"), { recursive: true });
+  await writeFile(join(k.dataDir, "pob"), "");
+  const app = await buka(k);
+  await app.ready;
+  await app.addCharacter(k.buildPath("monk"));
+  await app.confirmSkill(ICE_STRIKE);
+  assert.match(app.view.notices.join(), /Salinan PoB tidak bisa dibuat.*tutup dulu aplikasi ini sebelum memperbarui PoB/i);
+  berhasil(await app.check(ringFire30));
 });
 
 test("data dari aplikasi yang lebih baru: berhenti sebelum mengubah apa pun", async () => {

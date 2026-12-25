@@ -38,8 +38,8 @@ YANG DILAKUKAN APLIKASI INI
      bukan item langsung dibuang.
    - Datamu disimpan di laptop ini, di folder:
      %APPDATA%\Asisten PoE2
-     Isinya juga salinan PoB sekitar 190 MB, untuk cadangan kalau versi PoB
-     berikutnya bermasalah.
+     Isinya juga salinan PoB sekitar 190 MB. Hitungannya dijalankan dari
+     salinan itu, supaya PoB tetap bisa memperbarui diri.
 
 
 MENGGANTI KE VERSI BARU

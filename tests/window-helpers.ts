@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, afterEach, before } from "node:test";
@@ -23,9 +23,7 @@ export function useJendela(program: { executablePath: string; args: string[] } =
   let count = 0;
   const komputerBaru = async () => {
     const k = new Komputer(join(root, `komputer ${++count}`));
-    await mkdir(k.dataDir, { recursive: true });
-    // This PoB has been tried out by the tests of the engine already.
-    await writeFile(join(k.dataDir, "pob-lulus.json"), JSON.stringify({ passed: "0.28.1", copied: null }));
+    await k.sudahDiuji();
     return k;
   };
   const buka = async (k: Komputer): Promise<Jendela> => {

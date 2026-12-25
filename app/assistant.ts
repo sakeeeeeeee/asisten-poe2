@@ -5,16 +5,16 @@ import { basename, join } from "node:path";
 import { AppError } from "./core/errors.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
-import { itemName, looksLikeItem } from "./core/item-text.ts";
+import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, Focus, ItemVerdict, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, View,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, View,
 } from "./core/types.ts";
 import { INFINITE } from "./core/types.ts";
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
-import { backUpPob, choosePob } from "./engine/guard.ts";
+import { choosePob, completeTrees, removeOldCopies } from "./engine/guard.ts";
 import { EngineService } from "./engine/service.ts";
 
 type Options = {
@@ -29,24 +29,23 @@ type Options = {
   script: string;
   /** The example build and ring, to try a new version of PoB with. */
   reference: { xml: string; item: string };
-  backupDir?: string;
   watch?: { intervalMs: number; stableMs: number };
 };
 
 /** The character that the engine has open. */
-type Loaded = { id: string; info: BuildInfo; savedAt: number; history: Snapshot[]; question: SkillQuestion | null };
+type Loaded = { id: string; xml: string; info: BuildInfo; savedAt: number; history: Snapshot[]; question: SkillQuestion | null };
 
 /** What the engine said about an item, or why it could not. */
 type Evaluation = { result: CompareResult; matched?: CompareResult } | { note: string };
 
-type Topic = "data" | "pob" | "backup" | "build" | "numbers";
+type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers";
 
 const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
 
 export class Assistant {
   /** Resolves when the app has looked for PoB and has loaded the character. */
   readonly ready: Promise<void>;
-  readonly #options: Options & { backupDir: string };
+  readonly #options: Options & { copiesDir: string };
   readonly #store: Store;
   readonly #service: EngineService;
   readonly #listeners = new Set<(view: View) => void>();
@@ -58,8 +57,8 @@ export class Assistant {
   readonly #notices = new Map<Topic, string>();
   #pob: PobStatus = { kind: "missing" };
   /** The PoB that the engine was started for, or null when there is no engine. */
-  #engineFor: { installed: string; dir: string } | null = null;
-  #backingUp: Promise<void> = Promise.resolve();
+  #engineFor: { installed: string; pobDir: string; dir: string } | null = null;
+  #cleaningUp: Promise<void> = Promise.resolve();
   #builds: BuildFile[] = [];
   #craftNames: View["craftNames"] = { runes: [], essences: [] };
   #loaded: Loaded | null = null;
@@ -76,7 +75,7 @@ export class Assistant {
   }
 
   private constructor(options: Options, store: Store) {
-    this.#options = { backupDir: join(options.dataDir, "pob-cadangan"), ...options };
+    this.#options = { ...options, copiesDir: join(options.dataDir, "pob") };
     this.#store = store;
     this.#service = new EngineService({ host: options.host, script: options.script });
     if (store.notice) this.#notices.set("data", store.notice);
@@ -102,9 +101,9 @@ export class Assistant {
   async idle(): Promise<void> {
     let work;
     do {
-      work = [this.#changes, this.#shelfWork, this.#backingUp];
+      work = [this.#changes, this.#shelfWork, this.#cleaningUp];
       await Promise.all(work);
-    } while (work[0] !== this.#changes || work[1] !== this.#shelfWork || work[2] !== this.#backingUp);
+    } while (work[0] !== this.#changes || work[1] !== this.#shelfWork || work[2] !== this.#cleaningUp);
   }
 
   async close(): Promise<void> {
@@ -113,7 +112,7 @@ export class Assistant {
     this.#stopWatching();
     await this.#service.close();
     await this.idle();
-    await this.#store.update(() => {});
+    await this.#save(() => {});
   }
 
   // ---- PoB and characters ------------------------------------------------------
@@ -125,12 +124,13 @@ export class Assistant {
       this.#builds = this.#pob.kind === "ok"
         ? (await findBuilds({ pobDir: this.#pob.dir, documents: this.#options.documents })).builds
         : [];
-      if (isRestarted || this.#loaded?.id !== this.#store.state.activeId) await this.#loadActive();
+      // With old data on the screen the file gets another try.
+      if (isRestarted || this.#loaded?.id !== this.#store.state.activeId || this.#notices.has("build")) await this.#loadActive();
     });
   }
 
   async setPobDir(dir: string): Promise<void> {
-    await this.#store.update((state) => void (state.pobDir = dir));
+    await this.#save((state) => void (state.pobDir = dir));
     await this.rescan();
   }
 
@@ -159,7 +159,7 @@ export class Assistant {
 
   /** Forgets the character and its shelf. The build in PoB stays. */
   async removeCharacter(id: string): Promise<void> {
-    await this.#store.update((state) => {
+    await this.#save((state) => {
       state.characters = state.characters.filter((c) => c.id !== id);
       state.shelf = state.shelf.filter((item) => item.characterId !== id);
       if (state.activeId === id) state.activeId = state.characters[0]?.id ?? null;
@@ -178,22 +178,21 @@ export class Assistant {
     return this.#answer(() => this.#change(async () => {
       const character = this.#active();
       if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
-      const { fileSkill } = this.#loaded.info;
-      const xml = await this.#store.loadXml(character.id);
-      await this.#store.update(() => Object.assign(character, { skill, fileSkill }));
-      await this.#load(character, xml!, this.#loaded.savedAt);
+      const { xml, savedAt, info: { fileSkill } } = this.#loaded;
+      await this.#save(() => Object.assign(character, { skill, fileSkill }));
+      await this.#load(character, xml, savedAt);
     }));
   }
 
   async setFocus(focus: Focus): Promise<void> {
-    await this.#store.update(() => void (this.#active() && (this.#active()!.focus = focus)));
+    await this.#save(() => void (this.#active() && (this.#active()!.focus = focus)));
     this.#emit();
     // Another focus can make an item lose that did not before, so that its quality and runes matter now.
     this.#evaluateShelf((evaluation) => "result" in evaluation && !evaluation.matched && needsMatched(this.#judge(evaluation)));
   }
 
   async setLeague(league: string): Promise<void> {
-    await this.#store.update((state) => {
+    await this.#save((state) => {
       const character = this.#active();
       if (character) character.league = league.trim();
       state.resources[league.trim()] ??= { currency: {}, items: [] };
@@ -206,7 +205,7 @@ export class Assistant {
       const counts = [...Object.values(resources.currency), ...resources.items.map((item) => item.count)];
       if (!counts.every((count) => Number.isInteger(count) && count >= 0))
         throw new AppError("bad_resources", "counts must be whole numbers from 0");
-      await this.#store.update((state) => void (state.resources[league] = resources));
+      await this.#save((state) => void (state.resources[league] = resources));
       this.#emit();
     });
   }
@@ -232,7 +231,7 @@ export class Assistant {
       const old = this.#store.state.shelf.find((item) => item.id === replaceId);
       const id = old?.id ?? randomUUID();
       this.#evaluations.set(id, evaluation);
-      await this.#store.update((state) => {
+      await this.#save((state) => {
         if (old) Object.assign(old, { text, addedAt: Date.now() });
         else state.shelf.push({ id, characterId, text, addedAt: Date.now() });
       });
@@ -242,7 +241,7 @@ export class Assistant {
 
   async discard(id: string): Promise<void> {
     this.#evaluations.delete(id);
-    await this.#store.update((state) => void (state.shelf = state.shelf.filter((item) => item.id !== id)));
+    await this.#save((state) => void (state.shelf = state.shelf.filter((item) => item.id !== id)));
     this.#emit();
   }
 
@@ -250,6 +249,21 @@ export class Assistant {
 
   #active(): Character | null {
     return this.#store.state.characters.find((c) => c.id === this.#store.state.activeId) ?? null;
+  }
+
+  /** Changes what the app keeps. */
+  #save(change: (state: State) => void): Promise<void> {
+    return this.#write(() => this.#store.update(change));
+  }
+
+  /** When the disk is full the app goes on with what it has in memory, and tells the player. */
+  async #write(work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
+      this.#notices.delete("disk");
+    } catch {
+      this.#notices.set("disk", "Perubahan terakhir tidak bisa disimpan, mungkin karena disk penuh. Kosongkan ruang di disk sebelum menutup aplikasi ini.");
+    }
   }
 
   async #answer(work: () => Promise<void>): Promise<Answer> {
@@ -279,26 +293,29 @@ export class Assistant {
 
   /** Finds PoB and starts the engine if this is another PoB than before. Returns whether it did. */
   async #findEngine(): Promise<boolean> {
-    const { appData, programDir, backupDir, host, script, reference } = this.#options;
+    const { appData, programDir, copiesDir, host, script, reference } = this.#options;
     this.#pob = await findPob({ chosen: this.#store.state.pobDir, appData, programDir });
     if (this.#pob.kind !== "ok") return false;
     const installed = `${this.#pob.dir}|${this.#pob.version}`;
-    // While the copy is in use, the installed PoB gets another chance every time.
+    // While an older version is in use, the installed one gets another chance every time.
     if (this.#engineFor?.installed === installed && !this.#notices.has("pob")) return false;
 
     this.#setBusy("Menyalakan mesin hitung…");
     try {
-      const choice = await choosePob({ installed: this.#pob.dir, backupDir, host, script, reference });
+      const choice = await choosePob({
+        installed: this.#pob.dir, copiesDir, host, script, reference,
+        onNew: () => this.#setBusy("Menyiapkan hitungan dari PoB, sekitar 10 detik. Ini hanya sekali untuk setiap versi PoB."),
+      });
       const isSame = this.#engineFor?.dir === choice.dir && choice.fallback !== null;
       if (!isSame) await this.#service.open(choice.dir);
-      this.#engineFor = { installed, dir: choice.dir };
+      this.#engineFor = { installed, pobDir: this.#pob.dir, dir: choice.dir };
       if (choice.fallback)
         this.#notices.set("pob", `PoB ${choice.fallback.failedVersion} belum bisa dipakai aplikasi ini, jadi hitungannya masih memakai PoB ${choice.version}. Datanya mungkin lama.`);
       else this.#notices.delete("pob");
       this.#craftNames = await this.#service.craftNames();
-      this.#backingUp = backUpPob(choice, backupDir).then(() => void this.#notices.delete("backup"), () => {
-        this.#notices.set("backup", "Cadangan PoB tidak bisa dibuat, mungkin karena disk penuh. Aplikasi tetap jalan, tapi tanpa cadangan kalau versi PoB berikutnya bermasalah.");
-      }).then(() => this.#emit());
+      if (choice.isCopy) this.#notices.delete("copy");
+      else this.#notices.set("copy", "Salinan PoB tidak bisa dibuat, mungkin karena disk penuh. Aplikasi tetap jalan, tapi tutup dulu aplikasi ini sebelum memperbarui PoB.");
+      this.#cleaningUp = removeOldCopies(choice, copiesDir).catch(() => {}); // Then they go next time.
       return !isSame;
     } catch (error) {
       this.#engineFor = null;
@@ -320,7 +337,7 @@ export class Assistant {
         if (previous) this.#watch(previous, "");
         throw error;
       }
-      await this.#store.update((state) => {
+      await this.#save((state) => {
         state.characters.push(character);
         state.activeId = character.id;
       });
@@ -329,7 +346,7 @@ export class Assistant {
   }
 
   async #activate(id: string): Promise<void> {
-    await this.#store.update((state) => void (state.activeId = id));
+    await this.#save((state) => void (state.activeId = id));
     await this.#change(async () => {
       if (this.#loaded?.id !== id) await this.#loadActive();
     });
@@ -394,16 +411,22 @@ export class Assistant {
   /** Opens the build in the engine. When that fails, the engine and the app keep the previous one. */
   async #load(character: Character, xml: string, savedAt: number): Promise<void> {
     this.#setBusy("Membaca karakter…");
+    if (this.#engineFor) await completeTrees(xml, this.#engineFor.pobDir, this.#engineFor.dir).catch(() => {}); // PoB then refuses the build.
     const info = await this.#service.load(xml, character.skill ?? undefined);
     const question = askForSkill(character, info);
-    await this.#store.saveXml(character.id, xml);
-    // Not before the player has confirmed the skill: the DPS could be of a wrong guess.
-    if (question !== "first" && question !== "missing")
-      await this.#store.addSnapshot(character.id, {
-        savedAt, level: info.level, skill: skillLabel(info), dps: info.dps, stats: info.stats,
-        gear: info.gear.map(({ slot, name }) => ({ slot, name })),
-      });
-    this.#loaded = { id: character.id, info, savedAt, history: await this.#store.history(character.id), question };
+    // From here on the engine has this build, so the app has to judge with it, whatever happens to the disk.
+    const loaded: Loaded = { id: character.id, xml, info, savedAt, history: [], question };
+    this.#loaded = loaded;
+    await this.#write(async () => {
+      await this.#store.saveXml(character.id, xml);
+      // Not before the player has confirmed the skill: the DPS could be of a wrong guess.
+      if (question !== "first" && question !== "missing")
+        await this.#store.addSnapshot(character.id, {
+          savedAt, level: info.level, skill: skillLabel(info), dps: info.dps, stats: info.stats,
+          gear: info.gear.map(({ slot, name }) => ({ slot, name })),
+        });
+    });
+    loaded.history = await this.#store.history(character.id);
 
     const names = info.mismatches.map((m) => m.stat);
     if (names.length > 0)
@@ -422,6 +445,7 @@ export class Assistant {
       if (!loaded) throw new AppError("no_build", "no character is loaded");
       if (loaded.question === "first" || loaded.question === "missing") throw new AppError("no_skill", "the skill is not confirmed");
       if (!looksLikeItem(text)) throw new AppError("not_an_item", "the text is not an item");
+      if (isUnidentified(text)) throw new AppError("unidentified", "the item has no mods yet");
       try {
         const result = await this.#service.compare(text, { later });
         const matched = needsMatched(this.#judge({ result })) ? await this.#service.compare(text, { later, matchWorn: true }) : undefined;

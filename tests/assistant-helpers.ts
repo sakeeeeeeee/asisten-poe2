@@ -34,6 +34,12 @@ export class Komputer {
 
   buildPath = (name: string) => join(this.documents, "Path of Building (PoE2)", "Builds", `${name}.xml`);
 
+  /** As if the app has copied and tried out this PoB before, which takes some seconds. */
+  async sudahDiuji() {
+    await mkdir(join(this.dataDir, "pob"), { recursive: true });
+    await symlink(POB_DIR, join(this.dataDir, "pob", "0.28.1"), "junction");
+  }
+
   /** Saves a build like PoB does. */
   async simpan(name: string, xml: string) {
     await mkdir(join(this.buildPath(name), ".."), { recursive: true });
@@ -51,15 +57,15 @@ export function useKomputer() {
 
   let count = 0;
   const komputerBaru = async () => {
-    const dir = join(root, `komputer ${++count}`);
-    await mkdir(dir);
-    return new Komputer(dir);
+    const k = new Komputer(join(root, `komputer ${++count}`));
+    await k.sudahDiuji();
+    return k;
   };
-  const buka = async (k: Komputer, options: { backupDir?: string } = {}) => {
+  const buka = async (k: Komputer) => {
     const app = await Assistant.start({
       dataDir: k.dataDir, appData: k.appData, documents: k.documents, programDir: join(k.root, "program"),
       host: POBHOST, script: BRIDGE, reference: { xml: reference, item: referensi.item },
-      backupDir: join(root, "bersama", "pob-cadangan"), watch: { intervalMs: 50, stableMs: 100 }, ...options,
+      watch: { intervalMs: 50, stableMs: 100 },
     });
     apps.push(app);
     return app;

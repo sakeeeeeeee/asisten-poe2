@@ -10,6 +10,9 @@ export function clipboardItem(text: string, last: string | null): string | null 
   return text !== last && looksLikeItem(text) ? text : null;
 }
 
+/** Whether the game still hides the mods of the item. */
+export const isUnidentified = (text: string): boolean => /^Unidentified\s*$/m.test(text);
+
 /** The name in the text of an item, for example "Cinder Coil, Iron Ring". */
 export function itemName(text: string): string {
   const lines = text.split(/\r?\n/);

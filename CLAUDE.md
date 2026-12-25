@@ -6,15 +6,16 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 
 1. `docs/superpowers/specs/2026-12-25-poe2-helper-design.md`: rancangan yang sudah disetujui pemilik.
 2. `docs/superpowers/notes/2026-12-25-tahap-0-keputusan.md`: keputusan Tahap 0 dan daftar pekerjaan untuk Tahap 1. Berlaku di atas rencana kalau berbeda.
-3. `docs/superpowers/plans/2026-12-25-tahap-1-aplikasi.md`: rencana Tahap 1. Mockup layarnya di `docs/superpowers/mockups/2026-12-25-tahap-1.html`.
-4. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+3. `docs/superpowers/notes/2026-12-25-tahap-1-keputusan.md`: keputusan Tahap 1 dan yang belum terbukti. Berlaku di atas rencananya.
+4. `docs/superpowers/plans/2026-12-25-tahap-1-aplikasi.md`: rencana Tahap 1. Mockup layarnya di `docs/superpowers/mockups/2026-12-25-tahap-1.html`.
+5. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
 - Tahap 0 (pembuktian mesin) selesai dibuat di Linux, di branch `tahap-0-mesin-pob`. 85 tes lulus, termasuk 15 di Wine.
 - **Terbukti di Windows asli pada 25 Des 2026.** `hasil-tes.txt` dari laptop pemilik berisi `HASIL: LULUS` dengan PoB 0.28.1: build contoh cocok (114 angka), build Monk pemilik cocok (116 angka), ganti ring cocok (26 angka). Tidak ada file PoB atau build yang berubah.
-- Belum terbukti: hasil ganti item di karakter pemilik dibandingkan dengan jendela PoB, dan lima build asli dari class berbeda. Keduanya masuk rencana Tahap 1.
-- Tahap 1 boleh dimulai setelah pemilik menyetujui rencananya.
+- **Tahap 1 (aplikasi) sudah dibuat** di branch `tahap-1-aplikasi`: Panduan awal, Karakterku, Cek item, Rak, dan Resource. Zip untuk pemilik ada di `dist/asisten-poe2.zip`.
+- **Tahap 1 belum selesai:** pemeriksaan bersama pemilik (rencana Task 11, langkah 3) belum dilakukan, yaitu tiga item dari game dicocokkan dengan jendela PoB dan lima build dari class berbeda. Tahap 2 menunggu itu.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -48,8 +49,18 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 
 ## Kode
 
-- `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB.
-- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (`hello`, `loadBuild`, `compareItem`), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes).
-- `tests/`: tes dengan `node:test`, dijalankan dengan `npm test`.
+- `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
+- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
+- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`.
+- `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (salinan PoB per versi).
+- `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
+- `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact.
 
-Skrip di `scripts/` ditulis dan dites di Ubuntu 24.04 dengan bash, gcc, dan Python 3. Di laptop ini tidak ada WSL, jadi skrip itu tidak dipakai di sini. Rencana Tahap 1 menyiapkan cara menjalankan tes langsung di Windows.
+## Perintah di laptop ini
+
+- `npm install`, lalu `npm run setup` sekali. Setup menyalin PoB 0.28.1 yang terpasang ke `.dev/` untuk tes. Kalau PoB sudah lebih baru, simpan salinan yang ada.
+- `npm test`: semua tes, sekitar 2 menit. `npm run typecheck`: cek tipe.
+- `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`.
+- npm memakai Node 24 dari `node_modules`, bukan Node 20 yang terpasang. Menjalankan satu berkas tes: `node_modules/node/bin/node.exe --test tests/<nama>.test.ts`.
+
+Skrip `.sh` di `scripts/` untuk Ubuntu 24.04 dan membuat paket tes Tahap 0. Di laptop ini tidak ada WSL.

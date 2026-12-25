@@ -52,7 +52,13 @@ test("pesan yang bisa dimengerti untuk yang tidak bisa dicek", async () => {
     return answer.message;
   };
   assert.match(await pesan("halo dunia"), /^Teks ini bukan item\. .*Ctrl\+C/);
-  assert.match(await pesan(ringBaseNgawur), /^PoB belum mengenal jenis item ini\./);
+  assert.match(await pesan(ringBaseNgawur), /^PoB belum mengenal jenis item ini\. Yang bisa dicek: senjata/);
+  const exalted = "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb\n--------\nStack Size: 3/20\n";
+  assert.match(await pesan(exalted), /Yang bisa dicek: senjata/);
+  // Without its mods the numbers would be of another item.
+  const belumDikenal = ringFire30.replace("Cinder Coil\n", "").replace("+30% to Fire Resistance", "Unidentified");
+  assert.match(await pesan(belumDikenal), /belum diidentifikasi/);
+  assert.match(await pesan(belumDikenal.replaceAll("\n", "\r\n")), /belum diidentifikasi/);
   assert.equal(berhasil(await app.check(jewel)).verdict.noSlot, "Jewel, flask, dan charm belum bisa dicek di versi ini.");
   assert.equal(berhasil(await app.check(bow)).verdict.slots[0].reasons[0], "Ice Strike tidak bisa dipakai dengan item ini");
 });
