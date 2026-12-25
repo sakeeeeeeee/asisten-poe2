@@ -1,10 +1,10 @@
 // Makes dist/asisten-poe2.zip: the app for the player, to extract and open. The same app stays in
 // dist/Asisten PoE2, to open it without extracting.
-import { execFileSync } from "node:child_process";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packager } from "@electron/packager";
+import { zip } from "./zip.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = join(ROOT, "dist");
@@ -33,11 +33,9 @@ await rename(made, folder);
 const readme = await readFile(join(ROOT, "packaging/BACA DULU APLIKASI.txt"), "utf8");
 await writeFile(join(folder, "BACA DULU.txt"), readme.replace(/\r?\n/g, "\r\n"));
 
-const zip = join(DIST, "asisten-poe2.zip");
-await rm(zip, { force: true });
-// The tar of Windows itself also makes zips. Git's tar, which can come first in the path, does not.
-execFileSync(join(process.env.SystemRoot!, "System32", "tar.exe"), ["-a", "-c", "-f", zip, "-C", OUT, NAME]);
-console.log(zip);
+const target = join(DIST, "asisten-poe2.zip");
+await zip(target, OUT, [NAME]);
+console.log(target);
 
 // Windows refuses to rename a folder with a program that runs, and then nothing in it has changed.
 const [current, old] = [join(DIST, NAME), join(DIST, ".lama")];

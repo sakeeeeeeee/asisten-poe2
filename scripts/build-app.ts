@@ -3,7 +3,9 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { build, type Metafile } from "esbuild";
+import { TOOLS } from "../app/claude/tools.ts";
+import { zip } from "./zip.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = join(ROOT, "app/dist");
@@ -11,8 +13,8 @@ const DIST = join(ROOT, "app/dist");
 await rm(DIST, { recursive: true, force: true });
 await mkdir(join(DIST, "ui"), { recursive: true });
 
-const common = { bundle: true, absWorkingDir: ROOT, logLevel: "warning", legalComments: "none" } as const;
-await Promise.all([
+const common = { bundle: true, absWorkingDir: ROOT, logLevel: "warning", legalComments: "none", metafile: true } as const;
+const bundles = await Promise.all([
   build({ ...common, entryPoints: ["app/main/main.ts"], outfile: join(DIST, "main.js"), platform: "node", format: "esm", external: ["electron"] }),
   // The sandbox of Electron only runs CommonJS here.
   build({ ...common, entryPoints: ["app/main/preload.ts"], outfile: join(DIST, "preload.cjs"), platform: "node", format: "cjs", external: ["electron"] }),
@@ -23,6 +25,27 @@ await Promise.all([
 ]);
 
 const { version } = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
+
+// The extension for the Claude app: a zip with one program, which runs on the Node of that app.
+const EXTENSION = join(DIST, "claude/extension");
+const extension = await build({
+  ...common, entryPoints: ["app/claude/bridge.ts"], outfile: join(EXTENSION, "server/index.mjs"), platform: "node", target: "node20", format: "esm",
+  define: { VERSION: JSON.stringify(version) },
+});
+const manifest = JSON.parse(await readFile(join(ROOT, "app/claude/manifest.json"), "utf8"));
+await writeFile(join(EXTENSION, "manifest.json"), JSON.stringify({ ...manifest, version, tools: TOOLS.map(({ name, title }) => ({ name, description: title })) }, null, 2));
+await writeFile(join(EXTENSION, "LICENSES.txt"), await readLicenses([extension.metafile]));
+await writeFile(join(DIST, "LICENSES.txt"), await readLicenses(bundles.map(({ metafile }) => metafile)));
+if (process.platform === "win32") await zip(join(DIST, "claude/asisten-poe2.mcpb"), EXTENSION, ["manifest.json", "server", "LICENSES.txt"]);
+await rm(EXTENSION, { recursive: true, force: true });
+
+/** The licenses of the packages that are in these bundles: they have to go along. */
+async function readLicenses(metafiles: Metafile[]): Promise<string> {
+  const names = new Set(metafiles.flatMap(({ inputs }) => Object.keys(inputs)).flatMap((path) => /^.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(path)?.[1] ?? []));
+  const texts = [...names].sort().map(async (name) => `==== ${name} ====\n\n${await readFile(join(ROOT, "node_modules", name, "LICENSE"), "utf8")}`);
+  return (await Promise.all(texts)).join("\n\n");
+}
+
 await writeFile(join(DIST, "package.json"), JSON.stringify({ name: "asisten-poe2", productName: "Asisten PoE2", version, type: "module", main: "main.js" }));
 
 const host = process.platform === "win32" ? "pobhost.exe" : "pobhost";

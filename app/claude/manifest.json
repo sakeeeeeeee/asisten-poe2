@@ -1,0 +1,14 @@
+{
+  "manifest_version": "0.3",
+  "name": "asisten-poe2",
+  "display_name": "Asisten PoE2",
+  "description": "Membaca karakter, Rak, resource, dan saran dari aplikasi Asisten PoE2 di laptop ini.",
+  "long_description": "Bertanya kepada Claude tentang karakter Path of Exile 2-mu, dengan angka yang dihitung Path of Building lewat Asisten PoE2. Asisten PoE2 harus terbuka, dan izinnya dinyalakan di layar Tanya Claude. Ekstensi ini hanya membaca.",
+  "author": { "name": "sakeeeeeeee", "url": "https://github.com/sakeeeeeeee/asisten-poe2" },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.mjs"] }
+  },
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=20" } }
+}
