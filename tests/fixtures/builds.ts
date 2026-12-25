@@ -47,6 +47,13 @@ export function gantiSkill(xml: string, name: string): string {
   return xml.replace(pattern, `<Gem enabled="true" level="13" quality="0" nameSpec="${name}"/>`);
 }
 
+/** The build file with one more line in the custom modifiers of PoB's Config tab. */
+export const denganMod = (xml: string, line: string): string =>
+  xml.replace(/<CustomModifierBlock [^>]*>/, (tag) => `${tag}${line}\n`);
+
+/** The example build with enough attributes for every item in the tests. */
+export const kuat = denganMod(reference, "+200 to all Attributes");
+
 /** The build file with one more skill, after the others. */
 export function tambahSkill(xml: string, name: string, options: { level?: number; inFullDps?: boolean } = {}): string {
   const gem = `<Gem enabled="true" level="${options.level ?? 13}" quality="0" nameSpec="${name}"/>`;

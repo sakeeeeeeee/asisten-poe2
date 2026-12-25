@@ -52,6 +52,17 @@ test("baris yang bukan permintaan dibalas bad_request", () => {
   );
 });
 
+test("JSON yang bersarang terlalu dalam dibalas bad_request", () => {
+  const lines = ["[".repeat(200_000), '{"id":2,"method":"hello"}'];
+  const replies = runScript(BRIDGE, [], lines.join("\n")).trimEnd().split("\n").map((line) => JSON.parse(line));
+  assert.deepEqual(replies.map((reply) => [reply.id, reply.ok || reply.error.code]), [[null, "bad_request"], [2, true]]);
+});
+
+test("memori bisa dibersihkan", async () => {
+  const { memoryKB } = await engine.call<{ memoryKB: number }>("collect");
+  assert.ok(memoryKB > 1000);
+});
+
 test("stop tidak menunggu mesin yang macet", async () => {
   const macet = await startEngine(POB_DIR, fixture("hang-probe.lua"));
   macet.call("hang").catch(() => {});

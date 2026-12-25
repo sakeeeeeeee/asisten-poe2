@@ -23,6 +23,7 @@ local GEAR_SLOTS = {
 }
 
 local RESISTS = { "Fire", "Cold", "Lightning", "Chaos" }
+local ATTRIBUTES = { "Str", "Dex", "Int" }
 
 -- Largest relative difference that still counts as rounding.
 local TOLERANCE = 0.0001
@@ -394,7 +395,7 @@ local function moveSkillGroups(build, slotName, oldItem, newItem)
 	end
 end
 
--- Puts the item on like PoB's own list of a slot does, and returns the numbers of the build then.
+-- Puts the item on like PoB's own list of a slot does.
 -- PoB takes off what cannot be worn next to it, and updates the skills that items grant.
 local function wear(build, item, slotName)
 	local itemsTab = build.itemsTab
@@ -407,39 +408,180 @@ local function wear(build, item, slotName)
 	slot:SetSelItemId(item.id)
 	itemsTab:PopulateSlots()
 	recalculate(build)
-	return pickStats(build.calcsTab.mainOutput)
+end
+
+-- The attribute requirements that the character does not meet. PoB's own output only names the
+-- highest one, so this looks at every slot. `place` is the slot, or "gem".
+local function unmetAttributes(build)
+	local output = build.calcsTab.mainOutput
+	local unmet = {}
+	for _, attribute in ipairs(ATTRIBUTES) do
+		local has = toJsonNumber(output[attribute])
+		local highest = toJsonNumber(output["Req" .. attribute])
+		-- Nothing counts above the highest: PoB then lets the character ignore that requirement.
+		if highest > has then
+			for _, slot in ipairs(build.itemsTab.orderedSlots) do
+				local item = build.itemsTab.items[slot.selItemId]
+				local needs = item and output[attribute .. "RequirementsOn" .. slot.slotName]
+				if needs and needs > has and needs <= highest then
+					table.insert(unmet, { what = attribute, needs = needs, has = has, item = item.name, place = slot.slotName })
+				end
+			end
+			local source = output["Req" .. attribute .. "Item"]
+			if source and source.source ~= "Item" then
+				local name = source.sourceGem and source.sourceGem.nameSpec or "Support Gems"
+				table.insert(unmet, { what = attribute, needs = highest, has = has, item = name, place = "gem" })
+			end
+		end
+	end
+	return unmet
+end
+
+-- What a comparison reports about the build at one moment.
+local function describe(build, isFull)
+	local output = build.calcsTab.mainOutput
+	local mainSkill = build.calcsTab.mainEnv.player.mainSkill
+	local worn = {}
+	for _, slot in ipairs(build.itemsTab.orderedSlots) do
+		local item = build.itemsTab.items[slot.selItemId]
+		if item and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] then
+			table.insert(worn, { slot = slot.slotName, name = item.name })
+		end
+	end
+	return {
+		stats = pickStats(output),
+		dps = pickDps(build, isFull),
+		resistCaps = pickResistCaps(output),
+		weaponSet = build.calcsTab.mainEnv.weaponSet or 1,
+		skillBlocked = mainSkill.activeEffect.statSet.skillFlags.disable and (mainSkill.disableReason or "disabled") or nil,
+		unmet = unmetAttributes(build),
+		worn = worn,
+	}
+end
+
+-- What the character lacks for the item in this slot, and what other gear and gems lack because of it.
+local function newlyUnmet(build, item, slotName, before, after)
+	local unmet = {}
+	if (item.requirements.level or 0) > build.characterLevel then
+		table.insert(unmet, { what = "level", needs = item.requirements.level, has = build.characterLevel, item = item.name })
+	end
+	local known = {}
+	for _, entry in ipairs(before.unmet) do
+		known[entry.what .. entry.place] = entry.place ~= slotName
+	end
+	for _, entry in ipairs(after.unmet) do
+		if not known[entry.what .. entry.place] then
+			table.insert(unmet, { what = entry.what, needs = entry.needs, has = entry.has, item = entry.item })
+		end
+	end
+	return unmet
+end
+
+-- The other gear that comes off when the item goes into this slot.
+local function takenOff(slotName, before, after)
+	local stays = {}
+	for _, entry in ipairs(after.worn) do
+		stays[entry.slot] = true
+	end
+	local names = {}
+	for _, entry in ipairs(before.worn) do
+		if entry.slot ~= slotName and not stays[entry.slot] then
+			table.insert(names, entry.name)
+		end
+	end
+	return names
+end
+
+-- Gives the new item what the player could still add to it to be on a par with the worn one: its
+-- quality, and its runes in sockets that the new item already has. Returns what was added, or nil.
+local function matchWorn(build, item, worn)
+	if not worn or item.corrupted or item.mirrored or item.sanctified then
+		return
+	end
+	local added = { quality = json.null, runes = {} }
+
+	local fits = {}
+	for _, rune in ipairs(build.itemsTab:GetValidRunesForItem(item)) do
+		fits[rune.name] = true
+	end
+	local runes = {}
+	for _, name in ipairs(worn.runes) do
+		if name ~= "None" and fits[name] then
+			table.insert(runes, name)
+		end
+	end
+	for i = 1, item.itemSocketCount do
+		if (item.runes[i] or "None") == "None" then
+			item.runes[i] = table.remove(runes, 1) or "None"
+			if item.runes[i] ~= "None" then
+				table.insert(added.runes, item.runes[i])
+			end
+		end
+	end
+	if added.runes[1] then
+		item:UpdateRunes()
+		item:BuildAndParseRaw()
+	end
+
+	local quality = math.min(worn.quality or 0, tonumber(item.base.quality) or 0)
+	if quality > (item.quality or 0) then
+		item.quality = quality
+		item:BuildModList()
+		added.quality = quality
+	end
+	if added.runes[1] or added.quality ~= json.null then
+		return added
+	end
 end
 
 -- Compares an item, as text, with what the build wears in every slot it fits.
 -- The build is the same afterwards, or no longer loaded when PoB cannot open it again.
-function api.compareItem(text)
+-- isMatched: compare the item as it would be with the quality and runes of the worn one.
+function api.compareItem(text, isMatched)
 	if not loaded then
 		error({ code = "no_build", message = "load a build first" })
 	end
 	local item = parseItem(text)
-	local before = pickStats(loaded.build.calcsTab.mainOutput)
+	local before = describe(loaded.build, loaded.isFull)
 	local slots = {}
 	for _, slotName in ipairs(slotsFor(loaded.build, item)) do
 		local previous = loaded
 		local build = previous.build
 		local itemsTab = build.itemsTab
 		local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
+		local unreadOld = worn and unreadLines(worn) or {}
 
 		loaded = nil
-		local ok, after = pcall(wear, build, parseItem(text), slotName)
+		local ok, result = pcall(function()
+			local candidate = parseItem(text)
+			local added = isMatched and matchWorn(build, candidate, worn)
+			wear(build, candidate, slotName)
+			local after = describe(build, previous.isFull)
+			return {
+				slot = slotName,
+				replaces = worn and worn.name or json.null,
+				alsoRemoves = takenOff(slotName, before, after),
+				before = before.stats,
+				after = after.stats,
+				dps = { before = before.dps, after = after.dps },
+				resistCaps = { before = before.resistCaps, after = after.resistCaps },
+				unreadOld = unreadOld,
+				unmet = newlyUnmet(build, candidate, slotName, before, after),
+				skillBlocked = after.skillBlocked or json.null,
+				weaponSet = { before = before.weaponSet, after = after.weaponSet },
+				added = added or json.null,
+			}
+		end)
 		loaded = reload(previous)
 		if not ok then
-			error(after, 0)
+			error(result, 0)
 		end
-		table.insert(slots, {
-			slot = slotName,
-			replaces = worn and worn.name or json.null,
-			before = before,
-			after = after,
-		})
+		table.insert(slots, result)
 	end
 	return {
 		itemName = item.name,
+		itemType = item.base.type,
+		rarity = item.rarity,
 		quality = item.quality or 0,
 		slots = slots,
 		unread = unreadLines(item),
@@ -470,7 +612,13 @@ function api.methods.compareItem(params)
 	if type(params.text) ~= "string" then
 		error({ code = "bad_request", message = "text must be a string" })
 	end
-	return api.compareItem(params.text)
+	return api.compareItem(params.text, params.matchWorn == true)
+end
+
+-- Cleans up the memory that PoB no longer uses. Takes up to a second, so not while a player waits.
+function api.methods.collect()
+	collectgarbage()
+	return { memoryKB = collectgarbage("count") }
 end
 
 return api

@@ -31,7 +31,11 @@ local function describeError(err)
 end
 
 for line in io.stdin:lines() do
-	local request = json.decode(line)
+	-- A line with very deep nesting makes the parser itself fail.
+	local isRead, request = pcall(json.decode, line)
+	if not isRead then
+		request = nil
+	end
 	local id = type(request) == "table" and request.id or json.null
 	local ok, reply = xpcall(function()
 		return json.encode({ id = id, ok = true, result = handle(request) })

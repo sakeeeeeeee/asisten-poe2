@@ -13,6 +13,21 @@ Adds 1 to 4 Physical Damage to Attacks (implicit)
 +30% to Fire Resistance
 `;
 
+/** The same ring as the game copies it with "Advanced Mod Descriptions" turned on. */
+export const ringAdvanced = `Item Class: Rings
+Rarity: Rare
+Cinder Coil
+Iron Ring
+--------
+Item Level: 41
+--------
+{ Implicit Modifier — Damage, Physical, Attack }
+Adds 1 to 4 Physical Damage to Attacks (implicit)
+--------
+{ Suffix Modifier "of the Furnace" (Tier: 3) — Elemental, Fire, Resistance }
++30(26-30)% to Fire Resistance
+`;
+
 /** One line that PoB does not know at all. */
 export const ringDenganBarisNgawur = ringFire30 + "Grants a Tiny Hat to nearby Goats\n";
 
@@ -55,6 +70,17 @@ export const helmQuality10 = helmTanpaQuality.replace(
 /** The same helmet with an empty socket, and with a Desert Rune in it. */
 export const helmSoketKosong = helmTanpaQuality.replace("Item Level:", "Sockets: S \n--------\nItem Level:");
 export const helmDenganRune = helmSoketKosong.replace("+30 to", "+14% to Fire Resistance (rune)\n--------\n+30 to");
+
+/** The helmet that is worn, with quality and a rune, when a new helmet has neither. */
+export const helmQuality10DenganRune = helmDenganRune.replace(
+  "Evasion Rating: 115\nEnergy Shield: 67",
+  "Quality: +10% (augmented)\nEvasion Rating: 126 (augmented)\nEnergy Shield: 74",
+);
+
+/** Needs level 45, 41 Dexterity and 41 Intelligence. */
+export const body = weapon("Body Armours", "Ascetic Garb", "+84 to maximum Life");
+
+export const charm = weapon("Charms", "Thawing Charm", "15% increased Duration").replace("Rarity: Rare\nTest Subject", "Rarity: Normal");
 
 export const quarterstaff = weapon("Quarterstaves", "Barbarous Quarterstaff", "Adds 21 to 40 Physical Damage");
 export const greathammer = weapon("Two Hand Maces", "Ironwood Greathammer", "Adds 21 to 40 Physical Damage");
