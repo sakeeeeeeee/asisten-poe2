@@ -155,13 +155,13 @@ test("item yang tidak terbaca disebut, dan semuanya bisa dipakai di jendela semp
     await page.setViewportSize({ width, height });
     const masalah = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("button, input, select, td, dd, h3")].flatMap((el) => {
-        const { width, height, right } = el.getBoundingClientRect();
+        const { width, height, right } = (el.matches("[type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
         const isControl = el.matches("button, input, select");
         const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
         return [
           ...(nama?.trim() ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
           ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
-          ...(isControl && (el as HTMLInputElement).type !== "checkbox" && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
+          ...(isControl && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
         ];
       }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
     assert.deepEqual(masalah, [], `${width} px`);

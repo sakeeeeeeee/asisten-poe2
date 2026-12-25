@@ -120,7 +120,7 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .outcomes { margin-top: 12px; }
 .outcomes td:first-child { overflow-wrap: anywhere; }
 .craft-settings { margin: 18px 0 10px; display: grid; gap: 10px; }
-.check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.check { display: flex; gap: 10px; align-items: flex-start; min-height: 26px; cursor: pointer; }
 input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0; flex: none; accent-color: var(--accent); }
 .sources { list-style: none; margin: 8px 0 0; padding: 0; }
 .sources li { display: grid; grid-template-columns: 190px 1fr auto; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }

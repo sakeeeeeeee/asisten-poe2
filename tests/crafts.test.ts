@@ -115,9 +115,11 @@ test("item di Rak: saran dihapus saat item diganti atau dibuang", async () => {
   await isi(app, { Exalted: 40 });
   await app.idle();
   const s = saran(app.view, `shelf:${id}`)!;
+  assert.equal(app.view.craft.isShelfCut, false);
   assert.match(s.facts.now, /^Di Rak, nilainya .* dibanding .*\. Masih ada 3 tempat prefix dan 2 tempat suffix kosong$/);
   await app.markDone(s.id);
   assert.match(app.view.craft.done!.next, /salin lagi item itu dari game/);
+  assert.match(app.view.craft.done!.what, /^\d Exalted Orb dikurangi dari catatanmu\. Kalau yang terpakai lebih sedikit, ubah jumlahnya di atas\.$/);
   await app.shelve(ringAdvanced.replace("Item Level: 41", "Item Level: 42"), id);
   assert.equal(app.view.craft.done, null);
   await app.idle();

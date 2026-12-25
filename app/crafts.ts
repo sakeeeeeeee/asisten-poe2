@@ -2,7 +2,7 @@
 // change. The fast calculator looks at everything; what the player gets to see is then checked by
 // really putting the items on.
 import {
-  type Advice, bestBases, canPay, type Candidate, choose, confirm, type CraftItem, type CraftOptions, type Evaluation, hintTrials, itemId,
+  type Advice, bestBases, canPay, type Candidate, choose, confirm, type CraftItem, type CraftOptions, type Evaluation, hintTrials, isShelfCut, itemId,
   listCandidates, listUnreadable, pickHint, pickItems, removalTrials, uncountedMods,
 } from "./core/craft.ts";
 import { type CraftRules, ruleFor } from "./core/craft-rules.ts";
@@ -28,12 +28,13 @@ export type CraftResult = {
   suggestions: Suggestion[];
   hint: GrindHint | null;
   unreadable: Unreadable;
+  isShelfCut: boolean;
   /** For the player: why nothing could be calculated, or null. */
   problem: string | null;
   isBusy: boolean;
 };
 
-const NOTHING: CraftResult = { suggestions: [], hint: null, unreadable: { worn: [], shelf: [] }, problem: null, isBusy: false };
+const NOTHING: CraftResult = { suggestions: [], hint: null, unreadable: { worn: [], shelf: [] }, isShelfCut: false, problem: null, isBusy: false };
 
 /** A check of the player has to wait for the request that is going on, so none may take much longer than this. */
 const REQUEST_MS = 400;
@@ -177,7 +178,7 @@ class Work {
       advice = advice.flatMap((other) => (other !== next ? [other] : sure ? [sure] : []));
     }
     const suggestions = choose(advice).map(({ suggestion }) => suggestion);
-    publish({ suggestions, unreadable: listUnreadable(targets, resources, rules), problem: null, isBusy: false });
+    publish({ suggestions, unreadable: listUnreadable(targets, resources, rules), isShelfCut: isShelfCut(targets), problem: null, isBusy: false });
 
     const hint = await this.#hint(targets);
     publish({ hint });

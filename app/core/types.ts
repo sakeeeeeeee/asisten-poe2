@@ -345,6 +345,8 @@ export type CraftView = {
   /** What the player has but should not use, with the reason. */
   notAdvised: string | null;
   unreadable: Unreadable;
+  /** Whether the shelf has more items than are looked at. */
+  isShelfCut: boolean;
   /** Why nothing could be calculated, or null. */
   problem: string | null;
   /** The last step that the player has done, until the app knows the new item. */

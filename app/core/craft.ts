@@ -60,11 +60,9 @@ export type Advice = {
   proof: { trial: Trial; score: number }[];
 };
 
-const { useful: USEFUL, max: MAX_STEPS } = thresholds.craft;
+const { useful: USEFUL, max: MAX_STEPS, shelf: MAX_SHELF } = thresholds.craft;
 const KINDS: Suggestion["kind"][] = ["certain", "random", "risky"];
 const SIDES: Side[] = ["Prefix", "Suffix"];
-/** Looking at everything on a full shelf would take minutes. */
-const MAX_SHELF = 12;
 
 const ITEM_NAMES: Record<keyof Resources["currency"], string> = {
   Exalted: "Exalted Orb", Divine: "Divine Orb", Chaos: "Chaos Orb", Regal: "Regal Orb",
@@ -84,6 +82,9 @@ export function pickItems(targets: CraftTarget[], results: TrialResult[], focus:
   const best = shelf.filter((item, index) => index === shelf.findIndex((other) => itemId(other.target) === itemId(item.target)));
   return [...worn.map((target) => ({ target, base: 0, worn: target.itemName })), ...best.slice(0, MAX_SHELF)];
 }
+
+/** Whether `pickItems` leaves items of the shelf out: looking at everything on a long shelf would take minutes. */
+export const isShelfCut = (targets: CraftTarget[]): boolean => new Set(targets.filter(isOnShelf).map(itemId)).size > MAX_SHELF;
 
 /** Every step that the rules allow with these resources. Whether it helps is for `evaluate` to say. */
 export function listCandidates(items: CraftItem[], resources: Resources, rules: CraftRules, options: CraftOptions): Candidate[] {

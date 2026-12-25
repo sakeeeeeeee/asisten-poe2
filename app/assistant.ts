@@ -340,16 +340,16 @@ export class Assistant {
   }
 
   #craftView(resources: Resources): CraftView {
-    const { suggestions, hint, unreadable, problem, isBusy } = this.#advisor.result;
+    const { isBusy, ...result } = this.#advisor.result;
     const hasResources = [...Object.values(resources.currency), ...resources.items.map(({ count }) => count)].some((count) => count > 0);
     const choices = this.#craftChoices();
     const done = this.#done.at(-1);
     return {
       status: !hasResources ? "empty" : isBusy ? "busy" : "ready",
-      suggestions, hint, unreadable, problem,
+      ...result,
       notAdvised: notAdvised(resources, this.#rules),
       done: done ? {
-        what: `${done.uses} ${done.resource} dikurangi dari catatanmu.`,
+        what: `${done.uses} ${done.resource} dikurangi dari catatanmu.${done.uses > 1 ? " Kalau yang terpakai lebih sedikit, ubah jumlahnya di atas." : ""}`,
         next: done.itemId.startsWith("shelf:")
           ? "Sekarang salin lagi item itu dari game, lalu pakai Ganti versi di Rak, supaya dinilai ulang."
           : "Sekarang impor lagi karaktermu di PoB lalu Save, supaya saran berikutnya memakai gear yang baru.",

@@ -120,6 +120,20 @@ test("karakter lain: saran lama langsung hilang, dan hitungan lama tidak pernah 
   await advisor.idle();
 });
 
+test("Rak yang panjang dipotong, dan itu dilaporkan", async () => {
+  const { mesin, advisor } = mulai({ A: { cepat: 2, pasti: 2 } });
+  const rak = (jumlah: number) => Array.from({ length: jumlah }, (_, i) => ({ id: `r${i}`, text: "x" }));
+  mesin.craftTargets = async () => [target("A"), ...jumlahRak.map(({ id }) => ({ ...target("A"), id: `shelf:${id}:A` }))];
+  let jumlahRak = rak(12);
+  advisor.update(masukan({ shelf: jumlahRak }));
+  await advisor.idle();
+  assert.equal(advisor.result.isShelfCut, false);
+  jumlahRak = rak(13);
+  advisor.update(masukan({ shelf: jumlahRak }));
+  await advisor.idle();
+  assert.equal(advisor.result.isShelfCut, true);
+});
+
 test("item yang baru dikerjakan tidak disarankan lagi", async () => {
   const { advisor } = mulai({ A: { cepat: 3, pasti: 3 }, B: { cepat: 2, pasti: 2 } });
   advisor.update(masukan());

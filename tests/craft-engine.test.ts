@@ -80,6 +80,7 @@ test("hasil percobaan sama dengan menempel item jadinya", async () => {
   const life = (await pool(RING)).find((e) => e.group === "IncreasedLife")!;
   const kasus: [string, Change, (lines: string[]) => string[]][] = [
     ["tidak diubah", {}, (l) => l],
+    ["ditulis ulang oleh PoB, tanpa perubahan", { remove: [] }, (l) => l],
     ["tambah", { add: [{ modId: life.high.modId, roll: 1 }] }, (l) => [...l, life.high.text]],
     ["hapus", { remove: [2] }, (l) => l.filter((x) => !x.includes("Fire Resistance"))],
     ["hapus lalu tambah", { remove: [0], add: [{ modId: life.low.modId, roll: 0 }] }, (l) => [...l.filter((x) => !x.includes("Lightning")), life.low.text]],

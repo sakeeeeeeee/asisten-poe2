@@ -2,5 +2,5 @@
   "use": 3,
   "skip": -3,
   "durabilityWeight": { "seimbang": 0.5, "tahan": 0.75, "sakit": 0.25 },
-  "craft": { "useful": 1, "share": 25, "max": 3 }
+  "craft": { "useful": 1, "share": 25, "max": 3, "shelf": 12 }
 }

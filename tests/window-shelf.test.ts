@@ -89,11 +89,12 @@ test("setiap kontrol punya nama, dan tidak ada yang terpotong di jendela sempit"
       const masalah = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("button, input, select, textarea")].flatMap((el) => {
           const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
-          const { width, height, right } = el.getBoundingClientRect();
+          // The whole line of a radio button or a checkbox can be clicked.
+          const { width, height, right } = (el.matches("[type=radio], [type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
           return [
             ...(nama?.trim() ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
             ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
-            ...((el as HTMLInputElement).type !== "radio" && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
+            ...(width < 24 || height < 24 ? [`terlalu kecil: ${nama}`] : []),
           ];
         }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
       assert.deepEqual(masalah, [], `${tab} di ${width} px`);

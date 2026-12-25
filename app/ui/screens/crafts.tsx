@@ -2,6 +2,7 @@
 import { useId, useState } from "preact/hooks";
 import { formatDay } from "../../core/messages.ts";
 import { percent } from "../../core/numbers.ts";
+import thresholds from "../../core/thresholds.json" with { type: "json" };
 import type { CraftView, GrindHint, Outcome, Suggestion, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { ErrorText, useAnswer, useDraft } from "../parts.tsx";
@@ -107,8 +108,8 @@ function Outcomes({ outcomes }: { outcomes: Outcome[] }) {
       <table class="num outcomes">
         <thead><tr><th>Yang mungkin terjadi</th><th class="n">Nilai terendah</th><th class="n">Nilai tertinggi</th></tr></thead>
         <tbody>
-          {counted.map(({ text, low, high, blocked }) => (
-            <tr key={text}>
+          {counted.map(({ text, low, high, blocked }, index) => (
+            <tr key={index}>
               <td>{text}</td>
               {blocked ? <td class="n dim" colSpan={2}>{blocked}</td> : <><td class="n">{percent(low)}</td><td class={`n ${high > 0 ? "up" : ""}`}>{percent(high)}</td></>}
             </tr>
@@ -169,6 +170,7 @@ function Settings({ craft }: { craft: CraftView }) {
       </div>
       <p class="dim small">
         {notAdvised && `Tidak disarankan: ${notAdvised}. `}
+        {craft.isShelfCut && `Dari Rak hanya ${thresholds.craft.shelf} item dengan nilai terbaik yang dihitung. `}
         Aturan currency dari patch {rules.patch}, dicek {formatDay(rules.checked)}.
       </p>
       <div class="row small">
