@@ -23,9 +23,9 @@ export class PobEngine {
   #stopped: EngineError | undefined;
 
   /** Resolves once PoB has started. Rejects with what the engine printed if it could not. */
-  static async start(options: { host: string; pobDir: string; script: string }): Promise<PobEngine> {
+  static async start(options: { host: string; pobDir: string; script: string; timeoutMs?: number }): Promise<PobEngine> {
     const engine = new PobEngine(options.host, options.pobDir, options.script);
-    await engine.call("hello");
+    await engine.call("hello", {}, options.timeoutMs);
     return engine;
   }
 
@@ -49,13 +49,20 @@ export class PobEngine {
     createInterface({ input: this.#process.stdout }).on("line", (line) => this.#receive(line));
   }
 
-  call<T>(method: string, params: object = {}): Promise<T> {
+  /** An engine that does not answer within timeoutMs is killed, because Lua cannot be interrupted. */
+  call<T>(method: string, params: object = {}, timeoutMs?: number): Promise<T> {
     if (this.#stopped) return Promise.reject(this.#stopped);
     const id = this.#nextId++;
-    return new Promise<T>((resolve, reject) => {
+    const reply = new Promise<T>((resolve, reject) => {
       this.#pending.set(id, { resolve, reject });
       this.#process.stdin.write(JSON.stringify({ id, method, params }) + "\n");
     });
+    if (timeoutMs === undefined) return reply;
+    const timer = setTimeout(() => {
+      this.#fail(`no answer to ${method} within ${timeoutMs} ms`);
+      this.kill();
+    }, timeoutMs);
+    return reply.finally(() => clearTimeout(timer));
   }
 
   /** Lets the engine finish what it was asked, but not for longer than STOP_TIMEOUT. */

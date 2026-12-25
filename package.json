@@ -9,7 +9,7 @@
     "postinstall": "npm rebuild node --ignore-scripts",
     "setup": "node scripts/setup.ts",
     "pretest": "node scripts/pretest.ts",
-    "test": "node --test \"tests/*.test.ts\"",
+    "test": "node --test --test-concurrency=7 \"tests/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

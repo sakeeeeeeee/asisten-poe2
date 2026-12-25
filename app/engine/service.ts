@@ -1,0 +1,181 @@
+// Keeps one engine going for the whole app: one request at a time, the player's first, and a new
+// engine with the same build when the old one hangs or crashes.
+import { AppError } from "../core/errors.ts";
+import type { BuildInfo, CompareResult, SkillChoice, SkillDps } from "../core/types.ts";
+import { PobEngine } from "./client.ts";
+
+type Options = {
+  host: string;
+  script: string;
+  /** How long one answer may take, in milliseconds. */
+  timeoutMs?: number;
+  /** After this long without requests PoB's memory is cleaned up. */
+  idleMs?: number;
+  log?: (event: "start" | "timeout" | "stopped" | "collect") => void;
+};
+
+type Build = { xml: string; skill?: SkillChoice };
+
+type Job = {
+  run: (engine: PobEngine) => Promise<unknown>;
+  /** Waits for requests of the player. */
+  later: boolean;
+  /** The number of the build that the answer is for. undefined: it does not depend on the build. */
+  build?: number;
+  resolve: (result: any) => void;
+  reject: (error: unknown) => void;
+};
+
+export class EngineService {
+  readonly #options: Required<Options>;
+  #pobDir = "";
+  #engine: PobEngine | null = null;
+  /** What the engine must have loaded, also after a restart. */
+  #build: Build | null = null;
+  #buildNumber = 0;
+  #queue: Job[] = [];
+  #isWorking = false;
+  #isClosed = false;
+  #idleTimer: NodeJS.Timeout | undefined;
+
+  constructor(options: Options) {
+    this.#options = { timeoutMs: 20_000, idleMs: 5000, log: () => {}, ...options };
+  }
+
+  /** Starts PoB from this folder, in place of the one that runs now. */
+  async open(pobDir: string): Promise<{ pobVersion: string }> {
+    this.#pobDir = pobDir;
+    return this.#enqueue({
+      later: false,
+      run: async () => {
+        await this.#engine?.stop();
+        this.#engine = null;
+        return (await this.#ready()).call("hello");
+      },
+    });
+  }
+
+  /** Compares wait for the old build no longer: they fail with `superseded`. After a build that
+   * cannot be loaded the previous one stays. */
+  load(xml: string, skill?: SkillChoice): Promise<BuildInfo> {
+    this.#buildNumber++;
+    for (const job of this.#queue.filter((job) => job.build !== undefined)) job.reject(superseded());
+    this.#queue = this.#queue.filter((job) => job.build === undefined);
+    return this.#enqueue({
+      later: false,
+      run: async (engine) => {
+        const build = { xml, skill };
+        try {
+          const info = await this.#call<BuildInfo>(engine, "loadBuild", build);
+          this.#build = build;
+          return info;
+        } catch (error) {
+          if (this.#build && !isStopped(error)) await this.#call(engine, "loadBuild", this.#build);
+          throw error;
+        }
+      },
+    });
+  }
+
+  compare(text: string, options: { matchWorn?: boolean; later?: boolean } = {}): Promise<CompareResult> {
+    return this.#enqueue({
+      later: options.later ?? false,
+      build: this.#buildNumber,
+      run: (engine) => this.#call(engine, "compareItem", { text, matchWorn: options.matchWorn }),
+    });
+  }
+
+  skillDps(): Promise<SkillDps[]> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "skillDps") });
+  }
+
+  /** The names of all runes and essences that PoB knows. */
+  craftNames(): Promise<{ runes: string[]; essences: string[] }> {
+    return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "craftNames") });
+  }
+
+  async close(): Promise<void> {
+    this.#isClosed = true;
+    clearTimeout(this.#idleTimer);
+    for (const job of this.#queue.splice(0)) job.reject(new AppError("closed", "the engine service is closed"));
+    await this.#engine?.stop();
+    this.#engine = null;
+  }
+
+  #call<T>(engine: PobEngine, method: string, params?: object): Promise<T> {
+    return engine.call<T>(method, params, this.#options.timeoutMs);
+  }
+
+  #enqueue(job: Omit<Job, "resolve" | "reject">): Promise<any> {
+    if (this.#isClosed) return Promise.reject(new AppError("closed", "the engine service is closed"));
+    return new Promise((resolve, reject) => {
+      this.#queue.push({ ...job, resolve, reject });
+      void this.#work();
+    });
+  }
+
+  async #work(): Promise<void> {
+    if (this.#isWorking) return;
+    this.#isWorking = true;
+    clearTimeout(this.#idleTimer);
+    while (this.#queue.length > 0) {
+      const next = Math.max(0, this.#queue.findIndex((job) => !job.later));
+      const [job] = this.#queue.splice(next, 1);
+      try {
+        const result = await this.#run(job);
+        if (job.build !== undefined && job.build !== this.#buildNumber) throw superseded();
+        job.resolve(result);
+      } catch (error) {
+        job.reject(error);
+      }
+    }
+    this.#isWorking = false;
+    if (!this.#isClosed) this.#idleTimer = setTimeout(() => void this.#collect(), this.#options.idleMs);
+  }
+
+  /** Tries once more in a new engine when the engine stops: that can have another cause than this request. */
+  async #run(job: Job): Promise<unknown> {
+    try {
+      return await job.run(await this.#ready());
+    } catch (error) {
+      if (!isStopped(error) || this.#isClosed) throw error;
+      this.#lose(error);
+    }
+    try {
+      return await job.run(await this.#ready());
+    } catch (error) {
+      if (isStopped(error)) this.#lose(error);
+      throw error;
+    }
+  }
+
+  #lose(error: unknown): void {
+    this.#options.log(String(error).includes("no answer to") ? "timeout" : "stopped");
+    this.#engine = null;
+  }
+
+  async #ready(): Promise<PobEngine> {
+    if (this.#engine) return this.#engine;
+    const { host, script, timeoutMs, log } = this.#options;
+    log("start");
+    const engine = await PobEngine.start({ host, script, pobDir: this.#pobDir, timeoutMs: Math.max(timeoutMs, START_TIMEOUT) });
+    if (this.#build) await this.#call(engine, "loadBuild", this.#build);
+    this.#engine = engine;
+    return engine;
+  }
+
+  async #collect(): Promise<void> {
+    if (this.#isWorking || !this.#engine) return;
+    this.#options.log("collect");
+    // Not through the queue, so that it does not count as work and start the timer again. The engine
+    // answers in order, so a request that comes now only waits for the rest of the clean-up.
+    await this.#call(this.#engine, "collect").catch(() => {});
+  }
+}
+
+/** The first start after Windows has started reads all of PoB from the disk. */
+const START_TIMEOUT = 60_000;
+
+const superseded = () => new AppError("superseded", "another build was loaded meanwhile");
+
+const isStopped = (error: unknown) => error instanceof AppError && error.code === "engine_stopped";
