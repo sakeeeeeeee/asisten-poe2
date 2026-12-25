@@ -7,11 +7,12 @@ import { BuyScreen } from "./screens/buy.tsx";
 import { CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
 import { ClaudeScreen } from "./screens/claude.tsx";
+import { LevelUpScreen } from "./screens/levelup.tsx";
 import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
 
-const TABS = { character: "Karakterku", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
+const TABS = { character: "Karakterku", levelup: "Naik level", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
 type Tab = keyof typeof TABS;
 
 function App() {
@@ -49,6 +50,7 @@ function App() {
       <main data-ready={view.isReady}>
         <Notices view={view} />
         {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} />}
+        {tab === "levelup" && <LevelUpScreen key={character.id} character={character} />}
         {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
         {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
         {tab === "resources" && <ResourceScreen view={view} openBuy={() => setTab("buy")} />}

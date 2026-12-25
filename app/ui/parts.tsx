@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { formatDate } from "../core/messages.ts";
 import { formatNumber } from "../core/numbers.ts";
-import type { Answer, BuildFile, CharacterView, Dps, SkillChoice, SkillDps, View } from "../core/types.ts";
+import { type Answer, type BuildFile, type CharacterView, type Dps, type Enemy, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 
 /** What is not as it should be, above every screen. */
@@ -95,6 +95,54 @@ export function CodeForm() {
       <button disabled={isBusy} onClick={() => run(() => api.addFromCode(name, code))}>Pakai kode ini</button>
       <ErrorText>{error}</ErrorText>
     </details>
+  );
+}
+
+/** Against whom the numbers are, as the player reads it. */
+export const describeEnemy = ({ kind, level }: Enemy) =>
+  `${{ None: "monster biasa", Boss: "boss biasa", Pinnacle: "Pinnacle boss", Uber: "Uber boss" }[kind]} level ${level}`;
+
+/** Against whom everything is calculated, and lets the player change it. */
+export function Against({ character }: { character: CharacterView }) {
+  const { enemy, info } = character;
+  const [choice, setChoice] = useDraft<EnemyChoice>(enemy);
+  const [error, run, isBusy] = useAnswer();
+  const names: Record<EnemyChoice, string> = {
+    pob: `seperti di PoB: ${describeEnemy(info.fileEnemy)}`, monster: `monster biasa level ${info.level}`, boss: `boss biasa level ${info.level}`,
+  };
+  return (
+    <>
+      <label class="row small dim">Dihitung melawan
+        <select value={choice} disabled={isBusy} onChange={(e) => {
+          const enemy = e.currentTarget.value as EnemyChoice;
+          setChoice(enemy);
+          void run(() => api.setEnemy(enemy));
+        }}>
+          {ENEMY_CHOICES.map((name) => <option key={name} value={name}>{names[name]}</option>)}
+        </select>
+      </label>
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
+/** Offers an enemy of the level of the character, because PoB starts with the hardest one of all. */
+export function EnemyTooHard({ character: { info, isEnemyTooHard } }: { character: CharacterView }) {
+  const [error, run, isBusy] = useAnswer();
+  if (!isEnemyTooHard) return null;
+  return (
+    <div class="notice" role="status">
+      <b>Hitunganmu melawan musuh yang terlalu kuat</b>
+      <p>
+        PoB menganggap musuhmu {describeEnemy(info.fileEnemy)}, dengan {info.fileEnemy.resist}% resistance. Kamu level {info.level}, jadi item, passive,
+        dan gem bisa salah dinilai. DPS-nya akan tampil berbeda dari jendela PoB kalau diganti.
+      </p>
+      <div class="row">
+        <button class="main" disabled={isBusy} onClick={() => run(() => api.setEnemy("monster"))}>Pakai monster level {info.level}</button>
+        <button disabled={isBusy} onClick={() => run(() => api.setEnemy("pob"))}>Tetap seperti PoB</button>
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </div>
   );
 }
 

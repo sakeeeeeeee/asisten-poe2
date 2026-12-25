@@ -112,8 +112,6 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .craft-title h2 { font-size: 17px; margin: 0; }
 .step.risky { border-color: var(--lewati); }
 .step h3 { overflow-wrap: anywhere; flex: 1 1 300px; }
-.step .no { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 13px; }
-.step .score { font-weight: 600; }
 .facts { display: grid; gap: 4px; margin: 10px 0 14px; }
 .facts > div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; }
 .facts dt { color: var(--dim); } .facts dd { margin: 0; overflow-wrap: anywhere; }
@@ -124,6 +122,19 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0; flex: none; accent-color: var(--accent); }
 .sources { list-style: none; margin: 8px 0 0; padding: 0; }
 .sources li { display: grid; grid-template-columns: 190px 1fr auto; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+
+/* ---- Naik level ---- */
+.stack { display: grid; gap: 10px; margin-top: 10px; }
+.stack .card { margin: 0; }
+.card.tight { padding: 12px 16px; }
+.sub { margin: 18px 0 0; }
+.row.section { margin-top: 28px; }
+.row.section h2 { margin: 0; }
+.no { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 13px; }
+.score { font-weight: 600; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 13px; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
+ul.plain { list-style: none; margin: 8px 0; padding: 0; }
 
 /* ---- Beli ---- */
 .wishes { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 14px 0 4px; }

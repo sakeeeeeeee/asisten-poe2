@@ -4,7 +4,7 @@ import { formatDate } from "../../core/messages.ts";
 import { formatNumber } from "../../core/numbers.ts";
 import type { CharacterView, Resist, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { BuildList, CodeForm, Confirm, describeSkill, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
+import { Against, BuildList, CodeForm, Confirm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
 
 const RESISTS: Resist[] = ["Fire", "Cold", "Lightning", "Chaos"];
 const HITS = ["Physical", ...RESISTS] as const;
@@ -27,6 +27,7 @@ export function CharacterScreen({ view, character }: { view: View; character: Ch
       </div>
       <p class="dim small">Data per {formatDate(character.savedAt)}. Untuk memperbarui, impor lagi di PoB lalu Save.</p>
       {isSwitching && <Characters view={view} active={character} />}
+      <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
 
       <div class="totals num">
@@ -43,6 +44,7 @@ export function CharacterScreen({ view, character }: { view: View; character: Ch
           {info.skills.length > 1 && !isChoosing && <button class="link small" onClick={() => setChoosing(true)}>Ganti skill</button>}
         </div>
       </div>
+      <Against character={character} />
       {isChoosing && (
         <div class="card">
           <SkillPicker character={character} onDone={() => setChoosing(false)} onCancel={() => setChoosing(false)} />
