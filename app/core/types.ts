@@ -114,3 +114,59 @@ export type ItemVerdict = {
   /** Why there is no slot for the item, when `slots` is empty. */
   noSlot: string | null;
 };
+
+// ---- What the app keeps -------------------------------------------------------
+
+export type Character = {
+  id: string;
+  name: string;
+  source: { kind: "file"; path: string } | { kind: "code" };
+  /** The skill that the player confirmed. null: not yet. */
+  skill: SkillChoice | null;
+  /** The choice in the build file at that moment, to notice when the player changes it in PoB. */
+  fileSkill: SkillChoice | null;
+  focus: Focus;
+  league: string;
+};
+
+export type ShelfItem = { id: string; characterId: string; text: string; addedAt: number };
+
+export const CURRENCIES = ["Exalted", "Divine", "Chaos", "Regal", "Alchemy", "Vaal", "Annulment"] as const;
+
+export type Resources = {
+  currency: Partial<Record<(typeof CURRENCIES)[number], number>>;
+  /** Essences and runes. */
+  items: { name: string; count: number }[];
+};
+
+export type State = {
+  schema: 1;
+  /** The PoB folder that the player chose, when the app could not find it. */
+  pobDir: string | null;
+  activeId: string | null;
+  characters: Character[];
+  shelf: ShelfItem[];
+  /** By league. */
+  resources: Record<string, Resources>;
+};
+
+/** One saved version of a character. */
+export type Snapshot = {
+  /** When PoB saved the build, in milliseconds. */
+  savedAt: number;
+  level: number;
+  skill: string | null;
+  dps: Dps;
+  stats: Stats;
+  gear: { slot: string; name: string }[];
+};
+
+// ---- What is on this computer --------------------------------------------------
+
+export type PobStatus =
+  /** never-opened: installed, but PoB still has to finish that by itself. not-poe2: PoB for the first game. */
+  | { kind: "missing" | "never-opened" | "incomplete" | "not-poe2" }
+  | { kind: "ok"; dir: string; version: string };
+
+/** A build that the player saved in PoB. `name` includes the folders below the folder for builds. */
+export type BuildFile = { path: string; name: string; className: string; level: number; savedAt: number };
