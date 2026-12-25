@@ -13,6 +13,18 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - Tahap 0 (pembuktian mesin) selesai dibuat di Linux, di branch `tahap-0-mesin-pob`. 85 tes lulus, termasuk 15 di Wine.
 - **Belum terbukti di Windows asli.** Tahap 1 baru boleh dimulai setelah `hasil-tes.txt` dari laptop pemilik berisi `HASIL: LULUS`.
 
+## Kalau folder ini belum punya riwayat Git
+
+Proyek ini disalin ke laptop tanpa folder `.git`. Riwayatnya ada di `riwayat-git.bundle`. Kalau `git status` bilang ini bukan repositori, jalankan dari folder ini:
+
+```
+git init -b tahap-0-mesin-pob
+git fetch riwayat-git.bundle main:main tahap-0-mesin-pob
+git reset FETCH_HEAD
+```
+
+`git reset` tanpa `--hard` tidak mengubah file. Kalau `git status` lalu bersih, `riwayat-git.bundle` boleh dihapus.
+
 ## Langkah berikutnya: tes di laptop ini
 
 Paket tesnya sudah diekstrak di `dist/tes-mesin-pob/`. Petunjuk untuk pemilik ada di `BACA DULU.txt` di dalamnya.
