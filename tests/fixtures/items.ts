@@ -1,0 +1,102 @@
+// Items as the game copies them with Ctrl+C.
+
+/** Cinder Coil, the ring that reference-ring-swapped.xml wears as Ring 1. */
+export const ringFire30 = `Item Class: Rings
+Rarity: Rare
+Cinder Coil
+Iron Ring
+--------
+Item Level: 41
+--------
+Adds 1 to 4 Physical Damage to Attacks (implicit)
+--------
++30% to Fire Resistance
+`;
+
+/** One line that PoB does not know at all. */
+export const ringDenganBarisNgawur = ringFire30 + "Grants a Tiny Hat to nearby Goats\n";
+
+export const ringBaseNgawur = ringFire30.replace("Iron Ring", "Goat Ring");
+
+export const amulet = `Item Class: Amulets
+Rarity: Magic
+Hale Crimson Amulet
+--------
+Requires: Level 5
+--------
+Item Level: 20
+--------
+4 Life Regeneration per second (implicit)
+--------
++25 to maximum Life
+`;
+
+export const helmTanpaQuality = `Item Class: Helmets
+Rarity: Rare
+Doom Veil
+Oak Mask
+--------
+Evasion Rating: 115
+Energy Shield: 67 (augmented)
+--------
+Requires: Level 45, 36 Dex, 36 Int
+--------
+Item Level: 40
+--------
++30 to maximum Energy Shield
++41 to maximum Life
+`;
+
+export const helmQuality10 = helmTanpaQuality.replace(
+  "Evasion Rating: 115\nEnergy Shield: 67",
+  "Quality: +10% (augmented)\nEvasion Rating: 126 (augmented)\nEnergy Shield: 74",
+);
+
+/** The same helmet with an empty socket, and with a Desert Rune in it. */
+export const helmSoketKosong = helmTanpaQuality.replace("Item Level:", "Sockets: S \n--------\nItem Level:");
+export const helmDenganRune = helmSoketKosong.replace("+30 to", "+14% to Fire Resistance (rune)\n--------\n+30 to");
+
+export const quarterstaff = weapon("Quarterstaves", "Barbarous Quarterstaff", "Adds 21 to 40 Physical Damage");
+export const greathammer = weapon("Two Hand Maces", "Ironwood Greathammer", "Adds 21 to 40 Physical Damage");
+export const mace = weapon("One Hand Maces", "Wooden Club", "Adds 11 to 20 Physical Damage", "+24 to Strength");
+export const bow = weapon("Bows", "Gemini Bow", "Adds 11 to 20 Physical Damage");
+export const wand = weapon("Wands", "Dueling Wand", "34% increased Spell Damage", "+17 to Intelligence");
+export const sceptre = weapon("Sceptres", "Rattling Sceptre", "+19 to Intelligence");
+export const quiver = weapon("Quivers", "Toxic Quiver", "+52 to maximum Life", "Adds 5 to 9 Fire damage to Attacks");
+export const shield = weapon("Shields", "Splintered Tower Shield", "+60 to maximum Life", "+20% to Fire Resistance");
+
+function weapon(itemClass: string, base: string, ...mods: string[]): string {
+  return `Item Class: ${itemClass}
+Rarity: Rare
+Test Subject
+${base}
+--------
+Item Level: 60
+--------
+${mods.join("\n")}
+`;
+}
+
+export const flask = `Item Class: Life Flasks
+Rarity: Normal
+Lesser Life Flask
+--------
+Recovers 50 Life over 3 Seconds
+Consumes 10 of 60 Charges on use
+Currently has 60 Charges
+--------
+Item Level: 5
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+`;
+
+export const jewel = `Item Class: Jewels
+Rarity: Magic
+Vivid Ruby
+--------
+Item Level: 40
+--------
+12% increased Fire Damage
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.
+`;

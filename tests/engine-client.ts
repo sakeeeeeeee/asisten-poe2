@@ -25,6 +25,15 @@ export type BuildInfo = {
   mismatches: { stat: string; saved: number; current: number }[];
 };
 
+export type CompareResult = {
+  itemName: string;
+  quality: number;
+  /** One entry for every slot the item fits, with the build's numbers now and with the item in that slot. */
+  slots: { slot: string; replaces: string | null; before: Stats; after: Stats }[];
+  /** The stat lines that PoB does not fully understand. PoB leaves these out of the numbers. */
+  unread: string[];
+};
+
 /** An error reply from the engine, or `engine_stopped` when the process is gone. */
 export class EngineError extends Error {
   readonly code: string;

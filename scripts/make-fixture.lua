@@ -1,5 +1,7 @@
--- Creates the example build for the tests and prints it as a PoB build file.
+-- Creates the example builds for the tests and prints one as a PoB build file.
 -- Usage: .dev/bin/pobhost .dev/pob-installed scripts/make-fixture.lua > tests/fixtures/reference.xml
+--        .dev/bin/pobhost .dev/pob-installed scripts/make-fixture.lua ring-swapped > tests/fixtures/reference-ring-swapped.xml
+local variant = ...
 dofile(host.scriptDir .. "/../engine/lua/stubs.lua").boot()
 
 -- The elemental resistances stay well below the 75% cap, so that more
@@ -66,8 +68,30 @@ local items = {
 	]],
 }
 
+if variant == "ring-swapped" then
+	-- The same ring as ringFire30 in tests/fixtures/items.ts.
+	items["Ring 1"] = [[
+		Rarity: Rare
+		Cinder Coil
+		Iron Ring
+		Implicits: 1
+		Adds 1 to 4 Physical Damage to Attacks
+		+30% to Fire Resistance
+	]]
+elseif variant then
+	error("unknown variant: " .. variant, 0)
+end
+
+-- Lets PoB calculate. Not through runCallback("OnFrame"), which hides errors inside PoB.
+local function runFrame()
+	main:OnFrame()
+	if launch.promptMsg then
+		error(StripEscapes(launch.promptMsg), 0)
+	end
+end
+
 main:SetMode("BUILD", false, "")
-runCallback("OnFrame")
+runFrame()
 local build = main.modes["BUILD"]
 
 build.characterLevel = 60
@@ -86,6 +110,6 @@ build.skillsTab:PasteSocketGroup("Ice Strike 13/0  1")
 build.skillsTab.socketGroupList[1].includeInFullDPS = true
 
 build.buildFlag = true
-runCallback("OnFrame")
+runFrame()
 
 io.stdout:write(build:SaveDB("reference.xml"))
