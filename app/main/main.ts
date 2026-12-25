@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, screen, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, type Rectangle, screen, session, shell } from "electron";
 import { Assistant } from "../assistant.ts";
 import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
@@ -32,6 +32,8 @@ app.setPath("userData", join(dataDir, "jendela"));
 
 let assistant: Assistant | undefined;
 let window: BrowserWindow | undefined;
+/** Where the window was asked to be, and where Windows put it: with a scaled screen that differs a little. */
+let asked: { bounds: Place["bounds"]; got: Rectangle } | undefined;
 /** The last item from the clipboard, so that it is offered only once. */
 let lastItem: string | null = null;
 
@@ -92,6 +94,7 @@ function openWindow(assistant: Assistant): void {
     title: "Asisten PoE2", icon: join(HERE, "icon.ico"), backgroundColor: "#111417", show: !isHidden,
     webPreferences: { preload: join(HERE, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, offscreen: isHidden },
   });
+  asked = { bounds: place.bounds, got: window.getNormalBounds() };
   const { webContents } = window;
   webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   webContents.on("will-navigate", (event) => event.preventDefault());
@@ -118,9 +121,10 @@ function readPlace(): Place {
   const usual: Place = { bounds: { width: 1100, height: 800 }, isOnTop: false };
   try {
     const { bounds, isOnTop } = JSON.parse(readFileSync(PLACE, "utf8")) as Place;
-    const { workArea } = screen.getDisplayMatching(bounds as Required<Place["bounds"]>);
-    const isVisible = bounds.x! < workArea.x + workArea.width - 100 && bounds.x! + bounds.width > workArea.x + 100
-      && bounds.y! >= workArea.y - 10 && bounds.y! < workArea.y + workArea.height - 50;
+    if (bounds.x === undefined || bounds.y === undefined) return { ...usual, isOnTop: isOnTop === true };
+    const { workArea } = screen.getDisplayMatching(bounds as Rectangle);
+    const isVisible = bounds.x < workArea.x + workArea.width - 100 && bounds.x + bounds.width > workArea.x + 100
+      && bounds.y >= workArea.y - 10 && bounds.y < workArea.y + workArea.height - 50;
     return { bounds: isVisible ? bounds : usual.bounds, isOnTop: isOnTop === true };
   } catch {
     return usual; // The first time, or a file that cannot be read.
@@ -129,7 +133,10 @@ function readPlace(): Place {
 
 function writePlace(window: BrowserWindow): void {
   try {
-    writeFileSync(PLACE, JSON.stringify({ bounds: window.getNormalBounds(), isOnTop: window.isAlwaysOnTop() } satisfies Place));
+    // Without a move the same as before, or the window would grow a little every time.
+    const now = window.getNormalBounds();
+    const isMoved = !asked || (["x", "y", "width", "height"] as const).some((side) => now[side] !== asked!.got[side]);
+    writeFileSync(PLACE, JSON.stringify({ bounds: isMoved ? now : asked!.bounds, isOnTop: window.isAlwaysOnTop() } satisfies Place));
   } catch {
     // The window opens at its usual place then.
   }

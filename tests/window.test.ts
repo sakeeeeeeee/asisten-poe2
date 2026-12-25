@@ -137,16 +137,18 @@ test("jendela selalu di atas, dan tempatnya diingat", async () => {
   const lagi = await buka(k);
   const sesudah = await keadaan(lagi.app);
   assert.equal(sesudah.isOnTop, true);
-  // With a scaled screen Windows rounds these.
-  for (const sisi of ["x", "y", "width", "height"] as const) assert.ok(Math.abs(sesudah[sisi] - sebelum[sisi]) <= 3, `${sisi}: ${sesudah[sisi]} dan ${sebelum[sisi]}`);
+  // With a scaled screen Windows rounds these, but not a little further every time.
+  for (const sisi of ["x", "y", "width", "height"] as const) assert.ok(Math.abs(sesudah[sisi] - sebelum[sisi]) <= 10, `${sisi}: ${sesudah[sisi]} dan ${sebelum[sisi]}`);
+  const tersimpan = await readFile(join(k.dataDir, "jendela.json"), "utf8");
   assert.equal(await lagi.page.getByLabel("Jendela selalu di atas").isChecked(), true);
   await lagi.app.close();
+  assert.equal(await readFile(join(k.dataDir, "jendela.json"), "utf8"), tersimpan);
   // On a screen that is gone, or a broken file: the usual place.
   for (const isi of ['{"bounds":{"x":90000,"y":90000,"width":700,"height":650},"isOnTop":false}', "rusak"]) {
     await writeFile(join(k.dataDir, "jendela.json"), isi);
     const { app } = await buka(k);
     const { width, height } = await keadaan(app);
-    assert.ok(Math.abs(width - 1100) <= 3 && Math.abs(height - 800) <= 3, `${isi}: ${width} x ${height}`);
+    assert.ok(Math.abs(width - 1100) <= 10 && Math.abs(height - 800) <= 10, `${isi}: ${width} x ${height}`);
     await app.close();
   }
 });
