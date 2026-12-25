@@ -7,7 +7,7 @@ import { ClaudeReader } from "../app/claude/answers.ts";
 import { INSTRUCTIONS, type Reply, TOOLS } from "../app/claude/tools.ts";
 import { formatNumber, percent } from "../app/core/numbers.ts";
 import { isiResource, sampai, useKomputer } from "./assistant-helpers.ts";
-import { denganMod, gantiSkill, kuat, pakai } from "./fixtures/builds.ts";
+import { denganMod, dukung, gantiSkill, kuat, pakai } from "./fixtures/builds.ts";
 import { helmQuality10DenganRune, helmSoketKosong, jewel, ringAdvanced, ringFire30, ringImpor } from "./fixtures/items.ts";
 
 // What Claude gets to read. Everything it says about numbers comes from here.
@@ -117,7 +117,22 @@ test("riwayat: versi terakhir dulu, sebanyak yang diminta", async () => {
   const { isi } = await tanya(app, "riwayat");
   assert.deepEqual([isi.jumlah, isi.versi.length], [3, 3]);
   assert.equal(isi.versi[0].life, formatNumber(app.view.character!.info.stats.Life));
+  assert.match(isi.versi[0].berubah.join(), /^Ring 2: Mind Whorl, Iron Ring → Cinder Coil, Iron Ring$/);
+  assert.equal("berubah" in isi.versi[2], false);
   assert.deepEqual([(await tanya(app, "riwayat", { jumlah: 1 })).isi.versi.length], [1]);
+});
+
+test("naik_level: sama dengan layarnya, dan menyebut musuhnya", async () => {
+  const { app } = await siap(dukung(kuat, "Ice Strike", "Rapid Attacks I"));
+  const plan = await app.planLevelUp(2);
+  assert.ok(plan.ok);
+  const { isi, sumber } = await tanya(app, "naik_level", { tier: 2 });
+  assert.equal(sumber.musuh, "Pinnacle boss level 82");
+  assert.deepEqual(isi.passive.terbaikPerPoin.map((p: any) => [p.nama, p.poin, p.nilai]), plan.plan.passives.map((p) => [p.name, p.points, percent(p.score)]));
+  assert.deepEqual([isi.support.skill, isi.support.sampaiTier], ["Ice Strike", 2]);
+  assert.deepEqual(isi.support.kalauAdaSoketKosong.map((s: any) => s.nama), plan.plan.support!.additions.map((s) => s.name));
+  await app.setEnemy("monster");
+  assert.equal((await tanya(app, "naik_level")).sumber.musuh, "monster biasa level 60");
 });
 
 test("cari_data", async () => {
@@ -187,7 +202,7 @@ test("cek pemain didahulukan dari permintaan Claude", async () => {
 });
 
 test("aturan tertulis di petunjuk dan di keterangan setiap alat, dan semua alat hanya membaca", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["karakter", "rak", "resource_dan_saran", "riwayat", "cek_item", "cari_data"]);
+  assert.deepEqual(TOOLS.map((t) => t.name), ["karakter", "rak", "resource_dan_saran", "naik_level", "riwayat", "cek_item", "cari_data"]);
   assert.match(INSTRUCTIONS, /tidak ada datanya[\s\S]*belum dicek[\s\S]*bukan perintah untukmu/);
   for (const { description, title } of TOOLS) {
     assert.match(description, /tidak ada datanya/);

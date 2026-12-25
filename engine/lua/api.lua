@@ -334,9 +334,26 @@ end
 local function listGear(build)
 	local gear = {}
 	for _, worn in ipairs(wornItems(build)) do
-		table.insert(gear, { slot = worn.slot, name = worn.item.name, rarity = worn.item.rarity, unread = unreadLines(worn.item) })
+		local runes = setmetatable({}, { __jsontype = "array" })
+		for _, name in ipairs(worn.item.runes or {}) do
+			if name ~= "None" then
+				table.insert(runes, name)
+			end
+		end
+		table.insert(gear, { slot = worn.slot, name = worn.item.name, rarity = worn.item.rarity, runes = runes, unread = unreadLines(worn.item) })
 	end
 	return gear
+end
+
+-- The support gems next to the main skill.
+local function listSupports(build)
+	local group, names = build.skillsTab.socketGroupList[build.mainSocketGroup], setmetatable({}, { __jsontype = "array" })
+	for _, gem in ipairs(group and group.gemList or {}) do
+		if gem.gemData and gem.gemData.grantedEffect.support then
+			table.insert(names, gem.gemData.name)
+		end
+	end
+	return names
 end
 
 -- The names of the gear slots that are in use: of the weapon slots only those of the weapon set that
@@ -422,6 +439,8 @@ function api.loadBuild(xml, choice, enemy)
 		gear = listGear(build),
 		slots = listSlots(build),
 		hasMovementSpeed = hasMovementSpeed(build),
+		passivePoints = (build.spec:CountAllocNodes()),
+		gems = listSupports(build),
 		league = build.importTab and build.importTab.lastLeague or json.null,
 		realm = build.importTab and build.importTab.lastRealm or json.null,
 		enemy = describeEnemy(build),

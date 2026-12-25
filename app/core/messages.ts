@@ -1,6 +1,6 @@
 // What the player reads when something does not work: the cause, and what to do next.
 import { AppError } from "./errors.ts";
-import type { Focus } from "./types.ts";
+import type { Enemy, Focus } from "./types.ts";
 
 export const FOCUS_NAMES: Record<Focus, string> = { seimbang: "Seimbang", tahan: "Lebih tahan", sakit: "Lebih sakit" };
 
@@ -43,3 +43,7 @@ export const formatDay = (date: string): string => day.format(new Date(date));
 
 /** For example "25 Des 2026, 21.11". */
 export const formatDate = (time: number): string => date.format(time);
+
+/** Against whom the numbers are, as the player reads it. */
+export const describeEnemy = ({ kind, level }: Enemy) =>
+  `${{ None: "monster biasa", Boss: "boss biasa", Pinnacle: "Pinnacle boss", Uber: "Uber boss" }[kind]} level ${level}`;

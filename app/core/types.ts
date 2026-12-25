@@ -21,7 +21,7 @@ export type SkillDps = { name: string; nth: number; dps: Dps };
 export type Resist = "Fire" | "Cold" | "Lightning" | "Chaos";
 export type Attribute = "Str" | "Dex" | "Int";
 
-export type GearItem = { slot: string; name: string; rarity: string; unread: string[] };
+export type GearItem = { slot: string; name: string; rarity: string; runes: string[]; unread: string[] };
 
 export type BuildInfo = {
   className: string;
@@ -43,6 +43,9 @@ export type BuildInfo = {
   slots: string[];
   /** Whether the boots have movement speed, which does not count in the value of an item. */
   hasMovementSpeed: boolean;
+  passivePoints: number;
+  /** The support gems of the main skill. */
+  gems: string[];
   /** Of the character that was imported from the player's account, or null. */
   league: string | null;
   realm: string | null;
@@ -522,8 +525,11 @@ export type Snapshot = {
   skill: string | null;
   dps: Dps;
   stats: Stats;
-  gear: { slot: string; name: string }[];
-  /** Since stage 5. Before it was as in PoB. */
+  /** runes, passivePoints, gems and enemy: since stage 5. Before that the enemy was as in PoB. */
+  gear: { slot: string; name: string; runes?: string[] }[];
+  passivePoints?: number;
+  /** The support gems of the main skill. */
+  gems?: string[];
   enemy?: EnemyChoice;
 };
 

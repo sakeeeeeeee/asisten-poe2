@@ -2,10 +2,11 @@
 // only. Numbers are written like on the screens, so that Claude can repeat them as they are.
 import type { Assistant } from "../assistant.ts";
 import { AppError } from "../core/errors.ts";
-import { FOCUS_NAMES, formatDate, formatDay, messageFor } from "../core/messages.ts";
+import { describeChange } from "../core/history.ts";
+import { describeEnemy, FOCUS_NAMES, formatDate, formatDay, messageFor } from "../core/messages.ts";
 import { formatNumber, percent, signed } from "../core/numbers.ts";
 import type {
-  CharacterView, CompareResult, DataEntry, DataKind, Dps, GearDetail, ItemVerdict, Outcome, SlotResult, SlotVerdict, Stats, Suggestion, View,
+  CharacterView, CompareResult, DataEntry, DataKind, Dps, GearDetail, ItemVerdict, LevelUpPlan, Outcome, PassiveAdvice, SlotResult, SlotVerdict, Stats, Suggestion, SupportAdvice, View, Worth,
 } from "../core/types.ts";
 import { type Reply, RULE, type Source, TOOLS, type ToolName } from "./tools.ts";
 
@@ -77,6 +78,12 @@ export class ClaudeReader {
         return describeShelf(view, unread);
       case "resource_dan_saran":
         return { isi: describeCrafts(view, character), belumDihitung: unread };
+      case "naik_level": {
+        const answer = await this.#assistant.planLevelUp(input.tier ?? null);
+        if (!answer.ok) throw new Refusal(answer.message);
+        const { passives, onePoint } = answer.plan;
+        return { isi: describeLevelUp(answer.plan), belumDihitung: [...passives, ...(onePoint ? [onePoint] : [])].flatMap(({ name, uncounted }) => uncounted.map((line) => `${name}: ${line}`)) };
+      }
       case "riwayat":
         return { isi: describeHistory(character, input.jumlah) };
       case "cek_item": {
@@ -117,7 +124,7 @@ function describeSource(name: ToolName, { pob, character, craft, shelf, notices,
     : name === "resource_dan_saran" && craft.status === "busy" ? "Asisten PoE2 masih menghitung sarannya. Tanya lagi sebentar lagi." : null);
   return {
     pob: pob.kind === "ok" ? pob.version : "tidak ditemukan",
-    ...(character && name !== "cari_data" ? { karakterDisimpan: formatDate(character.savedAt), ...(character.skillLabel ? { skill: character.skillLabel } : {}) } : {}),
+    ...(character && name !== "cari_data" ? { karakterDisimpan: formatDate(character.savedAt), ...(character.skillLabel ? { skill: character.skillLabel } : {}), musuh: describeEnemy(character.info.enemy) } : {}),
     aturanCurrency: `patch ${craft.rules.patch}, dicek ${formatDay(craft.rules.checked)}`,
     ...(waiting ? { sibuk: waiting } : {}),
     ...(notices.length > 0 ? { peringatan: notices } : {}),
@@ -266,7 +273,7 @@ const describeOutcome = ({ text, low, high, isCounted, blocked }: Outcome) =>
 function describeHistory({ history }: CharacterView, most: number): object {
   return {
     jumlah: history.length,
-    versi: history.slice(0, most).map(({ savedAt, level, skill, dps, stats, gear }) => ({
+    versi: history.slice(0, most).map(({ savedAt, level, skill, dps, stats, gear }, index) => ({
       disimpan: formatDate(savedAt),
       level,
       ...(skill ? { skill } : {}),
@@ -275,7 +282,30 @@ function describeHistory({ history }: CharacterView, most: number): object {
       energyShield: formatNumber(stats.EnergyShield),
       resist: byName(RESISTS, (type) => resist(stats[`${type}Resist`])),
       gear: gear.map(({ slot, name }) => `${slot}: ${name}`),
+      ...(history[index + 1] ? { berubah: describeChange(history[index], history[index + 1]) } : {}),
     })),
+  };
+}
+
+const describeWorth = ({ score, durability, dpsChange }: Worth) =>
+  ({ nilai: percent(score), ...(dpsChange === null ? {} : { DPS: percent(dpsChange) }), ketahanan: percent(durability) });
+
+function describeLevelUp({ passives, onePoint, tried, support }: LevelUpPlan): object {
+  const passive = ({ name, points, path, stats, perPoint, hasAttributes, ...worth }: PassiveAdvice) => ({
+    nama: name, poin: points, jalur: path, efek: stats, ...describeWorth(worth), nilaiPerPoin: percent(perPoint),
+    ...(hasAttributes ? { keterangan: "Passive Attribute di jalurnya belum masuk nilai." } : {}),
+  });
+  const gem = ({ name, tier, text, replaces, mana, ...worth }: SupportAdvice) => ({
+    nama: name, tier, efek: text, ...(replaces ? { menggantikan: replaces } : {}), ...describeWorth(worth),
+    ...(mana ? { manaPerPakai: `${formatNumber(mana.before)} → ${formatNumber(mana.after)}` } : {}),
+  });
+  return {
+    passive: { dicoba: tried, terbaikPerPoin: passives.map(passive), untukSatuPoin: onePoint ? passive(onePoint) : null },
+    support: support && {
+      skill: support.skill, sampaiTier: support.tier,
+      terpasang: support.gems.map(({ name, worth }) => ({ nama: name, nilai: worth === null ? "tidak terbaca" : worth === 0 ? "tidak terlihat di hitungan PoB" : percent(worth) })),
+      gantiYangTerpasang: support.swaps.map(gem), kalauAdaSoketKosong: support.additions.map(gem),
+    },
   };
 }
 

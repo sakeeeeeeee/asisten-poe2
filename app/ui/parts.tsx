@@ -1,9 +1,9 @@
 // Pieces that more than one screen uses.
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { formatDate } from "../core/messages.ts";
+import { describeEnemy, formatDate } from "../core/messages.ts";
 import { formatNumber } from "../core/numbers.ts";
-import { type Answer, type BuildFile, type CharacterView, type Dps, type Enemy, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type View } from "../core/types.ts";
+import { type Answer, type BuildFile, type CharacterView, type Dps, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 
 /** What is not as it should be, above every screen. */
@@ -97,10 +97,6 @@ export function CodeForm() {
     </details>
   );
 }
-
-/** Against whom the numbers are, as the player reads it. */
-export const describeEnemy = ({ kind, level }: Enemy) =>
-  `${{ None: "monster biasa", Boss: "boss biasa", Pinnacle: "Pinnacle boss", Uber: "Uber boss" }[kind]} level ${level}`;
 
 /** Against whom everything is calculated, and lets the player change it. */
 export function Against({ character }: { character: CharacterView }) {

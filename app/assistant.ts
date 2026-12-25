@@ -731,7 +731,7 @@ export class Assistant {
       if (question !== "first" && question !== "missing")
         await this.#store.addSnapshot(character.id, {
           savedAt, level: info.level, skill: skillLabel(info), dps: info.dps, stats: info.stats,
-          gear: info.gear.map(({ slot, name }) => ({ slot, name })),
+          gear: info.gear.map(({ slot, name, runes }) => ({ slot, name, runes })), passivePoints: info.passivePoints, gems: info.gems,
           ...(character.enemy && character.enemy !== "pob" ? { enemy: character.enemy } : {}),
         });
     });

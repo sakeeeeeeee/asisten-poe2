@@ -14,7 +14,7 @@ export const INSTRUCTIONS = `Kamu membantu pemain Path of Exile 2 dengan data da
 /** Said again with every tool and every answer: not every program passes the instructions on. */
 export const RULE = "Pakai angka dari jawaban ini saja; yang tidak ada di sini, tulis tidak ada datanya.";
 
-export type ToolName = "karakter" | "rak" | "resource_dan_saran" | "riwayat" | "cek_item" | "cari_data";
+export type ToolName = "naik_level" | "karakter" | "rak" | "resource_dan_saran" | "riwayat" | "cek_item" | "cari_data";
 
 export type Tool = { name: ToolName; title: string; description: string; input: z.ZodObject };
 
@@ -28,8 +28,11 @@ export const TOOLS: Tool[] = [
     "Item yang disimpan pemain di Rak, yang nilainya terbaik dulu: putusan (PAKAI, TERGANTUNG, LEWATI, SIMPAN), nilai dibanding gear sekarang, alasan, dan teks aslinya."),
   tool("resource_dan_saran", "Resource dan saran",
     "Currency, essence, dan rune yang dicatat pemain, langkah craft yang disarankan aplikasi dengan biaya dan risikonya, dan apa yang dicari sambil grinding. Peluang tiap stat tidak diketahui. Jangan menyarankan langkah craft yang tidak ada di sini. Harga dari web harus disebut sumber dan tanggalnya."),
+  tool("naik_level", "Passive dan support gem berikutnya",
+    "Notable di passive tree yang paling menaikkan nilai per poin dari posisi pemain sekarang (sampai 5 poin jauhnya), dan support gem yang paling menaikkan skill utamanya, semuanya dihitung PoB. Hanya satu langkah berikutnya, bukan rencana pohon lengkap. Jangan menyarankan passive atau support yang tidak ada di sini.",
+    { tier: z.int().min(1).max(5).optional().describe("Tier support gem paling tinggi, sama dengan level Uncut Support Gem. Kosong berarti tier tertinggi yang sudah dipakai pemain.") }),
   tool("riwayat", "Riwayat karakter",
-    "Versi karakter yang pernah disimpan, yang terbaru dulu: tanggal, level, DPS, life, resist, dan gear.",
+    "Versi karakter yang pernah disimpan, yang terbaru dulu: tanggal, level, DPS, life, resist, gear, dan apa yang berubah dari versi sebelumnya.",
     { jumlah: z.int().min(1).max(30).default(10).describe("Berapa versi, paling banyak 30.") }),
   tool("cek_item", "Cek item",
     "Menilai satu item terhadap gear yang dipakai, dengan hitungan Path of Building. Tidak menyimpan apa pun. Untuk pertanyaan seperti \"kalau nemu item begini\", tulis sendiri teksnya dengan format item dari game (Item Class, Rarity, nama, jenis item, lalu efeknya, dipisah baris --------), dan sebutkan bahwa itu contoh.",
@@ -48,6 +51,8 @@ export type Source = {
   pob: string;
   karakterDisimpan?: string;
   skill?: string;
+  /** Against whom the damage is. */
+  musuh?: string;
   aturanCurrency: string;
   /** What is still being calculated. */
   sibuk?: string;

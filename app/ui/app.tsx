@@ -49,7 +49,7 @@ function App() {
       </nav>
       <main data-ready={view.isReady}>
         <Notices view={view} />
-        {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} />}
+        {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={setTab} />}
         {tab === "levelup" && <LevelUpScreen key={character.id} character={character} />}
         {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
         {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}

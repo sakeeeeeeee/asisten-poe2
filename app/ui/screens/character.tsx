@@ -1,8 +1,10 @@
 // Karakterku: the character as PoB calculates it.
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { formatDate } from "../../core/messages.ts";
-import { formatNumber } from "../../core/numbers.ts";
-import type { CharacterView, Resist, View } from "../../core/types.ts";
+import { describeChange, isAlike } from "../../core/history.ts";
+import { type NextStep, nextSteps } from "../../core/next.ts";
+import { formatNumber, percent } from "../../core/numbers.ts";
+import type { CharacterView, LevelUpPlan, Resist, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { Against, BuildList, CodeForm, Confirm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
 
@@ -10,7 +12,9 @@ const RESISTS: Resist[] = ["Fire", "Cold", "Lightning", "Chaos"];
 const HITS = ["Physical", ...RESISTS] as const;
 const HISTORY_SHOWN = 8;
 
-export function CharacterScreen({ view, character }: { view: View; character: CharacterView }) {
+type Props = { view: View; character: CharacterView; open: (tab: NextStep["tab"]) => void };
+
+export function CharacterScreen({ view, character, open }: Props) {
   const [isSwitching, setSwitching] = useState(false);
   const [isChoosing, setChoosing] = useState(false);
   const { info } = character;
@@ -29,6 +33,8 @@ export function CharacterScreen({ view, character }: { view: View; character: Ch
       {isSwitching && <Characters view={view} active={character} />}
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
+
+      <Next view={view} character={character} open={open} />
 
       <div class="totals num">
         <div><strong>{formatNumber(stats.Life)}</strong><span class="dim">Life</span></div>
@@ -92,6 +98,39 @@ export function CharacterScreen({ view, character }: { view: View; character: Ch
   );
 }
 
+/** What to do now. The best passive and support gem are worked out when this screen opens. */
+function Next({ view, character, open }: Props) {
+  const key = JSON.stringify([character.id, character.savedAt, character.skill, character.focus, character.enemy]);
+  const [state, setState] = useState<{ key: string; plan: LevelUpPlan | null } | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    const show = (plan: LevelUpPlan | null) => isCurrent && setState({ key, plan });
+    api.planLevelUp(null).then((answer) => show(answer.ok ? answer.plan : null), () => show(null));
+    return () => void (isCurrent = false);
+  }, [key]);
+  const isBusy = state?.key !== key || view.craft.status === "busy";
+  const steps = nextSteps(view, state?.key === key ? state.plan : null);
+  return (
+    <section class="card next" aria-labelledby="next-title">
+      <div class="row">
+        <h2 id="next-title">Berikutnya</h2>
+        <span class="end dim small" role="status">{isBusy ? "Menghitung…" : ""}</span>
+      </div>
+      {steps.length === 0 && !isBusy && <p>Belum ada yang bisa menaikkan karaktermu sekarang. Lanjutkan grinding, dan cek item yang kamu temukan.</p>}
+      <ol class="nextsteps">
+        {steps.map(({ tab, title, score }) => (
+          <li key={title}>
+            <button onClick={() => open(tab)}>
+              <span>{title}</span>
+              <span class={`num ${score === null ? "dim small" : "score up"}`}>{score === null ? "sambil grinding" : `Nilai ${percent(score)}`}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function Unread({ character }: { character: CharacterView }) {
   const lines = character.info.gear.flatMap((item) => item.unread.map((line) => `${item.name}: ${line}`));
   if (lines.length === 0) return null;
@@ -147,26 +186,65 @@ function Characters({ view, active }: { view: View; active: CharacterView }) {
 function History({ character: { history } }: { character: CharacterView }) {
   const [isAll, setAll] = useState(false);
   if (history.length === 0) return null;
+  const shown = isAll ? history : history.slice(0, HISTORY_SHOWN);
   return (
     <>
       <h2>Riwayat</h2>
+      <Trends history={history} />
       <div class="scroll">
-        <table class="num">
-          <thead><tr><th>Disimpan</th><th>Level</th><th>Life</th><th>DPS</th><th>Skill</th></tr></thead>
+        <table class="num history">
+          <thead><tr><th>Disimpan</th><th class="n">Level</th><th class="n">Life</th><th class="n">DPS</th><th>Yang berubah</th></tr></thead>
           <tbody>
-            {(isAll ? history : history.slice(0, HISTORY_SHOWN)).map((version) => (
-              <tr key={version.savedAt}>
-                <td>{formatDate(version.savedAt)}</td>
-                <td>{version.level}</td>
-                <td>{formatNumber(version.stats.Life)}</td>
-                <td>{version.dps.value === null ? "–" : formatNumber(version.dps.value)}</td>
-                <td>{version.skill ?? "–"}</td>
-              </tr>
-            ))}
+            {shown.map((version, index) => {
+              const older = history[index + 1];
+              const changes = older ? describeChange(version, older) : [];
+              return (
+                <tr key={version.savedAt}>
+                  <td>{formatDate(version.savedAt)}</td>
+                  <td class="n">{version.level}</td>
+                  <td class="n">{formatNumber(version.stats.Life)}</td>
+                  <td class="n">{version.dps.value === null ? "–" : formatNumber(version.dps.value)}</td>
+                  <td>{!older ? <span class="dim">versi pertama</span> : changes.length === 0 ? <span class="dim">tidak ada catatan</span> : changes.map((change) => <div key={change}>{change}</div>)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
       {!isAll && history.length > HISTORY_SHOWN && <button class="link" onClick={() => setAll(true)}>Tampilkan semua {history.length} versi</button>}
     </>
+  );
+}
+
+/** Life and damage over the versions that can be compared with the newest one. */
+function Trends({ history }: { history: Snapshot[] }) {
+  const [newest] = history;
+  const alike = history.filter((version) => isAlike(version, newest)).reverse();
+  if (alike.length < 3) return null;
+  return (
+    <div class="two trends">
+      <Trend name={newest.dps.kind === "full" ? "Full DPS" : "DPS"} points={alike.map(({ savedAt, dps }) => ({ savedAt, value: dps.value ?? 0 }))} />
+      <Trend name="Life" points={alike.map(({ savedAt, stats }) => ({ savedAt, value: stats.Life }))} />
+    </div>
+  );
+}
+
+const [WIDTH, HEIGHT, EDGE] = [300, 72, 6];
+
+function Trend({ name, points }: { name: string; points: { savedAt: number; value: number }[] }) {
+  const values = points.map(({ value }) => value);
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const x = (index: number) => EDGE + (index * (WIDTH - 2 * EDGE)) / (points.length - 1);
+  const y = (value: number) => (high === low ? HEIGHT / 2 : HEIGHT - EDGE - ((value - low) / (high - low)) * (HEIGHT - 2 * EDGE));
+  const [first, last] = [values[0], values.at(-1)!];
+  const change = first ? percent(Math.round((last / first - 1) * 1000) / 10) : null;
+  return (
+    <figure class="trend">
+      <figcaption class="row num"><span class="dim">{name}</span><b>{formatNumber(last)}</b>{change && <span class="end dim small">{change} dari {points.length} versi</span>}</figcaption>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${name} dari ${formatNumber(first)} menjadi ${formatNumber(last)}`}>
+        <polyline points={values.map((value, index) => `${x(index)},${y(value)}`).join(" ")} />
+        {points.map(({ savedAt, value }, index) => <circle key={savedAt} cx={x(index)} cy={y(value)} r="3"><title>{formatDate(savedAt)}: {formatNumber(value)}</title></circle>)}
+      </svg>
+    </figure>
   );
 }

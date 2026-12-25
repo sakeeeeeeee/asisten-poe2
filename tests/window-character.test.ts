@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { kuat, pilihSkill, reference, tambahSkill } from "./fixtures/builds.ts";
+import { denganMod, kuat, pilihSkill, reference, tambahSkill } from "./fixtures/builds.ts";
 import { teks, useJendela } from "./window-helpers.ts";
 
 const { siap } = useJendela();
@@ -56,4 +56,28 @@ test("mesin berhenti setelah jendela ditutup", async () => {
   await tertutup;
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.throws(() => process.kill(pids[0], 0), { code: "ESRCH" });
+});
+
+test("Berikutnya: yang bisa dilakukan sekarang, dan tombolnya membuka layarnya", async () => {
+  const { page } = await siap(kuat);
+  const bagian = page.getByRole("region", { name: "Berikutnya" });
+  await bagian.getByRole("button").first().waitFor();
+  await page.waitForFunction(() => !document.querySelector(".next [role=status]")?.textContent);
+  const langkah = await bagian.getByRole("button").allInnerTexts();
+  assert.ok(langkah.length >= 1 && langkah.length <= 3, langkah.join("|"));
+  assert.ok(langkah.every((isi) => /Nilai \+\d+,\d%|sambil grinding/.test(isi)), langkah.join("|"));
+  await bagian.getByRole("button", { name: /^(Ambil|Ganti support) / }).first().click();
+  await page.getByRole("heading", { name: "Naik level" }).waitFor();
+});
+
+test("Riwayat: grafik setelah tiga versi, dan apa yang berubah", async () => {
+  const { page, k } = await siap(kuat);
+  assert.match(await teks(page), /versi pertama/);
+  for (const n of [30, 60]) {
+    await k.simpan("monk", denganMod(kuat, `+${n} to maximum Life`).replace('level="60"', `level="${60 + n / 30}"`));
+    await page.getByText(`Level ${59 + n / 30} → ${60 + n / 30}`).waitFor();
+  }
+  await page.getByRole("img", { name: /^Life dari [\d.]+ menjadi [\d.]+$/ }).waitFor();
+  assert.equal(await page.getByRole("img", { name: /^DPS dari/ }).count(), 1);
+  assert.equal(await page.locator(".trend circle").count(), 6);
 });
