@@ -12,6 +12,7 @@
  *   host.appdata()        the user's application data folder, or nil
  *   host.home()           the user's home folder, or nil
  *   host.clock()          seconds of real time since some fixed moment
+ *   host.hideHome(text)   the text with ~ for the user's home folder
  *
  * A Lua error is printed to stderr with a traceback and gives exit code 1.
  *
@@ -21,8 +22,9 @@
  * from the folder of this program. PoB has to be found here and not in Lua,
  * because on Windows Lua itself comes from the PoB folder. The result is in
  * hasil-tes.txt in the starting folder, and in the exit code: 0 passed,
- * 2 failed, 3 PoB not found.
+ * 2 failed, 3 PoB not found, 4 nothing failed but no build of the player matched.
  */
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <stdio.h>
@@ -36,11 +38,16 @@
 #include "lauxlib.h"
 #include "lualib.h"
 
+static char *concat(const char *a, const char *b, const char *c)
+{
+	char *text = malloc(strlen(a) + strlen(b) + strlen(c) + 1);
+	sprintf(text, "%s%s%s", a, b, c);
+	return text;
+}
+
 static char *join(const char *folder, const char *name)
 {
-	char *path = malloc(strlen(folder) + strlen(name) + 2);
-	sprintf(path, "%s/%s", folder, name);
-	return path;
+	return concat(folder, "/", name);
 }
 
 /* ---- Windows: use PoB's own lua51.dll ----------------------------------- */
@@ -236,35 +243,91 @@ static int read_line(char *line, int size)
 
 #endif
 
+/* ---- Hiding the home folder ---------------------------------------------- */
+
+static int is_slash(char c)
+{
+	return c == '/' || c == '\\';
+}
+
+/* Returns the length of the start of `text` that spells `path`, or 0. Upper and lower case and
+ * both kinds of slash are the same. */
+static size_t match_path(const char *text, const char *path)
+{
+	const char *start = text;
+	while (*path) {
+		if (is_slash(*path) && is_slash(*text)) {
+			path += strspn(path, "/\\");
+			text += strspn(text, "/\\");
+		} else if (tolower((unsigned char)*path++) != tolower((unsigned char)*text++)) {
+			return 0;
+		}
+	}
+	return text - start;
+}
+
+/* Returns a copy of the text with ~ for the home folder, because that usually contains the
+ * player's name. */
+static char *hide_home(const char *text)
+{
+	char *home = home_folder();
+	size_t home_length = home ? strlen(home) : 0;
+	while (home_length > 0 && is_slash(home[home_length - 1]))
+		home[--home_length] = '\0';
+
+	char *copy = malloc(strlen(text) + 1), *end = copy;
+	while (*text) {
+		size_t length = home_length ? match_path(text, home) : 0;
+		/* Lua cuts off the start of a long path, maybe inside the name: "...sé/Documents". */
+		if (length == 0 && !strncmp(text, "...", 3)) {
+			for (size_t i = 1; i < home_length && length == 0; i++) {
+				size_t rest = match_path(text + 3, home + i);
+				if (rest > 0 && is_slash(text[3 + rest]))
+					length = 3 + rest;
+			}
+		}
+		*end++ = length ? '~' : *text;
+		text += length ? length : 1;
+	}
+	*end = '\0';
+	free(home);
+	return copy;
+}
+
 /* ---- The host table ------------------------------------------------------ */
 
-/* Pushes nil for NULL. */
-static int push_folder(lua_State *L, char *path)
+/* Frees the text. Pushes nil for NULL. */
+static int push_text(lua_State *L, char *text)
 {
-	lua_pushstring(L, path);
-	free(path);
+	lua_pushstring(L, text);
+	free(text);
 	return 1;
 }
 
 static int host_documents(lua_State *L)
 {
-	return push_folder(L, documents_folder());
+	return push_text(L, documents_folder());
 }
 
 static int host_appdata(lua_State *L)
 {
-	return push_folder(L, appdata_folder());
+	return push_text(L, appdata_folder());
 }
 
 static int host_home(lua_State *L)
 {
-	return push_folder(L, home_folder());
+	return push_text(L, home_folder());
 }
 
 static int host_clock(lua_State *L)
 {
 	lua_pushnumber(L, seconds());
 	return 1;
+}
+
+static int host_hide_home(lua_State *L)
+{
+	return push_text(L, hide_home(luaL_checkstring(L, 1)));
 }
 
 static int host_listdir(lua_State *L)
@@ -332,6 +395,8 @@ static void set_host_table(lua_State *L, const char *script_dir, const char *sta
 	lua_setfield(L, -2, "home");
 	lua_pushcfunction(L, host_clock);
 	lua_setfield(L, -2, "clock");
+	lua_pushcfunction(L, host_hide_home);
+	lua_setfield(L, -2, "hideHome");
 	lua_setglobal(L, "host");
 }
 
@@ -354,8 +419,8 @@ static lua_State *start_lua(const char **problem)
 	return L;
 }
 
-/* Returns the exit code. */
-static int run_script(lua_State *L, const char *script, const char *start_dir, int argc, char **argv)
+/* Returns NULL, or Lua's error. */
+static char *run_script(lua_State *L, const char *script, const char *start_dir, int argc, char **argv)
 {
 	luaL_openlibs(L);
 	preload_modules(L);
@@ -369,27 +434,72 @@ static int run_script(lua_State *L, const char *script, const char *start_dir, i
 			lua_pushstring(L, argv[i]);
 		status = lua_pcall(L, argc, 0, 1);
 	}
-	if (status != 0)
-		fprintf(stderr, "pobhost: %s\n", lua_tostring(L, -1));
+	char *error = status == 0 ? NULL : strdup(lua_tostring(L, -1));
 	lua_close(L);
-	return status == 0 ? 0 : 1;
+	return error;
 }
 
 /* ---- Self-test ----------------------------------------------------------- */
 
-static int exists(const char *path)
+/* What the player has to do after a test that could not start. */
+#define RUN_AGAIN "Ikuti Catatan di atas, lalu jalankan tes ini lagi."
+#define SEND "Kirim laporan itu."
+#define SEND_IF_POB_WORKS \
+	"Ikuti Catatan di atas. Kalau Path of Building (PoE2) sendiri normal, kirim laporan itu."
+
+static int save_report(const char *start_dir, const char *report)
+{
+	FILE *file = fopen(join(start_dir, "hasil-tes.txt"), "w");
+	if (!file)
+		return 0;
+	int written = fputs(report, file) >= 0;
+	return fclose(file) == 0 && written;
+}
+
+/* Shows the player what happens now. If the program dies here, the report says so. */
+static void begin_step(const char *start_dir, const char *step)
+{
+	char report[1000];
+	snprintf(report, sizeof report, "HASIL: GAGAL\n\nTes berhenti sebelum selesai, di langkah: %s\n\n"
+		"Catatan\n- Jalankan tes ini lagi dan tunggu sampai muncul tulisan Selesai. "
+		"Kalau berhenti di langkah yang sama, kirim laporan ini.\n", step);
+	save_report(start_dir, report);
+	printf("%s...\n", step);
+	fflush(stdout);
+}
+
+/* Reports why the test could not start or stopped. selftest.lua writes all other reports. */
+static void fail(const char *start_dir, const char *reason, const char *advice, const char *details, const char *next)
+{
+	static const char format[] = "HASIL: GAGAL\n\n%s\n\nCatatan\n%s\n\nRincian untuk pembuat program\n%s\n";
+	char *report = malloc(sizeof format + strlen(reason) + strlen(advice) + strlen(details));
+	sprintf(report, format, reason, advice, details);
+	report = hide_home(report);
+
+	printf("\n%s\n", report);
+	if (save_report(start_dir, report))
+		printf("Laporan disimpan sebagai hasil-tes.txt di folder: %s\n", start_dir);
+	else
+		printf("Laporan tidak bisa disimpan sebagai hasil-tes.txt di folder: %s\n"
+			"Sebagai gantinya, salin tulisan di atas.\n", start_dir);
+	puts(next);
+}
+
+static int has_file(const char *folder, const char *name)
 {
 	struct stat info;
-	return stat(path, &info) == 0;
+	return stat(join(folder, name), &info) == 0;
 }
 
 static int is_pob(const char *folder)
 {
-#ifdef _WIN32
-	if (!exists(join(folder, "lua51.dll")))
-		return 0;
-#endif
-	return exists(join(folder, "Launch.lua"));
+	return has_file(folder, "Launch.lua");
+}
+
+/* On Windows, Lua is loaded from this file. Linux does not need it, but finds PoB in the same way. */
+static int has_lua(const char *folder)
+{
+	return has_file(folder, "lua51.dll");
 }
 
 /* A folder that is dragged onto the window arrives as its path, sometimes in quotes. */
@@ -403,95 +513,114 @@ static char *trim(char *line)
 	return line;
 }
 
+/* Returns the full path of a folder, or of the folder that a file is in. NULL if there is no such path. */
+static char *resolve_folder(const char *path)
+{
+	char *full = realpath(path, NULL);
+	if (!full)
+		return NULL;
+	size_t length = strlen(full);
+	if (length > 3 && full[length - 1] == SEPARATOR) /* Windows keeps it, and stat() may not accept it. */
+		full[length - 1] = '\0';
+	struct stat info;
+	if (stat(full, &info) != 0)
+		return NULL;
+	return S_ISDIR(info.st_mode) ? full : folder_of(full);
+}
+
 /* Returns NULL when the player gives up. */
 static char *ask_for_pob(void)
 {
 	static char line[4096];
-	puts("Folder Path of Building (PoE2) belum ditemukan.\n"
-		"Buka File Explorer, seret folder Path of Building ke jendela ini, lalu tekan Enter.\n"
-		"Kalau Path of Building belum dipasang, langsung tekan Enter.");
+	puts("\nFolder Path of Building (PoE2) belum ditemukan. Cara menunjukkannya:\n"
+		"1. Klik kanan ikon Path of Building (PoE2), lalu pilih \"Buka lokasi file\" (\"Open file location\").\n"
+		"   Kalau yang terbuka hanya berisi ikon, lakukan sekali lagi pada ikon di situ.\n"
+		"2. Seret salah satu file dari folder itu ke jendela ini, misalnya Launch.lua.\n"
+		"3. Tekan Enter.\n"
+		"Kalau Path of Building (PoE2) belum dipasang, langsung tekan Enter.");
 	fflush(stdout);
 	while (read_line(line, sizeof line)) {
-		char *folder = trim(line);
-		if (!*folder)
+		char *path = trim(line);
+		if (!*path)
 			return NULL;
-		if (is_pob(folder))
-			return realpath(folder, NULL);
-		puts("Itu bukan folder Path of Building. Coba lagi, atau langsung tekan Enter untuk berhenti.");
+		char *folder = resolve_folder(path);
+		if (folder && is_pob(folder))
+			return folder;
+		puts("Itu bukan dari folder Path of Building (PoE2). Coba lagi, atau langsung tekan Enter untuk berhenti.");
 		fflush(stdout);
 	}
 	return NULL;
 }
 
+/* Returns NULL when there is no PoB. The folder can lack lua51.dll, but only if no other PoB has it. */
 static char *find_pob(const char *argument, const char *program_dir)
 {
-	if (argument) {
-		if (is_pob(argument))
-			return realpath(argument, NULL);
-		printf("Ini bukan folder Path of Building: %s\n", argument);
-	}
+	char *given = argument ? resolve_folder(argument) : NULL;
+	if (argument && !(given && is_pob(given)))
+		printf("Ini bukan folder Path of Building (PoE2): %s\n", argument);
 	char *appdata = appdata_folder();
-	if (appdata) {
-		char *installed = join(appdata, "Path of Building Community (PoE2)");
-		if (is_pob(installed))
-			return installed;
+	char *installed = appdata ? join(appdata, "Path of Building Community (PoE2)") : NULL;
+
+	char *candidates[] = { given, installed, strdup(program_dir) };
+	char *incomplete = NULL;
+	for (int i = 0; i < 3; i++) {
+		if (!candidates[i] || !is_pob(candidates[i]))
+			continue;
+		if (has_lua(candidates[i]))
+			return candidates[i];
+		if (!incomplete)
+			incomplete = candidates[i];
 	}
-	if (is_pob(program_dir))
-		return strdup(program_dir);
-	return ask_for_pob();
-}
-
-/* Reports why the test could not start. After that, selftest.lua writes the report. */
-static void write_report(const char *start_dir, const char *reason, const char *advice, const char *details)
-{
-	char report[2000];
-	snprintf(report, sizeof report, "HASIL: GAGAL\n\n%s\n\nCatatan\n%s\n%s%s%s", reason, advice,
-		details ? "\nRincian untuk pembuat program\n" : "", details ? details : "", details ? "\n" : "");
-
-	FILE *file = fopen(join(start_dir, "hasil-tes.txt"), "w");
-	int saved = file && fputs(report, file) >= 0;
-	if (file && fclose(file) != 0)
-		saved = 0;
-	printf("\n%s\n", report);
-	if (saved)
-		printf("Laporan disimpan sebagai hasil-tes.txt di folder: %s\n", start_dir);
-	else
-		printf("Laporan tidak bisa disimpan sebagai hasil-tes.txt di folder: %s\n"
-			"Salin tulisan di atas, lalu kirim.\n", start_dir);
+	return incomplete ? incomplete : ask_for_pob();
 }
 
 /* Returns the exit code. */
 static int self_test(const char *argument, const char *start_dir)
 {
 	prepare_console();
+	begin_step(start_dir, "Mencari Path of Building (PoE2)");
 	char *program_dir = folder_of(program_path());
-	char *script = join(program_dir, "engine/lua/selftest.lua");
-	if (!exists(script)) {
-		write_report(start_dir, "File program ini tidak lengkap.",
-			"- Ekstrak semua isi zip ke satu folder, lalu buka program ini dari folder itu.", NULL);
-		return 2;
+	static const char *const files[] = { "engine/lua/selftest.lua", "reference.xml", "reference.json" };
+	for (int i = 0; i < 3; i++) {
+		if (!has_file(program_dir, files[i])) {
+			fail(start_dir, "File program ini tidak lengkap.",
+				"- Ekstrak semua isi zip ke satu folder, lalu buka program ini dari folder itu.",
+				concat("Tidak ada: ", files[i], ""), RUN_AGAIN);
+			return 2;
+		}
 	}
 	char *pob_dir = find_pob(argument, program_dir);
 	if (!pob_dir) {
-		write_report(start_dir, "Path of Building tidak ditemukan di laptop ini.",
-			"- Pasang Path of Building untuk PoE2, buka sekali, dan simpan karaktermu di sana. "
+		fail(start_dir, "Path of Building tidak ditemukan di laptop ini.",
+			"- Pasang Path of Building (PoE2), buka sekali, dan simpan karaktermu di sana. "
 			"Setelah itu jalankan tes ini lagi.\n"
-			"- Kalau sudah terpasang, jalankan tes ini lagi dan seret folder Path of Building ke "
-			"jendela tes saat diminta.", NULL);
+			"- Kalau sudah terpasang, jalankan tes ini lagi dan ikuti petunjuk mencari foldernya.",
+			"Folder PoB: tidak ada", RUN_AGAIN);
 		return 3;
 	}
+	if (!has_lua(pob_dir)) {
+		fail(start_dir, "File lua51.dll tidak ada di folder Path of Building (PoE2).",
+			"- Mungkin file itu dihapus antivirus. Pasang ulang Path of Building (PoE2) dari halaman resminya, "
+			"lalu jalankan tes ini lagi. Kalau masih sama, kirim laporan ini.",
+			concat("Folder PoB: ", pob_dir, ""), RUN_AGAIN);
+		return 2;
+	}
 
+	begin_step(start_dir, "Memuat mesin hitung Path of Building");
 	const char *problem = "cannot open the PoB folder";
 	lua_State *L = chdir(pob_dir) == 0 ? start_lua(&problem) : NULL;
 	if (!L) {
-		write_report(start_dir, "Mesin Path of Building tidak bisa dimuat.",
-			"- Coba buka Path of Building seperti biasa. Kalau tidak bisa terbuka juga, pasang ulang, "
-			"lalu jalankan tes ini lagi.", problem);
+		fail(start_dir, "Mesin Path of Building tidak bisa dimuat.",
+			"- Coba buka Path of Building seperti biasa. Kalau di sana juga error, pasang ulang, "
+			"lalu jalankan tes ini lagi. Kalau di sana normal, kirim laporan ini.", problem, SEND_IF_POB_WORKS);
 		return 2;
 	}
-	fflush(stdout); /* On Windows, Lua writes through another C library. */
-	run_script(L, realpath(script, NULL), start_dir, 1, &pob_dir);
-	return 2; /* selftest.lua ends the program itself, unless it breaks. */
+	char *script = realpath(join(program_dir, files[0]), NULL);
+	char *error = run_script(L, script, start_dir, 1, &pob_dir);
+	/* selftest.lua ends the program itself, unless it breaks. */
+	fail(start_dir, "Tes berhenti karena error di program tes ini.", "- Kirim laporan ini.",
+		error ? error : "selftest.lua ended without a result", SEND);
+	return 2;
 }
 
 /* ---- Main ---------------------------------------------------------------- */
@@ -527,5 +656,8 @@ int main(int argc, char **argv)
 		fprintf(stderr, "pobhost: %s\n", problem);
 		return 1;
 	}
-	return run_script(L, script, start_dir, argc - 3, argv + 3);
+	char *error = run_script(L, script, start_dir, argc - 3, argv + 3);
+	if (error)
+		fprintf(stderr, "pobhost: %s\n", error);
+	return error ? 1 : 0;
 }

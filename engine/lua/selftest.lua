@@ -10,32 +10,17 @@ local openFile = io.open
 
 local REPORT = "hasil-tes.txt"
 
--- The PoB version that made reference.xml. Another version may give other numbers for good reasons.
-local REFERENCE_VERSION = "0.28.1"
-
 -- An item check should not take longer, in seconds.
 local TARGET_TIME = 3
 
 -- Lua is cleaned up between two builds when it uses more than this, in kB. Builds pile up otherwise.
 local MEMORY_LIMIT = 500 * 1024
 
--- Every character can wear a ring, and it fits at least two slots.
-local RING = [[
-Item Class: Rings
-Rarity: Rare
-Cinder Coil
-Iron Ring
---------
-Item Level: 41
---------
-Adds 1 to 4 Physical Damage to Attacks (implicit)
---------
-+30% to Fire Resistance
-]]
-
 -- ---- The report -------------------------------------------------------------
 
 local failed = false
+local matched = false -- Whether one of the player's own builds has the same numbers as in PoB.
+local nextStep -- What the player has to do now: "again", "if_normal" or "send". Nil is the same as "send".
 local results = {} -- What was tested, line by line.
 local notes = {} -- What the player should know or do.
 local details = {} -- Raw errors.
@@ -48,14 +33,31 @@ local function addResult(...)
 	table.insert(results, table.concat({ ... }))
 end
 
--- The same advice for several builds appears once.
 local function addNote(text)
-	for _, note in ipairs(notes) do
-		if note == text then
-			return
-		end
-	end
 	table.insert(notes, text)
+end
+
+-- Sending the report has priority: then there is something in it that only we can solve.
+local function setNextStep(name)
+	if nextStep ~= "send" then
+		nextStep = name
+	end
+end
+
+local function fail(nextStepName)
+	failed = true
+	setNextStep(nextStepName)
+end
+
+-- The outcome of the test and its exit code. Without a match for the player's own character
+-- nothing is proven yet, even when everything else went well.
+local function headline()
+	if failed then
+		return "GAGAL", 2
+	elseif matched then
+		return "LULUS", 0
+	end
+	return "BELUM LENGKAP", 4
 end
 
 -- err: a string, or an error of api.lua with a message.
@@ -63,33 +65,8 @@ local function addError(name, err)
 	table.insert(details, ("[%s] %s"):format(name, type(err) == "table" and err.message or tostring(err)))
 end
 
--- Replaces the player's home folder with ~, because it usually contains the player's name.
-local function hideHome(text)
-	local home = (host.home() or ""):gsub("[/\\]+$", "")
-	if home == "" then
-		return text
-	end
-	-- Matches a path in upper and lower case and with either kind of slash.
-	local function toPattern(path)
-		return (path:gsub(".", function(char)
-			if char:find("[/\\]") then
-				return "[/\\]+"
-			elseif char:find("%a") then
-				return "[" .. char:lower() .. char:upper() .. "]"
-			end
-			return char:find("%d") and char or "%" .. char
-		end))
-	end
-	text = text:gsub(toPattern(home), "~")
-	-- Lua cuts off the start of a long path in its messages, maybe inside the name: "...sé/Documents".
-	for i = 1, #home do
-		text = text:gsub("%.%.%." .. toPattern(home:sub(i)) .. "([/\\])", "~%1")
-	end
-	return text
-end
-
 local function composeReport(pobDir)
-	local lines = { failed and "HASIL: GAGAL" or "HASIL: LULUS", "" }
+	local lines = { "HASIL: " .. headline(), "" }
 	local function add(items, prefix)
 		for _, item in ipairs(items) do
 			table.insert(lines, (prefix or "") .. item)
@@ -112,7 +89,7 @@ local function composeReport(pobDir)
 		add({ "Tulisan terakhir dari PoB:" })
 		add(pobLog, "  ")
 	end
-	return hideHome(table.concat(lines, "\n") .. "\n")
+	return host.hideHome(table.concat(lines, "\n") .. "\n")
 end
 
 local function save(text)
@@ -130,7 +107,7 @@ end
 local function step(text)
 	io.stdout:write(text, "...\n")
 	io.stdout:flush()
-	save(hideHome(table.concat({
+	save(host.hideHome(table.concat({
 		"HASIL: GAGAL",
 		"",
 		"Tes berhenti sebelum selesai, di langkah: " .. text,
@@ -241,10 +218,12 @@ local function readFile(path)
 	if not file then
 		return nil, message
 	end
-	local text
-	text, message = file:read("*a")
+	local text = file:read("*a")
 	file:close()
-	return text, message or "the file cannot be read"
+	if not text then
+		return nil, path .. ": cannot be read"
+	end
+	return text
 end
 
 -- api.lua writes infinity as 1e308.
@@ -265,7 +244,8 @@ local function describeMismatches(mismatches, limit)
 end
 
 -- Loads a build and compares it with the numbers that PoB saved in it. Adds the result to the
--- report and returns "same", "different", "nothing" (no numbers to compare), "skipped" or "crashed".
+-- report and returns "same", "different", "all different", "nothing" (no numbers to compare),
+-- "skipped" or "crashed".
 local function checkBuild(api, name, path)
 	local xml, message = readFile(path)
 	if not xml then
@@ -296,19 +276,45 @@ local function checkBuild(api, name, path)
 		if #info.mismatches > 3 then
 			addError(name, describeMismatches(info.mismatches, #info.mismatches))
 		end
-		return "different"
+		return #info.mismatches == compared and "all different" or "different"
 	end
 	addResult(name, (": cocok, %d angka dibandingkan"):format(compared))
 	return "same"
 end
 
--- Tries the ring on the build that is loaded now. Returns the lines for the report.
-local function checkItem(api, name)
+-- Compares the numbers with the ring on the example build with the ones that PoB gave when the
+-- example was made. Returns the line for the report.
+local function judgeRing(api, slots, expected)
+	local after = {}
+	for _, slot in ipairs(slots) do
+		after[slot.slot] = slot.after
+	end
+	local compared, different = 0, 0
+	for slotName, stats in pairsSortByKey(expected) do
+		for _ in pairs(stats) do
+			compared = compared + 1
+		end
+		local mismatches = api.diffStats(stats, after[slotName] or {})
+		different = different + #mismatches
+		if mismatches[1] then
+			addError("Build contoh, cek item, " .. slotName, describeMismatches(mismatches, #mismatches))
+		end
+	end
+	if different > 0 or compared == 0 then
+		fail("send")
+		return ("  Hasil ring beda di %d dari %d angka"):format(different, compared)
+	end
+	return ("  Hasil ring cocok, %d angka dibandingkan"):format(compared)
+end
+
+-- Tries the ring on the build that is loaded now. Returns the lines for the report, and what
+-- api.compareItem says about each slot, or nil after a failure.
+local function checkRing(api, name, ring)
 	local start = host.clock()
-	local ok, result = try(api.compareItem, RING)
+	local ok, result = try(api.compareItem, ring)
 	local seconds = math.floor((host.clock() - start) * 10 + 0.5) / 10
 	if not ok or not result.slots[1] then
-		failed = true
+		fail("send")
 		addError(name .. ", cek item", ok and "the ring fits no slot" or result)
 		return { name .. (ok and ": ring tidak masuk ke slot mana pun" or ": PoB error saat mencoba ring") }
 	end
@@ -324,7 +330,7 @@ local function checkItem(api, name)
 		local replaced = type(slot.replaces) == "string" and "mengganti " .. slot.replaces or "tadinya kosong"
 		table.insert(lines, ("  %s (%s): %s"):format(slot.slot, replaced, table.concat(changes, ", ")))
 	end
-	return lines
+	return lines, result.slots
 end
 
 local function startPob()
@@ -340,12 +346,13 @@ local function startPob()
 		addResult("Path of Building: versi ", launch.versionNumber)
 		return true
 	end
-	failed = true
 	if tostring(err):find(stubs.FIRST_RUN, 1, true) then
+		fail("again")
 		addResult("Path of Building: belum pernah dibuka sejak dipasang")
 		addNote("Buka Path of Building sekali, tunggu sampai selesai menyiapkan diri, lalu tutup. "
 			.. "Setelah itu jalankan tes ini lagi.")
 	else
+		fail("if_normal")
 		addResult("Path of Building: tidak bisa dinyalakan")
 		addNote("Coba buka Path of Building seperti biasa. Kalau di sana juga error, pasang ulang, "
 			.. "lalu jalankan tes ini lagi. Kalau di sana normal, kirim laporan ini.")
@@ -354,54 +361,87 @@ local function startPob()
 	return false
 end
 
-local function checkReference(api)
+-- Tests the example build, and the ring on it. reference: what reference.json says about them.
+-- Returns the lines about the ring.
+local function checkReference(api, reference)
+	local isSameVersion = launch.versionNumber == reference.pobVersion
 	step("Mencocokkan build contoh")
 	local status = checkBuild(api, "Build contoh", host.scriptDir .. "/../../reference.xml")
-	if status == "different" and launch.versionNumber ~= REFERENCE_VERSION then
-		addNote(("Build contoh dibuat dengan PoB %s, sedangkan PoB kamu versi %s. "):format(REFERENCE_VERSION, launch.versionNumber)
+	if status == "different" and not isSameVersion then
+		addNote(("Build contoh dibuat dengan PoB %s, sedangkan PoB kamu versi %s. "):format(reference.pobVersion, launch.versionNumber)
 			.. "Selisih di build contoh jadi wajar dan tidak dihitung gagal.")
 	elseif status ~= "same" then
-		failed = true
+		fail("send")
 	end
-	return status == "same" or status == "different"
+	if status == "nothing" or status == "skipped" or status == "crashed" then
+		return {}
+	end
+
+	step("Mencoba ring di build contoh")
+	local lines, slots = checkRing(api, "Build contoh", reference.item)
+	if slots then
+		table.insert(lines, isSameVersion and judgeRing(api, slots, reference.after)
+			or "  Hasil ring tidak dinilai, karena versi PoB berbeda")
+	end
+	return lines
 end
 
--- Tests the player's own builds, and an item on the first one that matches.
-local function checkPlayerBuilds(api, builds, itemLines)
-	if not builds[1] then
+-- Tells the player what to do about builds that did not match. count: how many builds had each result.
+local function addBuildNotes(count, total)
+	if total == 0 then
+		setNextStep("again")
 		addNote("Belum ada karakter tersimpan di PoB. Impor karaktermu di PoB, simpan, lalu jalankan tes ini lagi. "
-			.. "Kalau sebenarnya sudah tersimpan, sebutkan nama foldernya saat mengirim laporan ini.")
+			.. "Kalau sebenarnya sudah tersimpan, kirim laporan ini dan sebutkan nama foldernya.")
 		return
 	end
-	addResult("")
-	addResult("Karaktermu")
-	local matches = 0
+	if count.different > 0 then
+		fail("again")
+		addNote("Build yang beda angka mungkin disimpan dengan PoB versi lama. Buka build itu di PoB, simpan lagi, "
+			.. "lalu jalankan tes ini lagi. Kalau masih beda, kirim laporan ini.")
+	end
+	if count.nothing > 0 and matched then
+		addNote("Build yang tidak bisa dibandingkan tidak ikut dinilai. Kalau mau ikut dites, buka dulu di PoB, "
+			.. "simpan lagi, lalu jalankan tes ini lagi.")
+	elseif count.nothing > 0 then
+		setNextStep("again")
+		addNote("Build yang tidak bisa dibandingkan: buka dulu di PoB, simpan lagi, lalu jalankan tes ini lagi.")
+	end
+	if count.skipped == total then
+		addNote("Semua build dilewati. Kirim laporan ini, dan sebutkan kalau build itu sebenarnya bisa dibuka di PoB. "
+			.. "Setelah itu impor karaktermu di PoB, simpan sebagai build baru, lalu jalankan tes ini lagi.")
+	elseif count.skipped > 0 then
+		addNote("Kalau build yang dilewati sebenarnya bisa dibuka di PoB, sebutkan itu saat mengirim laporan ini.")
+	end
+	if not matched then
+		addNote("Belum ada karaktermu yang cocok, jadi hitungan untuk karaktermu sendiri belum terbukti.")
+	end
+end
+
+-- Tests the player's own builds, and the ring on the first one that matches. Returns the lines about the ring.
+local function checkPlayerBuilds(api, builds, ring)
+	local ringLines = {}
+	local count = { same = 0, different = 0, nothing = 0, skipped = 0, crashed = 0 }
+	if builds[1] then
+		addResult("")
+		addResult("Karaktermu")
+	end
 	for i, build in ipairs(builds) do
 		step(("Mencocokkan karakter %d dari %d: %s"):format(i, #builds, build.name))
 		local status = checkBuild(api, build.name, build.path)
-		if status == "same" then
-			matches = matches + 1
-			if matches == 1 then
-				step("Mencoba ring di " .. build.name)
-				for _, line in ipairs(checkItem(api, build.name)) do
-					table.insert(itemLines, line)
-				end
-			end
-		elseif status == "different" then
-			failed = true
-			addNote("Build yang beda angka mungkin disimpan dengan PoB versi lama. Buka build itu di PoB, simpan lagi, "
-				.. "lalu jalankan tes ini lagi. Kalau masih beda, kirim laporan ini.")
-		elseif status == "nothing" then
-			addNote("Build yang tidak bisa dibandingkan: buka dulu di PoB, simpan lagi, lalu jalankan tes ini lagi.")
-		elseif status == "skipped" then
-			addNote("Kalau build yang dilewati sebenarnya bisa dibuka di PoB, sebutkan itu saat mengirim laporan ini.")
-		else
-			failed = true
+		if status == "all different" then
+			status = "different"
+		end
+		count[status] = count[status] + 1
+		if status == "crashed" then
+			fail("send")
+		elseif status == "same" and not matched then
+			matched = true
+			step("Mencoba ring di " .. build.name)
+			ringLines = checkRing(api, build.name, ring)
 		end
 	end
-	if matches == 0 then
-		addNote("Belum ada karaktermu yang cocok, jadi hitungan untuk karaktermu sendiri belum terbukti.")
-	end
+	addBuildNotes(count, #builds)
+	return ringLines
 end
 
 local function runTests(pobDir)
@@ -409,45 +449,54 @@ local function runTests(pobDir)
 		return
 	end
 	local api = dofile(host.scriptDir .. "/api.lua")
-	local itemLines = {}
-	if checkReference(api) then
-		step("Mencoba ring di build contoh")
-		itemLines = checkItem(api, "Build contoh")
-	end
-	checkPlayerBuilds(api, findBuilds(pobDir), itemLines)
+	local reference = require("dkjson").decode((assert(readFile(host.scriptDir .. "/../../reference.json"))))
+	local onReference = checkReference(api, reference)
+	local onPlayerBuild = checkPlayerBuilds(api, findBuilds(pobDir), reference.item)
 
 	addResult("")
 	addResult("Cek item: mencoba satu ring")
-	for _, line in ipairs(itemLines) do
-		addResult(line)
+	for _, lines in ipairs({ onReference, onPlayerBuild }) do
+		for _, line in ipairs(lines) do
+			addResult(line)
+		end
 	end
-	if not itemLines[1] then
+	if not onReference[1] and not onPlayerBuild[1] then
 		addResult("Tidak dijalankan, karena tidak ada build yang cocok")
 	end
 	measureMemory()
 end
 
+local NEXT_STEPS = {
+	again = "Ikuti Catatan di atas, lalu jalankan tes ini lagi.",
+	if_normal = "Ikuti Catatan di atas. Kalau Path of Building (PoE2) sendiri normal, kirim laporan itu.",
+	send = "Kirim laporan itu.",
+}
+
 local pobDir = ...
 if pobDir then -- Nil when a test only wants the functions.
 	local ok, err = try(runTests, pobDir)
 	if not ok then
-		failed = true
+		fail("send")
 		addResult("Tes berhenti karena error")
 		addError("tes", err)
 	end
 
 	local report = composeReport(pobDir)
+	local result, exitCode = headline()
 	if save(report) then
-		io.stdout:write("\nSelesai. HASIL: ", failed and "GAGAL" or "LULUS", "\n",
-			"Laporan disimpan sebagai ", REPORT, " di folder: ", host.startDir, "\n",
-			notes[1] and "Baca bagian Catatan di dalamnya, lalu kirim file itu.\n" or "Kirim file itu.\n")
+		io.stdout:write("\nSelesai. HASIL: ", result, "\n")
+		if notes[1] then
+			io.stdout:write("\nCatatan\n- ", table.concat(notes, "\n- "), "\n")
+		end
+		io.stdout:write("\nLaporan disimpan sebagai ", REPORT, " di folder: ", host.startDir, "\n")
 	else
 		io.stdout:write("\n", report, "\n",
 			"Laporan tidak bisa disimpan sebagai ", REPORT, " di folder: ", host.startDir, "\n",
-			"Salin tulisan di atas, lalu kirim.\n")
+			"Sebagai gantinya, salin tulisan di atas.\n")
 	end
+	io.stdout:write(NEXT_STEPS[nextStep or "send"], "\n")
 	io.stdout:flush()
-	os.exit(failed and 2 or 0)
+	os.exit(exitCode)
 end
 
 return selftest

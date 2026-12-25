@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { POB_DIR, POBHOST } from "./engine-client.ts";
-import { gantiPlayerStat, reference, ubahPlayerStat } from "./fixtures/builds.ts";
+import { gantiPlayerStat, reference, referensi, ubahPlayerStat } from "./fixtures/builds.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const POB_FOLDER = "Path of Building Community (PoE2)";
@@ -17,6 +17,11 @@ const JUMLAH_ANGKA = reference.match(/<PlayerStat /g)!.length;
 
 const TERSIMPAN = /Laporan disimpan sebagai hasil-tes\.txt di folder: \/.*\/kerja$/m;
 const TIDAK_TERSIMPAN = /Laporan tidak bisa disimpan sebagai hasil-tes\.txt di folder: \/.*\/kerja$/m;
+
+/** The last line on the console: what the player has to do now. */
+const KIRIM = /\nKirim laporan itu\.\n$/;
+const ULANGI = /\nIkuti Catatan di atas, lalu jalankan tes ini lagi\.\n$/;
+const KIRIM_KALAU_NORMAL = /\nIkuti Catatan di atas\. Kalau Path of Building \(PoE2\) sendiri normal, kirim laporan itu\.\n$/;
 
 const tanpaAngka = reference.replace(/<PlayerStat [^>]*>/g, "");
 
@@ -40,6 +45,9 @@ type Options = {
   onlyProgram?: boolean;
   argument?: string;
   stdin?: string;
+  /** Stops the program the hard way as soon as this is on the console. */
+  killAt?: RegExp;
+  env?: Record<string, string>;
 };
 
 type Result = { exitCode: number | null; report: string; console: string; root: string };
@@ -58,6 +66,7 @@ async function selftest(options: Options): Promise<Result> {
   if (!options.onlyProgram) {
     await cp(join(ROOT, "engine"), join(paket, "engine"), { recursive: true });
     await writeFile(join(paket, "reference.xml"), reference);
+    await writeFile(join(paket, "reference.json"), JSON.stringify(referensi));
   }
   for (const [path, change] of Object.entries(options.patches ?? {})) {
     const text = await readFile(join(paket, path), "utf8");
@@ -85,14 +94,17 @@ async function selftest(options: Options): Promise<Result> {
   const child = spawn(
     join(paket, "pobhost"),
     ["--selftest", ...(options.argument === undefined ? [] : [options.argument])],
-    { cwd: join(root, "kerja"), env: { HOME: home } },
+    { cwd: join(root, "kerja"), env: { HOME: home, ...options.env } },
   );
   let output = "";
-  child.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk));
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+    output += chunk;
+    if (options.killAt?.test(output)) child.kill("SIGKILL");
+  });
   let errors = "";
   child.stderr.setEncoding("utf8").on("data", (chunk: string) => (errors += chunk));
   child.stdin.on("error", () => {}); // The program may stop without reading.
-  child.stdin.end((options.stdin ?? "").replaceAll("<root>", root));
+  if (!options.killAt) child.stdin.end((options.stdin ?? "").replaceAll("<root>", root));
   const exitCode = await new Promise<number | null>((resolve, reject) => {
     child.on("error", reject);
     child.on("close", resolve);
@@ -118,8 +130,15 @@ async function pobDengan(files: Record<string, string>): Promise<string> {
   return dir;
 }
 
+/** A PoB folder that says it has another version than the one that made the example build. */
+async function pobVersiLain(): Promise<string> {
+  const manifest = await readFile(join(POB_DIR, "manifest.xml"), "utf8");
+  return pobDengan({ "manifest.xml": manifest.replace('number="0.28.1"', 'number="0.29.0"') });
+}
+
 /** The files of a folder that counts as PoB, but was never opened. The test then stops within a moment. */
 const pobBaru = (folder: string) => ({
+  [`${folder}/lua51.dll`]: "",
   [`${folder}/Launch.lua`]: 'error("Launch.lua dijalankan")',
   [`${folder}/first.run`]: "",
 });
@@ -146,6 +165,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
       /^Build contoh: \d+,\d detik untuk 2 slot/m,
       /^ {2}Ring 1 \(mengganti Ember Loop, Ruby Ring\): Life 1028 jadi 997, FireResist 14 jadi 19, CombinedDPS 206 jadi 200$/m,
       /^ {2}Ring 2 \(mengganti Frost Band, Sapphire Ring\): Life 1028 jadi 1028, FireResist 14 jadi 22, /m,
+      /^ {2}Hasil ring cocok, 26 angka dibandingkan$/m,
       /^Monk ku: \d+,\d detik untuk 2 slot/m,
       /^Sistem: Linux x64, LuaJIT 2\.1\S*$/m,
       /^Memori Lua: sampai \d{2,4} MB$/m,
@@ -153,7 +173,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     for (const [line, seconds] of r.report.matchAll(/^.*: (\d+,\d) detik untuk.*$/gm))
       assert.equal(/lebih lama/.test(line), Number(seconds.replace(",", ".")) > 3, line);
 
-    assertOrder(r.console, [/Menyalakan/, /build contoh/, /1 dari 1: Monk ku/, /HASIL: LULUS/, TERSIMPAN]);
+    assertOrder(r.console, [/Menyalakan/, /build contoh/, /1 dari 1: Monk ku/, /HASIL: LULUS/, TERSIMPAN, KIRIM]);
   });
 
   test("build rusak dilewati, sisanya tetap dites", async () => {
@@ -183,6 +203,25 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     assert.equal(r.report.match(/detik untuk/g)!.length, 2);
     // The raw message is for us, so it comes last.
     assertOrder(r.report, [/^rusak: dilewati/m, /^Rincian/m, /^\[rusak\] not a build/m]);
+    // One build matched, so the test is complete.
+    assertOrder(r.console, [/HASIL: LULUS/, /Catatan/, TERSIMPAN, KIRIM]);
+  });
+
+  test("tanpa satu pun build yang bisa dibandingkan hasilnya BELUM LENGKAP", async () => {
+    const [skipped, nothing] = await Promise.all([
+      selftest({ builds: { "rusak.xml": "<x", "potong.xml": reference.slice(0, 900) } }),
+      selftest({ builds: { "rusak.xml": "<x", "kosong.xml": tanpaAngka } }),
+    ]);
+    for (const r of [skipped, nothing]) {
+      assert.equal(r.exitCode, 4);
+      assert.ok(r.report.startsWith("HASIL: BELUM LENGKAP\n"), r.report);
+      assert.match(r.report, /^- .*belum ada karaktermu yang cocok/im);
+      assert.match(r.console, /HASIL: BELUM LENGKAP/);
+    }
+    // PoB may be able to open these files, and then the fault is ours.
+    assert.match(skipped.report, /^- Semua build dilewati\. Kirim laporan ini.*impor karaktermu.*simpan.*jalankan tes ini lagi/im);
+    assertOrder(skipped.console, [TERSIMPAN, KIRIM]);
+    assertOrder(nothing.console, [TERSIMPAN, ULANGI]);
   });
 
   test("selisih angka berarti GAGAL dan disebutkan", async () => {
@@ -195,6 +234,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     assert.ok(Math.abs(Number(saved) / Number(current) - 1.05) < 1e-6);
     assert.match(r.report, /^- .*versi lama.*simpan lagi/m);
     assert.match(r.report, /^- .*belum ada karaktermu yang cocok/im);
+    assertOrder(r.console, [/versi lama/, TERSIMPAN, ULANGI]);
   });
 
   test("buildPath khusus dan nama folder beraksen", async () => {
@@ -212,7 +252,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
           if xml:find("ledak") then
             local home = os.getenv("HOME")
             error("rusak di " .. home .. "/Documents dan " .. home:gsub("/", "\\\\") .. "\\\\Documents dan ..."
-              .. home:sub(-7) .. "/Documents")
+              .. home:sub(-7) .. "/Documents dan " .. home:upper() .. "/Documents")
           end
           return loadBuild(xml)
         end`),
@@ -222,34 +262,76 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     // One crashing build is a failure, but does not stop the others.
     assert.equal(r.exitCode, 2);
     assert.match(r.report, /^ledak: PoB error/m);
-    assert.match(r.report, /rusak di ~\/Documents dan ~\\Documents dan ~\/Documents/);
+    assert.match(r.report, /rusak di ~\/Documents dan ~\\Documents dan ~\/Documents dan ~\/Documents/);
     assert.match(r.report, /^z: cocok/m);
   });
 
   test("PoB versi lain: selisih build contoh hanya catatan", async () => {
-    const manifest = await readFile(join(POB_DIR, "manifest.xml"), "utf8");
     const r = await selftest({
-      pobDir: await pobDengan({ "manifest.xml": manifest.replace('number="0.28.1"', 'number="0.29.0"') }),
+      pobDir: await pobVersiLain(),
       patches: {
         "reference.xml": (xml) => ubahPlayerStat(xml, "Life", 1.05),
-        // An item check that is too slow is told, but is not a failure either.
+        // An item check that is too slow is told, but is not a failure either. Nor are other results.
         ...ubahApi(`
           local compareItem = api.compareItem
           function api.compareItem(text)
             local start = host.clock()
             repeat until host.clock() - start > 3.1
-            return compareItem(text)
+            local result = compareItem(text)
+            result.slots[2].after.Life = 1
+            return result
           end`),
       },
     });
-    assert.equal(r.exitCode, 0);
-    assert.ok(r.report.startsWith("HASIL: LULUS\n"), r.report);
+    assert.equal(r.exitCode, 4);
+    assert.ok(r.report.startsWith("HASIL: BELUM LENGKAP\n"), r.report);
     assert.match(r.report, /^Path of Building: versi 0\.29\.0$/m);
     assert.match(r.report, /^Build contoh: beda angka, Life PoB=\S+ mesin=\S+$/m);
     assert.match(r.report, /^- .*0\.28\.1.*0\.29\.0/m);
     assert.match(r.report, /^Build contoh: [3-9],\d detik untuk 2 slot \(lebih lama dari target 3 detik\)$/m);
-    assert.match(r.report, /Belum ada karakter tersimpan di PoB/);
+    assert.match(r.report, /^ {2}Hasil ring tidak dinilai, karena versi PoB berbeda$/m);
+    assert.match(r.report, /^- Belum ada karakter tersimpan di PoB\. Impor karaktermu.*simpan.*jalankan tes ini lagi/m);
+    assertOrder(r.console, [/Belum ada karakter tersimpan/, TERSIMPAN, ULANGI]);
     assert.match(r.report, /~\/Documents\/Path of Building \(PoE2\)\/Builds \(tidak ada\)/);
+  });
+
+  test("PoB versi lain: build contoh tanpa satu pun angka yang sama berarti GAGAL", async () => {
+    const r = await selftest({
+      pobDir: await pobVersiLain(),
+      patches: ubahApi(`
+        local diffStats = api.diffStats
+        function api.diffStats(saved, current)
+          for stat in pairs(saved) do current[stat] = 7777 end
+          return diffStats(saved, current)
+        end`),
+    });
+    assert.equal(r.exitCode, 2);
+    assert.ok(r.report.startsWith("HASIL: GAGAL\n"), r.report);
+    assert.doesNotMatch(r.report, /wajar/);
+    assertOrder(r.console, [TERSIMPAN, KIRIM]);
+  });
+
+  test("hasil cek item yang salah berarti GAGAL", async () => {
+    const r = await selftest({
+      builds: { "a.xml": reference },
+      patches: ubahApi(`
+        local compareItem = api.compareItem
+        function api.compareItem(text)
+          local result = compareItem(text)
+          for _, slot in ipairs(result.slots) do
+            if slot.slot == "Ring 2" then
+              slot.after.Life = slot.after.Life * 1.0002
+              slot.after.FullDPS = slot.after.FullDPS * 1.00005
+            end
+          end
+          return result
+        end`),
+    });
+    assert.equal(r.exitCode, 2);
+    assert.match(r.report, /^a: cocok/m);
+    assert.match(r.report, /^ {2}Hasil ring beda di 1 dari 26 angka/m);
+    assertOrder(r.report, [/^Rincian/m, /^\[Build contoh, cek item, Ring 2\] Life PoB=1028 mesin=1028\.2056$/m]);
+    assertOrder(r.console, [TERSIMPAN, KIRIM]);
   });
 
   test("PoB 0.28.1: selisih build contoh berarti GAGAL", async () => {
@@ -276,6 +358,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     assert.equal(r.report.match(/a: cocok/g)!.length, 1);
     assert.match(r.report, /^a: PoB error/m);
     assertOrder(r.report, [/^Rincian/m, /ring meledak/, /stack traceback/]);
+    assertOrder(r.console, [TERSIMPAN, KIRIM]);
   });
 });
 
@@ -286,7 +369,13 @@ test("PoB tidak ada", async () => {
 
   assert.ok(r.report.startsWith("HASIL: GAGAL\n"), r.report);
   assert.match(r.report, /^- Pasang Path of Building/m);
-  assertOrder(r.console, [/seret folder Path of Building/, /Path of Building tidak ditemukan/, TERSIMPAN]);
+  assertOrder(r.console, [
+    /klik kanan ikon Path of Building \(PoE2\).*"Buka lokasi file" \("Open file location"\)/i,
+    /seret/i,
+    /Path of Building tidak ditemukan/,
+    TERSIMPAN,
+    ULANGI,
+  ]);
   // The same when there is nobody to answer.
   assert.equal((await selftest({ pobDir: null })).exitCode, 3);
 });
@@ -311,6 +400,29 @@ test("folder PoB dicari berurutan", async () => {
   const dragged = { pobDir: null, files: pobBaru("PoB José") };
   assert.equal(await folder({ ...dragged, stdin: '"<root>/kerja"\n"<root>/PoB José"\r\n' }), "<root>/PoB José");
   assert.equal(await folder({ ...dragged, stdin: "  <root>/PoB José/ \n" }), "<root>/PoB José");
+  // "Buka lokasi file" shows the files in the folder, not the folder itself.
+  assert.equal(await folder({ ...dragged, stdin: '"<root>/PoB José/first.run"\n' }), "<root>/PoB José");
+});
+
+test("PoB tanpa lua51.dll disebut tidak lengkap", async () => {
+  const appdata = `home/.config/${POB_FOLDER}`;
+  const rusak = (folder: string) => ({ [`${folder}/Launch.lua`]: "" });
+  for (const options of [
+    { files: rusak(appdata) },
+    { files: rusak("PoB ku"), stdin: "<root>/PoB ku\n" },
+    { files: rusak("PoB ku"), argument: "../PoB ku" },
+  ]) {
+    const r = await selftest({ pobDir: null, ...options });
+    assert.equal(r.exitCode, 2);
+    assert.ok(r.report.startsWith("HASIL: GAGAL\n"), r.report);
+    assert.match(r.report, /^File lua51\.dll tidak ada di folder Path of Building \(PoE2\)\.$/m);
+    assert.match(r.report, /^- .*antivirus.*jalankan tes ini lagi/im);
+    assertOrder(r.console, [/File lua51\.dll tidak ada/, TERSIMPAN, ULANGI]);
+    assert.doesNotMatch(r.console, /bukan folder|tidak ditemukan/);
+  }
+  // A complete PoB elsewhere is used instead.
+  const r = await selftest({ pobDir: null, files: { ...rusak(appdata), ...pobBaru("paket") } });
+  assert.match(r.report, /^Folder PoB: .*\/paket$/m);
 });
 
 test("PoB yang belum pernah dibuka tidak dijalankan", async () => {
@@ -320,17 +432,35 @@ test("PoB yang belum pernah dibuka tidak dijalankan", async () => {
   assert.match(r.report, /^- Buka Path of Building sekali/m);
   assert.doesNotMatch(r.report, /Launch\.lua dijalankan/);
   await access(join(r.root, "paket/first.run"));
+  assertOrder(r.console, [/Buka Path of Building sekali/, TERSIMPAN, ULANGI]);
 });
 
 test("PoB yang tidak bisa menyala dilaporkan dengan pesannya", async () => {
   const launch = `
     ConPrintf("Memuat data")
     SetMainObject({ OnInit = function(self) self.promptMsg = "^1Error:\\n^0data hilang" end })`;
-  const r = await selftest({ pobDir: null, files: { "paket/Launch.lua": launch } });
+  const r = await selftest({ pobDir: null, files: { "paket/Launch.lua": launch, "paket/lua51.dll": "" } });
   assert.equal(r.exitCode, 2);
   assert.match(r.report, /^Path of Building: tidak bisa dinyalakan/m);
   assertOrder(r.report, [/^Rincian/m, /Error:\ndata hilang/]);
   assert.match(r.report, /Memuat data/);
+  assertOrder(r.console, [TERSIMPAN, KIRIM_KALAU_NORMAL]);
+});
+
+test("Lua yang tidak bisa dimuat dilaporkan", async () => {
+  // On Windows this is about lua51.dll. Here the program cannot enter the PoB folder instead.
+  const dir = await mkdtemp(join(tmpdir(), "chdir-"));
+  roots.push(dir);
+  await writeFile(join(dir, "chdir.c"), "int chdir(const char *path) { (void)path; return -1; }\n");
+  const gcc = spawnSync("gcc", ["-shared", "-fPIC", "-o", join(dir, "chdir.so"), join(dir, "chdir.c")], { encoding: "utf8" });
+  assert.equal(gcc.status, 0, gcc.stderr);
+
+  const r = await selftest({ pobDir: null, files: pobBaru("paket"), env: { LD_PRELOAD: join(dir, "chdir.so") } });
+  assert.equal(r.exitCode, 2);
+  assert.match(r.report, /^Mesin Path of Building tidak bisa dimuat\.$/m);
+  assert.match(r.report, /^- .*jalankan tes ini lagi\. Kalau di sana normal, kirim laporan ini\.$/m);
+  assertOrder(r.report, [/^Rincian/m, /cannot open the PoB folder/]);
+  assertOrder(r.console, [TERSIMPAN, KIRIM_KALAU_NORMAL]);
 });
 
 test("laporan yang tidak bisa disimpan muncul di jendela", async () => {
@@ -356,10 +486,48 @@ test("program yang mati di tengah jalan meninggalkan laporan GAGAL", async () =>
   assert.match(r.report, /berhenti sebelum selesai.*Menyalakan Path of Building/);
 });
 
+test("program yang mati sebelum Lua jalan juga meninggalkan laporan GAGAL", async () => {
+  const asking = await selftest({ pobDir: null, killAt: /tekan Enter/ });
+  assert.equal(asking.exitCode, null);
+  assert.ok(asking.report.startsWith("HASIL: GAGAL\n"), asking.report);
+  assert.match(asking.report, /berhenti sebelum selesai.*Mencari Path of Building/);
+
+  // The script ends the process before its first own step.
+  const loading = await selftest({
+    pobDir: null,
+    files: pobBaru("paket"),
+    patches: { "engine/lua/selftest.lua": (text) => `os.exit(139)\n${text}` },
+  });
+  assert.equal(loading.exitCode, 139);
+  assert.ok(loading.report.startsWith("HASIL: GAGAL\n"), loading.report);
+  assert.match(loading.report, /berhenti sebelum selesai.*Memuat mesin/);
+});
+
+test("error di selftest.lua sendiri masuk laporan", async () => {
+  // The program is in the home folder here, like in Downloads.
+  const broken = (change: (text: string) => string) =>
+    selftest({ home: "", pobDir: null, files: pobBaru("paket"), patches: { "engine/lua/selftest.lua": change } });
+
+  for (const [change, message] of [
+    [(text) => `ini bukan Lua\n${text}`, /~\/paket\/engine\/lua\/selftest\.lua:1: /],
+    [(text) => `error("rusak")\n${text}`, /~\/paket\/engine\/lua\/selftest\.lua:1: rusak\nstack traceback/],
+    [() => "", /selftest\.lua ended without a result/],
+  ] as [(text: string) => string, RegExp][]) {
+    const r = await broken(change);
+    assert.equal(r.exitCode, 2);
+    assert.ok(r.report.startsWith("HASIL: GAGAL\n"), r.report);
+    assertOrder(r.report, [/^Rincian/m, message]);
+    assert.ok(!r.report.includes(r.root), r.report);
+    assertOrder(r.console, [TERSIMPAN, KIRIM]);
+  }
+});
+
 test("zip yang belum diekstrak semua dilaporkan", async () => {
   const r = await selftest({ onlyProgram: true });
   assert.equal(r.exitCode, 2);
   assert.match(r.report, /^- Ekstrak/m);
+  assertOrder(r.report, [/^Rincian/m, /engine\/lua\/selftest\.lua/]);
+  assertOrder(r.console, [TERSIMPAN, ULANGI]);
 });
 
 test("folder build dicari di tempat yang sama seperti PoB", async (t) => {

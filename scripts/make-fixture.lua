@@ -1,6 +1,8 @@
--- Creates the example builds for the tests and prints one as a PoB build file.
+-- Creates the example builds for the tests and prints one as a PoB build file, or prints the
+-- numbers that the first one gets with another ring.
 -- Usage: .dev/bin/pobhost .dev/pob-installed scripts/make-fixture.lua > tests/fixtures/reference.xml
 --        .dev/bin/pobhost .dev/pob-installed scripts/make-fixture.lua ring-swapped > tests/fixtures/reference-ring-swapped.xml
+--        .dev/bin/pobhost .dev/pob-installed scripts/make-fixture.lua item-check > tests/fixtures/reference.json
 local variant = ...
 dofile(host.scriptDir .. "/../engine/lua/stubs.lua").boot()
 
@@ -78,7 +80,7 @@ if variant == "ring-swapped" then
 		Adds 1 to 4 Physical Damage to Attacks
 		+30% to Fire Resistance
 	]]
-elseif variant then
+elseif variant and variant ~= "item-check" then
 	error("unknown variant: " .. variant, 0)
 end
 
@@ -112,4 +114,32 @@ build.skillsTab.socketGroupList[1].includeInFullDPS = true
 build.buildFlag = true
 runFrame()
 
-io.stdout:write(build:SaveDB("reference.xml"))
+local xml = build:SaveDB("reference.xml")
+if variant ~= "item-check" then
+	io.stdout:write(xml)
+	return
+end
+
+local api = dofile(host.scriptDir .. "/../engine/lua/api.lua")
+-- ringFire30 in tests/fixtures/items.ts, like the game copies it.
+local ring = [[
+Item Class: Rings
+Rarity: Rare
+Cinder Coil
+Iron Ring
+--------
+Item Level: 41
+--------
+Adds 1 to 4 Physical Damage to Attacks (implicit)
+--------
++30% to Fire Resistance
+]]
+local expected = { pobVersion = launch.versionNumber, item = ring, after = {} }
+local keyOrder = { "pobVersion", "item", "after", "Ring 1", "Ring 2" }
+for stat in pairsSortByKey(api.loadBuild(xml).stats) do
+	table.insert(keyOrder, stat)
+end
+for _, slot in ipairs(api.compareItem(ring).slots) do
+	expected.after[slot.slot] = slot.after
+end
+io.stdout:write(require("dkjson").encode(expected, { indent = true, keyorder = keyOrder }), "\n")

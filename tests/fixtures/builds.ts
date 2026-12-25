@@ -1,9 +1,17 @@
 import { readFileSync } from "node:fs";
+import type { Stats } from "../engine-client.ts";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
 /** The example build. Made by scripts/make-fixture.lua; do not edit by hand. */
 export const reference = read("reference.xml");
+
+/**
+ * An item, and the numbers of the example build with that item in each slot it fits. The self-test
+ * expects these numbers from PoB `pobVersion`. Made by the same script.
+ */
+export const referensi: { pobVersion: string; item: string; after: Record<string, Stats> } =
+  JSON.parse(read("reference.json"));
 
 /** The example build with ringFire30 worn as Ring 1. Made by the same script. */
 export const swapped = read("reference-ring-swapped.xml");

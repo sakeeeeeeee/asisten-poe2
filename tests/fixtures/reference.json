@@ -1,0 +1,36 @@
+{
+  "pobVersion":"0.28.1",
+  "item":"Item Class: Rings\nRarity: Rare\nCinder Coil\nIron Ring\n--------\nItem Level: 41\n--------\nAdds 1 to 4 Physical Damage to Attacks (implicit)\n--------\n+30% to Fire Resistance\n",
+  "after":{
+    "Ring 1":{
+      "ChaosMaximumHitTaken":1215,
+      "ChaosResist":13,
+      "ColdMaximumHitTaken":1201,
+      "ColdResist":10,
+      "CombinedDPS":199.6079547,
+      "EnergyShield":120,
+      "FireMaximumHitTaken":1330,
+      "FireResist":19,
+      "FullDPS":199.6079547,
+      "Life":997,
+      "LightningMaximumHitTaken":1015,
+      "LightningResist":-10,
+      "PhysicalMaximumHitTaken":1117
+    },
+    "Ring 2":{
+      "ChaosMaximumHitTaken":1251,
+      "ChaosResist":13,
+      "ColdMaximumHitTaken":990,
+      "ColdResist":-16,
+      "CombinedDPS":192.03161768605,
+      "EnergyShield":120,
+      "FireMaximumHitTaken":1417,
+      "FireResist":22,
+      "FullDPS":192.03161768605,
+      "Life":1028,
+      "LightningMaximumHitTaken":1290,
+      "LightningResist":14,
+      "PhysicalMaximumHitTaken":1148
+    }
+  }
+}

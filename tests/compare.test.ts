@@ -3,7 +3,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { type BuildInfo, type CompareResult, POB_DIR, PobEngine } from "./engine-client.ts";
 import {
-  dukung, gantiSkill, matikan, pakai, pilihSkill, reference, swapped, terpakai, ubahSkill,
+  dukung, gantiSkill, matikan, pakai, pilihSkill, reference, referensi, swapped, terpakai, ubahSkill,
 } from "./fixtures/builds.ts";
 import {
   amulet, belumBisaDipakai, bow, chaosWand, flask, greathammer, helmDenganRune, helmQuality10, helmSoketKosong,
@@ -48,6 +48,22 @@ test("tanpa build tidak ada yang dibandingkan", async () => {
   for (const xml of ["bukan build", reference.replace('treeVersion="1_0"', 'treeVersion="9_9"')]) {
     await assert.rejects(load(xml), { code: "bad_build" });
     await assert.rejects(compare(ringFire30), { code: "no_build" });
+  }
+});
+
+test("angka acuan untuk tes pemain masih sama dengan mesin", async () => {
+  // If this fails after an update of PoB, make reference.xml and reference.json again.
+  assert.equal(referensi.pobVersion, (await engine.call<{ pobVersion: string }>("hello")).pobVersion);
+  await load(reference);
+  const { slots } = await compare(referensi.item);
+  assert.deepEqual(Object.keys(referensi.after).sort(), slots.map((s) => s.slot).sort());
+  for (const { slot, after } of slots) {
+    const expected = referensi.after[slot];
+    assert.deepEqual(Object.keys(expected).sort(), Object.keys(after).sort());
+    for (const [stat, value] of Object.entries(after)) {
+      const saved = expected[stat as keyof typeof expected];
+      assert.ok(Math.abs(value - saved) <= 1e-9 * Math.abs(value), `${stat}, ${slot}: ${value}, saved ${saved}`);
+    }
   }
 });
 
