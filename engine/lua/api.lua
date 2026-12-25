@@ -695,6 +695,7 @@ dofile(debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/craft.lua")(api, {
 		return loaded
 	end,
 	parseItem = parseItem,
+	unreadLines = unreadLines,
 	usedSlots = usedSlots,
 	slotsFor = slotsFor,
 	describe = describe,

@@ -262,6 +262,7 @@ return function(api, core)
 			open = json.null,
 			mods = setmetatable({}, { __jsontype = "array" }),
 			hasRanges = item.crafted and true or false,
+			unread = core.unreadLines(item),
 		}
 		for _, modLine in ipairs(item.explicitModLines) do
 			target.hasRanges = target.hasRanges or modLine.range ~= nil
@@ -383,13 +384,35 @@ return function(api, core)
 		return essences
 	end
 
-	-- The names of everything that fits in a socket of this item.
+	-- How many of a rune a character may have in all their gear, and what they are counted as: some
+	-- different runes share one limit. nil: as many as there are sockets.
+	local function runeLimit(name)
+		local _, entry = next(data.itemMods.Runes[name] or {})
+		if entry and entry.limit then
+			return entry.limit, entry.limitId or name
+		end
+	end
+
+	-- The names of everything that the character may put in a socket of this item. PoB itself only
+	-- warns when there is too much of something.
 	function api.methods.craftRunes(params)
-		local item, _, loaded = findTarget(params.target)
+		local item, slotName, loaded = findTarget(params.target)
+		local itemsTab = loaded.build.itemsTab
+		local counts = {}
+		for _, slot in ipairs(itemsTab.orderedSlots) do
+			local worn = slot.slotName == slotName and item or itemsTab.items[slot.selItemId]
+			for _, name in ipairs(worn and worn.runes or {}) do
+				local _, key = runeLimit(name)
+				if key then
+					counts[key] = (counts[key] or 0) + 1
+				end
+			end
+		end
 		local names, seen = setmetatable({}, { __jsontype = "array" }), {}
 		if item.itemSocketCount > 0 then
-			for _, rune in ipairs(loaded.build.itemsTab:GetValidRunesForItem(item)) do
-				if rune.name ~= "None" and not seen[rune.name] then
+			for _, rune in ipairs(itemsTab:GetValidRunesForItem(item)) do
+				local limit, key = runeLimit(rune.name)
+				if rune.name ~= "None" and not seen[rune.name] and (not limit or (counts[key] or 0) < limit) then
 					seen[rune.name] = true
 					table.insert(names, rune.name)
 				end

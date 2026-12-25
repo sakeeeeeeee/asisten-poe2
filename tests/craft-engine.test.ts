@@ -135,6 +135,40 @@ test("rune: soket kosong diisi, soket terisi diganti", async () => {
   assert.equal(isi.after.FireResist - isi.before.FireResist, 14);
 });
 
+test("rune yang jatahnya sudah terpakai di gear lain tidak ditawarkan", async () => {
+  // PoB writes the runes of an item like this. Guatelitzi's Thesis and Kurgal's Gaze share one place for each character.
+  const helm = (rune: string) => `Rarity: RARE\nTest Helm\nOak Mask\nSockets: S\nRune: ${rune}\nImplicits: 0\n+41 to maximum Life\n`;
+  const armour = "Rarity: RARE\nTest Body\nAscetic Garb\nSockets: S S\nRune: None\nRune: None\nImplicits: 0\n+41 to maximum Life\n";
+  const runes = async (rune: string, target: string) => {
+    await load(pakai(pakai(kuat, "Helmet", helm(rune)), "Body Armour", armour));
+    await targets([{ id: "h", text: helmSoketKosong }]);
+    return call<string[]>("craftRunes", { target });
+  };
+  assert.ok((await runes("None", "worn:Body Armour")).includes("Citaqualotl's Thesis"));
+  const terpakai = await runes("Kurgal's Gaze", "worn:Body Armour");
+  assert.deepEqual([terpakai.includes("Citaqualotl's Thesis"), terpakai.includes("Desert Rune")], [false, true]);
+  // The helmet on the shelf comes in the place of the one with that rune.
+  assert.ok((await runes("Kurgal's Gaze", "shelf:h:Helmet")).includes("Kurgal's Gaze"));
+});
+
+test("rune yang butuh level di atas karakter dilaporkan", async () => {
+  await load(pakai(kuat.replace('level="60"', 'level="48"'), "Helmet", helmSoketKosong));
+  for (const exact of [false, true]) {
+    assert.deepEqual((await coba("worn:Helmet", { rune: { socket: 0, name: "Desert Rune" } }, exact)).unmet, []);
+    const [level] = (await coba("worn:Helmet", { rune: { socket: 0, name: "Perfect Body Rune" } }, exact)).unmet;
+    assert.deepEqual([level.what, level.needs, level.has], ["level", 50, 48]);
+  }
+});
+
+test("soket bisa dicoba kosong, dan baris yang tidak dibaca PoB disebut", async () => {
+  await load(pakai(kuat, "Helmet", helmQuality10DenganRune));
+  const helm = cari(await targets([{ id: "r", text: ringFire30.replace("+30%", "Kentut Naga\n+30%") }]), "worn:Helmet");
+  assert.deepEqual(helm.unread, []);
+  const kosong = await coba("worn:Helmet", { rune: { socket: 0, name: "None" } });
+  assert.equal(kosong.after.FireResist - kosong.before.FireResist, -14);
+  assert.deepEqual(cari(await targets([{ id: "r", text: ringFire30.replace("+30%", "Kentut Naga\n+30%") }]), "shelf:r:Ring 1").unread, ["Kentut Naga"]);
+});
+
 test("item di Rak dicoba di tempat gear yang dipakai", async () => {
   await load(denganRing);
   await targets([{ id: "a", text: ringAdvanced }]);

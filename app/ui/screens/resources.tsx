@@ -1,8 +1,9 @@
-// Resource: what the player has, filled in by hand, for each league.
+// Resource: what the player has, filled in by hand, for each league, and what to do with it.
 import { useState } from "preact/hooks";
 import { CURRENCIES, type Resources, type View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { ErrorText, useAnswer } from "../parts.tsx";
+import { ErrorText, useAnswer, useDraft } from "../parts.tsx";
+import { Crafts, GamePatch } from "./crafts.tsx";
 
 export function ResourceScreen({ view }: { view: View }) {
   const { resources, craftNames } = view;
@@ -18,9 +19,10 @@ export function ResourceScreen({ view }: { view: View }) {
       <div class="row">
         <h1>Resource</h1>
         <League league={league} known={view.leagues} />
+        <GamePatch patch={view.craft.gamePatch} />
       </div>
       <p class="dim small">
-        {league ? `Catatan untuk league ${league}. ` : ""}Boleh dikosongkan. Nanti dipakai untuk saran craft.
+        {league ? `Catatan untuk league ${league}. ` : ""}Saran di bawah dihitung dari sini.
       </p>
       <div class="fields">
         {CURRENCIES.map((name) => (
@@ -42,16 +44,9 @@ export function ResourceScreen({ view }: { view: View }) {
         ))}
       </ul>
       <ErrorText>{error}</ErrorText>
+      <Crafts view={view} />
     </>
   );
-}
-
-/** What the player is typing. Starts again when the saved value changes. Not with an effect: that
- * runs a moment after the field has appeared, and would then wipe out the first letters. */
-function useDraft(saved: string): [string, (draft: string) => void] {
-  const [state, setState] = useState({ saved, draft: saved });
-  const current = state.saved === saved ? state : { saved, draft: saved };
-  return [current.draft, (draft) => setState({ saved, draft })];
 }
 
 function League({ league, known }: { league: string; known: string[] }) {

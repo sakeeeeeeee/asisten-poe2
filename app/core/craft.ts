@@ -7,7 +7,7 @@ import { type CraftRule, type CraftRules, isRisky, ruleFor } from "./craft-rules
 import { percent, round1 } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import type {
-  BaseTarget, Change, CraftTarget, EssenceMod, Focus, GrindHint, Outcome, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult,
+  BaseTarget, Change, CraftTarget, EssenceMod, Focus, GrindHint, Outcome, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult, Unreadable,
 } from "./types.ts";
 import { listDifferences, weigh } from "./verdict.ts";
 
@@ -87,12 +87,8 @@ export function pickItems(targets: CraftTarget[], results: TrialResult[], focus:
 
 /** Every step that the rules allow with these resources. Whether it helps is for `evaluate` to say. */
 export function listCandidates(items: CraftItem[], resources: Resources, rules: CraftRules, options: CraftOptions): Candidate[] {
-  const owned = [
-    ...Object.entries(resources.currency).map(([key, count]) => ({ name: ITEM_NAMES[key as keyof typeof ITEM_NAMES], count, isOrb: true })),
-    ...resources.items.map((item) => ({ ...item, isOrb: false })),
-  ].filter(({ count }) => count > 0);
   const candidates: Candidate[] = [];
-  for (const { name, count, isOrb } of owned) {
+  for (const { name, count, isOrb } of listOwned(resources)) {
     const rule = ruleFor(rules, name) ?? (isOrb ? null : ruleFor(rules, "augment"));
     if (!rule) continue;
     const limit = isOrb ? Math.max(1, Math.floor((count * options.share) / 100)) : count;
@@ -138,13 +134,22 @@ export function* confirm(candidate: Candidate, advice: Advice, pool: PoolEntry[]
   return yield* candidate.evaluate(pool);
 }
 
-/** The names of the items for which a resource of the player needs to know what is on them, and that is not known. */
-export function listUnreadable(targets: CraftTarget[], resources: Resources, rules: CraftRules): string[] {
-  const names = [
-    ...Object.entries(resources.currency).map(([key, count]) => ({ name: ITEM_NAMES[key as keyof typeof ITEM_NAMES], count })), ...resources.items,
-  ];
-  const isNeeded = names.some(({ name, count }) => count > 0 && !["socket", "corrupt"].includes(ruleFor(rules, name)?.action ?? "socket"));
-  return isNeeded ? [...new Set(targets.filter(({ open, isLocked }) => !open && !isLocked).map(({ itemName }) => itemName))] : [];
+/** Everything that the player has some of. */
+const listOwned = ({ currency, items }: Resources): { name: string; count: number; isOrb: boolean }[] => [
+  ...Object.entries(currency).map(([key, count]) => ({ name: ITEM_NAMES[key as keyof typeof ITEM_NAMES], count, isOrb: true })),
+  ...items.map((item) => ({ ...item, isOrb: false })),
+].filter(({ count }) => count > 0);
+
+/** Whether the player still has enough for this step. */
+export const canPay = (resources: Resources, { resource, uses }: Suggestion): boolean =>
+  listOwned(resources).some(({ name, count }) => name === resource && count >= uses);
+
+/** The items for which a resource of the player needs to know what is on them, and that is not known. */
+export function listUnreadable(targets: CraftTarget[], resources: Resources, rules: CraftRules): Unreadable {
+  const isNeeded = listOwned(resources).some(({ name }) => !["socket", "corrupt"].includes(ruleFor(rules, name)?.action ?? "socket"));
+  const unreadable = isNeeded ? targets.filter(({ open, isLocked }) => !open && !isLocked) : [];
+  const names = (list: CraftTarget[]) => [...new Set(list.map(({ itemName }) => itemName))];
+  return { worn: names(unreadable.filter((target) => !isOnShelf(target))), shelf: names(unreadable.filter(isOnShelf)) };
 }
 
 /** The resources after a step. A negative amount gives them back. */
@@ -159,9 +164,8 @@ export function spend(resources: Resources, resource: string, amount: number): R
 
 /** What the player has and should not use, with the reason. */
 export function notAdvised(resources: Resources, rules: CraftRules): string | null {
-  const names = Object.entries(resources.currency).filter(([, count]) => count > 0).map(([key]) => ITEM_NAMES[key as keyof typeof ITEM_NAMES]);
-  const name = names.find((name) => ruleFor(rules, name)?.action === "corrupt");
-  return name ? `${name}, karena hasilnya tidak bisa dihitung dan item tidak bisa diubah lagi` : null;
+  const owned = listOwned(resources).find(({ name }) => ruleFor(rules, name)?.action === "corrupt");
+  return owned ? `${owned.name}, karena hasilnya tidak bisa dihitung dan item tidak bisa diubah lagi` : null;
 }
 
 // ---- What to look for ------------------------------------------------------------
@@ -170,11 +174,14 @@ export function notAdvised(resources: Resources, rules: CraftRules): string | nu
 const MAX_HINT_SLOTS = 4;
 const HINT_STATS = 3;
 
-/** The best base for each slot, the slot with the best one first. results: of every base as it is. */
-export function bestBases(bases: BaseTarget[], results: TrialResult[], focus: Focus): { base: BaseTarget; score: number }[] {
+/** The best base for each slot, the slot with the best one first. results: of every base as it is.
+ * Not for the slot of a unique, or of an item with lines that PoB does not read: how good those are is
+ * often not in the numbers, and then every other item seems better. */
+export function bestBases(bases: BaseTarget[], results: TrialResult[], worn: CraftTarget[], focus: Focus): { base: BaseTarget; score: number }[] {
+  const unknown = worn.filter(({ rarity, unread }) => ["UNIQUE", "RELIC"].includes(rarity) || unread.length > 0).map(({ slot }) => slot);
   const usable = bases.flatMap((base, i) => {
     const result = results[i];
-    return isUsable(result) ? [{ base, score: weigh(result, focus).score }] : [];
+    return isUsable(result) && !unknown.includes(base.slot) ? [{ base, score: weigh(result, focus).score }] : [];
   }).sort((a, b) => b.score - a.score);
   return usable.filter(({ base }, i) => i === usable.findIndex((other) => other.base.slot === base.slot)).slice(0, MAX_HINT_SLOTS);
 }
@@ -186,8 +193,8 @@ export const hintTrials = (base: BaseTarget, pool: PoolEntry[]): Trial[] =>
 type HintSlot = { base: BaseTarget; score: number; worn: string | null; pool: PoolEntry[]; results: TrialResult[] };
 
 /** The slot where a base with only one good modifier already wins the most, or null when none does. */
-export function pickHint(slots: HintSlot[], focus: Focus): GrindHint | null {
-  const hints = slots.flatMap(({ base, score, worn, pool, results }): GrindHint[] => {
+export function pickHint(slots: HintSlot[], focus: Focus): Omit<GrindHint, "uncounted"> | null {
+  const hints = slots.flatMap(({ base, score, worn, pool, results }): Omit<GrindHint, "uncounted">[] => {
     const good = pool.flatMap(({ high }, i) => {
       const result = results[i];
       const value = isUsable(result) ? weigh(result, focus).score : score;
@@ -200,9 +207,19 @@ export function pickHint(slots: HintSlot[], focus: Focus): GrindHint | null {
   return hints.sort((a, b) => b.scoreWithStat - a.scoreWithStat)[0] ?? null;
 }
 
+/** The trials for `uncountedMods`: the item as it is, and without each of its modifiers. */
+export const removalTrials = ({ id, mods }: CraftTarget): Trial[] =>
+  [{ target: id, change: {} }, ...mods.map((_, index) => ({ target: id, change: { remove: [index] } }))];
+
+/** The modifiers without which all numbers stay the same, or null when it is not known which it has. */
+export function uncountedMods({ open, mods }: CraftTarget, [now, ...without]: TrialResult[]): string[] | null {
+  if (!open || !now || !isDone(now)) return null;
+  return mods.filter((_, i) => { const result = without[i]; return isDone(result) && isUnchanged(result, now); }).map(({ text }) => text);
+}
+
 /** "+45 to maximum Life" becomes "maximum Life", and "Adds 5 to 9 Fire damage" becomes "Adds Fire damage". */
 const withoutNumbers = (text: string) => text.split(" / ").map((line) => line
-  .replace(/\d+(\.\d+)? to \d+(\.\d+)?/g, "").replace(/^[+-]?\d+(\.\d+)?%? to /, "").replace(/[+-]?\d+(\.\d+)?%?/g, "")
+  .replace(/\d+(\.\d+)? to \d+(\.\d+)?/g, "").replace(/^[+-]?\d+(\.\d+)?%? (to|of) /, "").replace(/[+-]?\d+(\.\d+)?%?/g, "")
   .replace(/\s+/g, " ").trim()).join(" dan ");
 
 // ---- One step ------------------------------------------------------------------
@@ -266,12 +283,14 @@ function* fillSocket(step: Step, sockets: { index: number; rune: string | null }
     .flatMap(({ result, ...socket }) => (isUsable(result) ? [{ ...socket, result, score: weigh(result, step.focus).score }] : []))
     .sort((a, b) => b.score - a.score);
   if (!best || !isUseful(step, best.score)) return null;
+  const [now, empty] = best.rune ? yield [tryOut(step, {}), tryOut(step, { rune: { socket: best.index, name: "None" } })] : [];
+  const isUncounted = now && isDone(now) && isDone(empty) && isUnchanged(empty, now);
   const socket = step.target.sockets.length === 1 ? "Soketnya" : `Soket ke-${best.index + 1}`;
   return advise(step, {
     score: { low: best.score, high: best.score },
     now: best.rune ? `${socket} berisi ${best.rune}` : `${socket} kosong`,
     result: describeResult(step, best.result),
-    risk: best.rune ? `${best.rune} yang lama hilang` : "Tidak ada efek yang hilang, tapi isi soket tidak bisa diambil lagi",
+    risk: best.rune ? `${best.rune} yang lama hilang${isUncounted ? ". Efeknya tidak masuk nilai, jadi cek dulu apa gunanya buatmu" : ""}` : "Tidak ada efek yang hilang, tapi isi soket tidak bisa diambil lagi",
     order: [best.score],
   });
 }
@@ -466,13 +485,15 @@ function readRolls({ focus }: Step, rolls: Rolls[], results: TrialResult[]): Row
     const proof = pair.map((result, roll): Proof => ({ trial: trials[roll], score: weigh(result, focus).score })).sort((a, b) => a.score - b.score);
     return [{
       text, entry, low: proof[0].score, high: proof[1].score, proof: [proof[0], proof[1]],
-      isCounted: pair.some((result) => !isSame(result.after, without.after) || !isClose(result.dps.after.value, without.dps.after.value)),
+      isCounted: pair.some((result) => !isUnchanged(result, without)),
       blocked: pair.map(whyBlocked).find((reason) => reason !== null) ?? null,
     }];
   }).sort((a, b) => Number(a.blocked !== null) - Number(b.blocked !== null) || Number(b.isCounted) - Number(a.isCounted) || b.high - a.high);
 }
 
-const isSame = (a: Stats, b: Stats) => (Object.keys(a) as (keyof Stats)[]).every((stat) => stat === "FullDPS" || isClose(a[stat], b[stat]));
+/** Whether two trials end with the same numbers. The fast calculator leaves Full DPS out when it does not count. */
+const isUnchanged = (a: TrialNumbers, b: TrialNumbers) => isClose(a.dps.after.value, b.dps.after.value)
+  && (Object.keys(a.after) as (keyof Stats)[]).every((stat) => stat === "FullDPS" || isClose(a.after[stat], b.after[stat]));
 /** The fast calculator adds in another order each time, so the last digits can differ. */
 const isClose = (a: number | null, b: number | null) => a === b || Math.abs((a ?? 0) - (b ?? 0)) <= 1e-9 * Math.max(Math.abs(a ?? 0), Math.abs(b ?? 0));
 
@@ -508,7 +529,8 @@ type Loss = { index: number; result: TrialNumbers; score: number; trial: Trial }
 function* tryLosses(step: Step): Generator<Trial[], { found: Loss[]; risk: string } | null, TrialResult[]> {
   const { target, focus, base } = step;
   const trials = removable(target).map((index) => ({ index, trial: tryOut(step, { remove: [index] }) }));
-  const results = yield trials.map(({ trial }) => trial);
+  const [now, ...results] = yield [tryOut(step, {}), ...trials.map(({ trial }) => trial)];
+  const uncounted: string[] = [];
   const found: Loss[] = [];
   const blocked: string[] = [];
   for (const [i, result] of results.entries()) {
@@ -517,12 +539,14 @@ function* tryLosses(step: Step): Generator<Trial[], { found: Loss[]; risk: strin
     const reason = whyBlocked(result);
     if (reason) blocked.push(`Kalau ${target.mods[index].text} hilang: ${reason}`);
     else found.push({ index, trial, result, score: weigh(result, focus).score });
+    if (isDone(now) && isUnchanged(result, now)) uncounted.push(target.mods[index].text);
   }
   if (found.length === 0) return null;
   found.sort((a, b) => b.score - a.score);
   const worst = found.at(-1)!;
   const what = worst.score < base ? `${target.mods[worst.index].text} bisa hilang` : "Efek yang hilang tidak bisa dipilih";
-  return { found, risk: [`${what}, dan tidak bisa dikembalikan`, ...blocked].join(". ") };
+  const others = uncounted.length ? [`Yang tidak masuk nilai juga bisa hilang: ${uncounted.join(", ")}`] : [];
+  return { found, risk: [`${what}, dan tidak bisa dikembalikan`, ...others, ...blocked].join(". ") };
 }
 
 /** Whether a modifier of this kind can come when the one at `index` is gone. */
@@ -557,6 +581,7 @@ function advise(step: Step, details: Details): Advice | null {
   const now = [
     ...(isOnShelf(target) ? [`Di Rak, nilainya ${percent(base)} dibanding ${step.worn ?? "slot yang kosong"}`] : []),
     ...(details.now ? [details.now] : isOnShelf(target) && isRiskyStep ? [] : [describeItem(target)]),
+    ...(isOnShelf(target) && target.unread.length ? [`PoB belum membaca: ${target.unread.join(", ")}`] : []),
   ];
   return {
     slot: target.slot,

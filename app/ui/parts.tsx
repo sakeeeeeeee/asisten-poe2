@@ -20,6 +20,14 @@ export function Notices({ view }: { view: View }) {
 export const ErrorText = ({ children }: { children: string | null }) =>
   children ? <p class="error" role="alert">{children}</p> : null;
 
+/** What the player is typing or has just chosen, also while it is still being saved. Starts again when the saved value changes. Not with an effect: that
+ * runs a moment after the field has appeared, and would then wipe out the first letters. */
+export function useDraft<T extends string | number | boolean>(saved: T): [T, (draft: T) => void] {
+  const [state, setState] = useState({ saved, draft: saved });
+  const current = state.saved === saved ? state : { saved, draft: saved };
+  return [current.draft, (draft) => setState({ saved, draft })];
+}
+
 /** Runs something that can be refused, and keeps the reason for the player. */
 export function useAnswer(): [error: string | null, run: (work: () => Promise<Answer>) => Promise<boolean>, isBusy: boolean] {
   const [error, setError] = useState<string | null>(null);

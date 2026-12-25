@@ -2,13 +2,13 @@
 // change. The fast calculator looks at everything; what the player gets to see is then checked by
 // really putting the items on.
 import {
-  type Advice, bestBases, type Candidate, choose, confirm, type CraftItem, type CraftOptions, type Evaluation, hintTrials, itemId,
-  listCandidates, listUnreadable, pickHint, pickItems,
+  type Advice, bestBases, canPay, type Candidate, choose, confirm, type CraftItem, type CraftOptions, type Evaluation, hintTrials, itemId,
+  listCandidates, listUnreadable, pickHint, pickItems, removalTrials, uncountedMods,
 } from "./core/craft.ts";
 import { type CraftRules, ruleFor } from "./core/craft-rules.ts";
 import { AppError } from "./core/errors.ts";
 import { messageFor } from "./core/messages.ts";
-import type { CraftTarget, EssenceMod, Focus, GrindHint, PoolEntry, Resources, Suggestion, Trial, TrialResult } from "./core/types.ts";
+import type { CraftTarget, EssenceMod, Focus, GrindHint, PoolEntry, Resources, Suggestion, Trial, TrialResult, Unreadable } from "./core/types.ts";
 import type { EngineService, ShelfText } from "./engine/service.ts";
 
 type Engine = Pick<EngineService, "craftTargets" | "craftPool" | "craftEssences" | "craftRunes" | "craftBases" | "tryCrafts">;
@@ -27,21 +27,25 @@ export type CraftInput = {
 export type CraftResult = {
   suggestions: Suggestion[];
   hint: GrindHint | null;
-  unreadable: string[];
+  unreadable: Unreadable;
   /** For the player: why nothing could be calculated, or null. */
   problem: string | null;
   isBusy: boolean;
 };
 
-const NOTHING: CraftResult = { suggestions: [], hint: null, unreadable: [], problem: null, isBusy: false };
+const NOTHING: CraftResult = { suggestions: [], hint: null, unreadable: { worn: [], shelf: [] }, problem: null, isBusy: false };
 
-/** So many trials go into one request, because a check of the player has to wait for it: about half a second. */
-const TRIALS = { fast: 40, exact: 2 };
+/** A check of the player has to wait for the request that is going on, so none may take much longer than this. */
+const REQUEST_MS = 400;
+/** The most trials in one request, and how many there are in the first. */
+const TRIALS = { fast: { most: 40, first: 10 }, exact: { most: 2, first: 1 } };
 
 /** What the engine has answered about one build. */
 class Answers {
   targets: { shelf: string; list: CraftTarget[] } | null = null;
   hint: { focus: Focus; hint: GrindHint | null } | null = null;
+  /** How many trials to put in the next request. */
+  readonly size = { fast: TRIALS.fast.first, exact: TRIALS.exact.first };
   readonly #byTarget = new Map<string, Map<string, unknown>>();
 
   of(targetId: string): Map<string, unknown> {
@@ -101,7 +105,8 @@ export class CraftAdvisor {
       const changed = previous.shelf.filter((old) => !input.shelf.some(({ id, text }) => id === old.id && text === old.text)).map(({ id }) => id);
       for (const id of changed) this.#answers.forgetItem(id);
       const gone = new Set([...input.skip, ...changed.map((id) => `shelf:${id}`)]);
-      this.#result = { ...this.#result, suggestions: this.#result.suggestions.filter((s) => !gone.has(s.itemId)), isBusy: true };
+      const suggestions = this.#result.suggestions.filter((s) => !gone.has(s.itemId) && canPay(input.resources, s));
+      this.#result = { ...this.#result, suggestions, isBusy: true };
     }
     const run = ++this.#run;
     this.#work = Promise.all([this.#work, this.#start(run, input)]);
@@ -227,12 +232,15 @@ class Work {
       const bases = await this.#once("bases", "all", () => this.#engine.craftBases());
       const now = await this.#try(bases.map(({ id }) => ({ target: id, change: {} })), "fast");
       const slots = [];
-      for (const { base, score } of bestBases(bases, now, focus)) {
+      for (const { base, score } of bestBases(bases, now, targets.filter(({ id }) => id.startsWith("worn:")), focus)) {
         const pool = await this.#pool(base.id, false);
         const worn = targets.find(({ id }) => id === `worn:${base.slot}`)?.itemName ?? null;
         slots.push({ base, score, worn, pool, results: await this.#try(hintTrials(base, pool), "fast") });
       }
-      this.#answers.hint = { focus, hint: pickHint(slots, focus) };
+      const found = pickHint(slots, focus);
+      const worn = found && targets.find(({ id }) => id === `worn:${found.slot}`);
+      const uncounted = worn ? uncountedMods(worn, await this.#try(worn.open ? removalTrials(worn) : [], "fast")) : [];
+      this.#answers.hint = { focus, hint: found && { ...found, uncounted } };
     }
     return this.#answers.hint!.hint;
   }
@@ -251,9 +259,12 @@ class Work {
   async #try(trials: Trial[], how: keyof typeof TRIALS): Promise<TrialResult[]> {
     const place = ({ target, change }: Trial) => ({ known: this.#answers.of(target), key: `${how} ${JSON.stringify(change)}` });
     const missing = trials.filter((trial) => { const { known, key } = place(trial); return !known.has(key); });
-    for (let i = 0; i < missing.length; i += TRIALS[how]) {
-      const part = missing.slice(i, i + TRIALS[how]);
+    while (missing.length > 0) {
+      const part = missing.splice(0, this.#answers.size[how]);
+      const start = performance.now();
       const results = await this.#ask(this.#engine.tryCrafts(part, { exact: how === "exact" }));
+      const each = (performance.now() - start) / part.length;
+      this.#answers.size[how] = Math.max(1, Math.min(TRIALS[how].most, Math.floor(REQUEST_MS / each)));
       part.forEach((trial, n) => { const { known, key } = place(trial); known.set(key, results[n]); });
     }
     return trials.map((trial) => { const { known, key } = place(trial); return known.get(key) as TrialResult; });

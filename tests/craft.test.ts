@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bundledRules } from "../app/core/craft-rules.ts";
 import {
-  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, listUnreadable, notAdvised, pickHint, pickItems, spend,
+  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, listUnreadable, notAdvised, pickHint, pickItems, spend, uncountedMods,
 } from "../app/core/craft.ts";
 import type { CraftTarget, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult } from "../app/core/types.ts";
 
@@ -34,6 +34,7 @@ type Mesin = {
 };
 const mesin = ({ dasar = {}, mods = {}, efek, reroll = {} }: Mesin) => (trials: Trial[]): TrialResult[] => trials.map(({ target, change }) => {
   if (change.reroll !== undefined) return nilai(reroll[target][change.reroll]);
+  if (change.rune?.name === "None") return nilai((dasar[target] ?? 0) - (efek["soket lama"] as number ?? 1));
   const kena = [...(change.add ?? []).map((a) => efek[a.modId]), ...(change.rune ? [efek[change.rune.name]] : [])];
   if (kena.includes(undefined as never)) return { error: "tidak cocok" };
   const [jumlah, lain] = kena.reduce<[number, object]>(([n, l], e) => (typeof e === "number" ? [n + e, l] : [n + e.nilai, { ...l, ...e.lain }]), [0, {}]);
@@ -45,7 +46,7 @@ const item = (ubah: Partial<CraftTarget> & Partial<Omit<CraftItem, "target">> = 
   const { base = 0, worn = "Gear Lama", runes = [], essences = {}, ...target } = ubah;
   return {
     base, worn, runes, essences,
-    target: { id: "worn:Ring 1", slot: "Ring 1", itemName: "Loath Coil", rarity: "RARE", isLocked: false, sockets: [], open: { Prefix: 0, Suffix: 0 }, mods: [], hasRanges: true, ...target },
+    target: { id: "worn:Ring 1", slot: "Ring 1", itemName: "Loath Coil", rarity: "RARE", isLocked: false, sockets: [], open: { Prefix: 0, Suffix: 0 }, mods: [], hasRanges: true, unread: [], ...target },
   };
 };
 const boots = item({ id: "worn:Boots", slot: "Boots", itemName: "Bramble Sole", sockets: ["Lesser Storm Rune"], runes: ["Lesser Body Rune", "Lesser Storm Rune"] });
@@ -98,6 +99,11 @@ test("rune: mengganti isi soket, dengan lima keterangan", () => {
     now: "Soketnya berisi Lesser Storm Rune", result: "", cost: "1 dari 1 Lesser Body Rune", risk: "Lesser Storm Rune yang lama hilang", stop: "Cukup sekali",
   });
   assert.match(s.facts.result, /max hit/);
+});
+
+test("rune lama yang efeknya tidak masuk nilai disebut", () => {
+  const s = satu([boots], punya({}, ["Lesser Body Rune", 1]), { efek: { "Lesser Body Rune": 2.3, "soket lama": 0 } });
+  assert.equal(s.facts.risk, "Lesser Storm Rune yang lama hilang. Efeknya tidak masuk nilai, jadi cek dulu apa gunanya buatmu");
 });
 
 test("rune: soket kosong didahulukan, dan rune yang sama tidak diganti dirinya sendiri", () => {
@@ -193,7 +199,7 @@ test("Chaos ke item di Rak: rentang dari kehilangan terburuk sampai hasil terbai
     now: "Di Rak, nilainya −4,0% dibanding Loath Spire",
     result: "1 efek acak hilang, lalu masuk 1 dari 3 jenis stat. 1 di antaranya menaikkan nilai minimal 1%, kalau yang hilang efek yang paling tidak berguna",
     cost: "1 dari 6 Chaos Orb. Batas belanjamu 1 (25%)",
-    risk: "+30 to maximum Life bisa hilang, dan tidak bisa dikembalikan",
+    risk: "+30 to maximum Life bisa hilang, dan tidak bisa dikembalikan. Yang tidak masuk nilai juga bisa hilang: +9 to maximum Mana, +5 to Strength, 5% increased Rarity",
     stop: "Kalau nilainya sudah +3% atau lebih, atau setelah 1 Chaos Orb",
   });
   assert.deepEqual(s.outcomes.map((o) => [o.low, o.high]), [[-2, 9], [-13, 6], [1.5, 5]]);
@@ -217,7 +223,7 @@ test("langkah berisiko tidak disarankan kalau bisa turun lebih banyak daripada n
 test("efek fractured tidak pernah dianggap bisa hilang", () => {
   const mods = enamEfek.map((m, i) => ({ ...m, isFixed: i === 0 }));
   const s = satu([item({ ...rak, ...rak.target, mods })], punya({ Chaos: 6 }), { ...DARI_RAK, efek: { Attack0: 6, Attack1: 13 } }, [jenis("Attack")]);
-  assert.deepEqual([s.score.low, s.facts.risk], [-7, "+20% to Fire Resistance bisa hilang, dan tidak bisa dikembalikan"]);
+  assert.deepEqual([s.score.low, s.facts.risk], [-7, "+20% to Fire Resistance bisa hilang, dan tidak bisa dikembalikan. Yang tidak masuk nilai juga bisa hilang: +9 to maximum Mana, +5 to Strength, 5% increased Rarity"]);
   assert.deepEqual(saran([item({ ...rak, ...rak.target, mods: mods.map((m) => ({ ...m, isFixed: true })) })], punya({ Chaos: 6, Annulment: 3, Divine: 4 }), DARI_RAK, [jenis("Attack")]), []);
 });
 
@@ -286,6 +292,12 @@ test("item di Rak hanya disarankan kalau hasilnya mengalahkan gear yang dipakai"
   assert.deepEqual(coba(21)[0].facts.now, "Di Rak, nilainya −20,0% dibanding Loath Spire. Masih ada 1 tempat prefix kosong");
 });
 
+test("baris yang tidak dibaca PoB disebut untuk item di Rak", () => {
+  const diRak = item({ ...rak, ...rak.target, mods: [], open: { Prefix: 1, Suffix: 0 }, unread: ["Kentut Naga"] });
+  const s = satu([diRak], punya({ Exalted: 1 }), { ...DARI_RAK, efek: { A0: 6, A1: 9 } }, [jenis("A")]);
+  assert.match(s.facts.now, /\. PoB belum membaca: Kentut Naga$/);
+});
+
 test("urutan: pasti, acak, berisiko; satu per item dan per slot; paling banyak tiga", () => {
   const advice = (id: string, kind: Suggestion["kind"], slot: string, order: number[], resource = id): Advice =>
     ({ slot, order, limit: 1, suggestion: { id, itemId: slot, kind, resource, uses: 1 } as Suggestion, proof: [] });
@@ -325,9 +337,10 @@ test("resource dikurangi dan dikembalikan", () => {
 });
 
 test("item yang tempat kosongnya tidak terbaca disebut kalau ada gunanya", () => {
-  const targets = [item({ open: null, itemName: "Cinder Coil" }), item({ open: null, itemName: "Cinder Coil" }), item({ open: null, isLocked: true, itemName: "Terkunci" }), item()].map((i) => i.target);
-  assert.deepEqual(listUnreadable(targets, punya({ Exalted: 1 }), bundledRules), ["Cinder Coil"]);
-  assert.deepEqual(listUnreadable(targets, punya({ Exalted: 0, Vaal: 3 }, ["Desert Rune", 1]), bundledRules), []); // a rune does not need it
+  const shelf = (slot: string) => item({ id: `shelf:a:${slot}`, slot, open: null, itemName: "Cinder Coil" });
+  const targets = [item({ open: null, itemName: "Ring Lama" }), shelf("Ring 1"), shelf("Ring 2"), item({ open: null, isLocked: true, itemName: "Terkunci" }), item()].map((i) => i.target);
+  assert.deepEqual(listUnreadable(targets, punya({ Exalted: 1 }), bundledRules), { worn: ["Ring Lama"], shelf: ["Cinder Coil"] });
+  assert.deepEqual(listUnreadable(targets, punya({ Exalted: 0, Vaal: 3 }, ["Desert Rune", 1]), bundledRules), { worn: [], shelf: [] }); // a rune does not need it
 });
 
 test("resource kosong tidak menghasilkan apa pun", () => {
@@ -358,9 +371,14 @@ const dasar = (base: string, slot: string) => ({ id: `base:${slot}:${base}`, slo
 test("petunjuk grinding: dasar terbaik tiap slot, yang bisa dipakai", () => {
   const bases = [dasar("Robe", "Body Armour"), dasar("Plate", "Body Armour"), dasar("Vest", "Body Armour"), dasar("Hood", "Helmet"), dasar("Band", "Ring 1")];
   const results = [nilai(1), nilai(9, levelKurang), nilai(3.3), nilai(-20), { error: "x" }];
-  assert.deepEqual(bestBases(bases, results, "seimbang"), [{ base: bases[2], score: 3.3 }, { base: bases[3], score: -20 }]);
+  assert.deepEqual(bestBases(bases, results, [], "seimbang"), [{ base: bases[2], score: 3.3 }, { base: bases[3], score: -20 }]);
+  // What a unique does is often not in the numbers, and neither is a line that PoB does not read.
+  const unique = item({ slot: "Body Armour", rarity: "UNIQUE" }).target;
+  const takTerbaca = item({ slot: "Helmet", unread: ["Kentut Naga"] }).target;
+  assert.deepEqual(bestBases(bases, results, [unique], "seimbang").map((b) => b.base.base), ["Hood"]);
+  assert.deepEqual(bestBases(bases, results, [unique, takTerbaca], "seimbang"), []);
   const banyak = Array.from({ length: 9 }, (_, i) => dasar("X", `Slot ${i}`));
-  assert.deepEqual(bestBases(banyak, banyak.map((_, i) => nilai(i)), "seimbang").map((b) => b.score), [8, 7, 6, 5]);
+  assert.deepEqual(bestBases(banyak, banyak.map((_, i) => nilai(i)), [], "seimbang").map((b) => b.score), [8, 7, 6, 5]);
 });
 
 test("petunjuk grinding: slot dengan perbaikan terbesar, dengan tiga stat", () => {
@@ -369,6 +387,10 @@ test("petunjuk grinding: slot dengan perbaikan terbesar, dengan tiga stat", () =
     jenis("ES", "Prefix", "15% increased Energy Shield", "40% increased Energy Shield"), jenis("Att", "Prefix", "Adds 1 to 2 Fire damage to Attacks", "Adds 5 to 9 Fire damage to Attacks"),
     jenis("Hybrid", "Prefix", "+5 to maximum Life / +5 to maximum Mana", "+9 to maximum Life / +9.5 to maximum Mana"),
   ];
+  const label = (text: string) => pickHint([{ base: dasar("X", "Belt"), score: 0, worn: null, pool: [jenis("A", "Prefix", text, text)], results: [nilai(9)] }], "seimbang")!.stats[0];
+  assert.equal(label("5% of Damage is taken from Mana before Life"), "Damage is taken from Mana before Life");
+  assert.equal(label("+3 to Level of all Fire Spell Skills"), "Level of all Fire Spell Skills");
+
   const armour = { base: dasar("Bone Raiment", "Body Armour"), score: 3.3, worn: "Pain Shelter", pool, results: [nilai(8), nilai(4), nilai(6), nilai(3.3), nilai(5)] };
   const helm = { base: dasar("Hood", "Helmet"), score: 2, worn: null, pool: [pool[0], pool[3], pool[4]], results: [nilai(3), nilai(6), nilai(5)] };
   assert.deepEqual(pickHint([helm, armour], "seimbang"), {
@@ -377,6 +399,13 @@ test("petunjuk grinding: slot dengan perbaikan terbesar, dengan tiga stat", () =
   assert.deepEqual(pickHint([helm], "seimbang")!.stats, ["Adds Fire damage to Attacks", "maximum Life dan maximum Mana", "maximum Life"]);
   // Only what helps is mentioned.
   assert.deepEqual(pickHint([{ ...armour, results: [nilai(8), nilai(3.3), nilai(1), { error: "x" }, nilai(9, levelKurang)] }], "seimbang")!.stats, ["maximum Life"]);
+});
+
+test("petunjuk grinding: menyebut efek lama yang tidak masuk nilai", () => {
+  const boots = item({ mods: [mod("+30 to maximum Life", "Prefix", "IncreasedLife"), mod("20% increased Movement Speed", "Prefix", "MovementVelocity")] }).target;
+  assert.deepEqual(uncountedMods(boots, [nilai(0), nilai(-5), nilai(0)]), ["20% increased Movement Speed"]);
+  assert.deepEqual(uncountedMods(boots, [nilai(0), { error: "x" }, nilai(-1)]), []);
+  assert.equal(uncountedMods(item({ open: null }).target, []), null); // not known
 });
 
 test("petunjuk grinding: tidak ada kalau dasar terbaik dengan satu stat pun belum menang", () => {

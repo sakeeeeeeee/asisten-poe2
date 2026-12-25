@@ -107,6 +107,24 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .items li { display: flex; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .items input { width: 90px; }
 
+.patch { width: 84px; }
+.craft-title { margin-top: 30px; }
+.craft-title h2 { font-size: 17px; margin: 0; }
+.step.risky { border-color: var(--lewati); }
+.step h3 { overflow-wrap: anywhere; flex: 1 1 300px; }
+.step .no { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; font-size: 13px; }
+.step .score { font-weight: 600; }
+.facts { display: grid; gap: 4px; margin: 10px 0 14px; }
+.facts > div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; }
+.facts dt { color: var(--dim); } .facts dd { margin: 0; overflow-wrap: anywhere; }
+.outcomes { margin-top: 12px; }
+.outcomes td:first-child { overflow-wrap: anywhere; }
+.craft-settings { margin: 18px 0 10px; display: grid; gap: 10px; }
+.check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0; flex: none; accent-color: var(--accent); }
+.sources { list-style: none; margin: 8px 0 0; padding: 0; }
+.sources li { display: grid; grid-template-columns: 190px 1fr auto; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+
 /* A small window next to the game. */
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
@@ -116,6 +134,9 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
   main { padding: 16px 16px 28px; }
   .two, dl.gear { grid-template-columns: 1fr; }
   .fields { grid-template-columns: 1fr 1fr; }
+  .sources li { grid-template-columns: 1fr auto; }
+  .sources li span { grid-column: 1 / -1; grid-row: 2; }
+  .outcomes th.n { white-space: normal; }
   .shelf thead { display: none; }
   .shelf tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .shelf td { border: 0; padding: 0; }

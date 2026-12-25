@@ -140,6 +140,8 @@ export type CraftTarget = {
   mods: { text: string; side: Side; group: string; isFixed: boolean }[];
   /** Whether PoB knows between which values its modifiers can be. */
   hasRanges: boolean;
+  /** Its stat lines that PoB does not fully understand, so that they are not in the numbers. */
+  unread: string[];
 };
 
 /** A kind of modifier that could still appear on an item: its lowest and its highest value. */
@@ -155,6 +157,7 @@ export type EssenceMod = { modId: string; group: string; side: Side; low: string
 
 /** What happens to an item, in the order of these fields. */
 export type Change = {
+  /** "None" empties the socket. */
   rune?: { socket: number; name: string };
   /** The item becomes rare and keeps its modifiers. */
   toRare?: boolean;
@@ -184,6 +187,8 @@ export type GrindHint = {
   scoreWithStat: number;
   /** Kinds of modifiers, the best first, at most three. */
   stats: string[];
+  /** What `worn` has that does not count in the value, for example movement speed. null: that is not known. */
+  uncounted: string[] | null;
 };
 
 /** One step that the player can take with what they have. All texts are for the player. */
@@ -327,6 +332,9 @@ export type ShelfView = {
   canDiscard: boolean;
 };
 
+/** The names of items of which it is not known where they have room. */
+export type Unreadable = { worn: string[]; shelf: string[] };
+
 /** What the player could do with their resources. */
 export type CraftView = {
   /** empty: there are no resources yet. busy: what is shown is still being calculated again. */
@@ -336,8 +344,7 @@ export type CraftView = {
   hint: GrindHint | null;
   /** What the player has but should not use, with the reason. */
   notAdvised: string | null;
-  /** The names of items of which it is not known where they have room. */
-  unreadable: string[];
+  unreadable: Unreadable;
   /** Why nothing could be calculated, or null. */
   problem: string | null;
   /** The last step that the player has done, until the app knows the new item. */

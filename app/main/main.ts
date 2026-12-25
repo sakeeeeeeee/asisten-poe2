@@ -1,12 +1,15 @@
 // The window around the app. Decides what the screens may ask for, reads the clipboard when the
 // player comes to the window, and keeps everything else out.
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
 import { Assistant } from "../assistant.ts";
+import { isSource } from "../core/craft-rules.ts";
 import { AppError } from "../core/errors.ts";
 import { clipboardItem } from "../core/item-text.ts";
+import type { Answer } from "../core/types.ts";
 import type { Hello } from "./contract.ts";
 import { LINKS, METHODS } from "./contract.ts";
 
@@ -111,9 +114,26 @@ function answerScreens(assistant: Assistant): void {
     });
   answer("hello", (): Hello => ({ view: assistant.view, item: lastItem }));
   for (const method of METHODS) answer(method, (...args) => (assistant[method] as (...args: unknown[]) => unknown)(...args));
-  answer("openLink", (name: keyof typeof LINKS) => (Object.hasOwn(LINKS, name) ? shell.openExternal(LINKS[name]) : undefined));
+  answer("openLink", (name: unknown) => {
+    const url = findLink(String(name), assistant);
+    return url ? shell.openExternal(url) : undefined;
+  });
   answer("choosePobFolder", async () => {
     const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pilih folder Path of Building (PoE2)", properties: ["openDirectory"] });
     if (filePaths[0]) await assistant.setPobDir(filePaths[0]);
   });
+  answer("chooseRulesFile", async (): Promise<Answer> => {
+    const { filePaths } = await dialog.showOpenDialog(window!, {
+      title: "Pilih file aturan currency", properties: ["openFile"], filters: [{ name: "Aturan currency", extensions: ["json"] }],
+    });
+    return filePaths[0] ? assistant.importRules(await readFile(filePaths[0], "utf8")) : { ok: true };
+  });
+}
+
+/** The page never sends an address, only the name of one that the app knows. */
+function findLink(name: string, assistant: Assistant): string | null {
+  if (Object.hasOwn(LINKS, name)) return LINKS[name as keyof typeof LINKS];
+  const number = /^craft-source:(\d+)$/.exec(name)?.[1];
+  const url = number && assistant.view.craft.rules.sources[Number(number)]?.url;
+  return url && isSource(url) ? url : null;
 }

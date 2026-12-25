@@ -1,10 +1,10 @@
 // What the screens can ask the rest of the app for. Nothing else gets through.
 import type { Assistant } from "../assistant.ts";
-import type { View } from "../core/types.ts";
+import type { Answer, View } from "../core/types.ts";
 
 export const METHODS = [
   "rescan", "addCharacter", "addFromCode", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setLeague",
-  "setResources", "check", "shelve", "discard",
+  "setResources", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions",
 ] as const;
 
 export const LINKS = {
@@ -12,14 +12,19 @@ export const LINKS = {
   "poe-site": "https://www.pathofexile.com",
 };
 
+export type LinkName = keyof typeof LINKS | `craft-source:${number}`;
+
 /** The first answer to the page: what to show, and an item that was on the clipboard before it was ready. */
 export type Hello = { view: View; item: string | null };
 
 export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   hello(): Promise<Hello>;
-  openLink(name: keyof typeof LINKS): Promise<void>;
+  /** Opens a page in the player's browser: one of LINKS, or the source of a rule for currency, by its number. */
+  openLink(name: LinkName): Promise<void>;
   /** Lets the player point out where PoB is. */
   choosePobFolder(): Promise<void>;
+  /** Lets the player choose a file with newer rules for currency. */
+  chooseRulesFile(): Promise<Answer>;
   /** Both return a function that removes the listener. */
   onView(listener: (view: View) => void): () => void;
   onItem(listener: (text: string) => void): () => void;

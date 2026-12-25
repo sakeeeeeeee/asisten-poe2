@@ -15,7 +15,7 @@ const nilai = (score: number): TrialNumbers => {
   return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null };
 };
 const target = (slot: string): CraftTarget =>
-  ({ id: `worn:${slot}`, slot, itemName: `Item ${slot}`, rarity: "RARE", isLocked: false, sockets: [null], open: { Prefix: 1, Suffix: 0 }, mods: [], hasRanges: false });
+  ({ id: `worn:${slot}`, slot, itemName: `Item ${slot}`, rarity: "RARE", isLocked: false, sockets: [null], open: { Prefix: 1, Suffix: 0 }, mods: [], hasRanges: false, unread: [] });
 
 /** An engine in which a rune is worth this much in each slot. */
 class MesinTiruan {
@@ -23,6 +23,9 @@ class MesinTiruan {
   calls: string[] = [];
   trials = 0;
   biggest = 0;
+  longest = 0;
+  /** How long one trial takes, like a character with a lot to calculate. */
+  msPerTrial = 0;
   fail: (method: string, trials?: Trial[]) => void = () => {};
   constructor(slots: MesinTiruan["slots"]) { this.slots = slots; }
   async #answer<T>(method: string, value: T): Promise<T> {
@@ -40,6 +43,8 @@ class MesinTiruan {
     this.fail("tryCrafts", trials);
     this.trials += trials.length;
     this.biggest = Math.max(this.biggest, trials.length);
+    this.longest = Math.max(this.longest, trials.length * this.msPerTrial);
+    await new Promise((done) => setTimeout(done, trials.length * this.msPerTrial));
     return this.#answer(exact ? "exact" : "tryCrafts", trials.map(({ target }) => {
       const slot = this.slots[target.slice(5)];
       return nilai(slot ? slot[exact ? "pasti" : "cepat"] : 5);
@@ -82,7 +87,15 @@ test("mengetik berkali-kali hanya menghitung sekali, dan jumlah lain tidak mengu
   assert.equal(advisor.result.suggestions[0].facts.cost, "1 dari 4 Desert Rune");
 });
 
-test("satu permintaan ke mesin paling banyak 40 percobaan, dan dua untuk yang pasti", async () => {
+test("kalau tiap percobaan lama, permintaannya dibuat lebih kecil supaya cek pemain tidak menunggu", async () => {
+  const { mesin, advisor } = mulai({ A: { cepat: 2, pasti: 2 } });
+  mesin.msPerTrial = 25;
+  advisor.update(masukan({ resources: punya({ Exalted: 3 }) }));
+  await advisor.idle();
+  assert.ok(mesin.trials > 120 && mesin.longest <= 500, `${mesin.trials} ${mesin.longest} ms`);
+});
+
+test("satu permintaan ke mesin paling banyak 40 percobaan", async () => {
   const { mesin, advisor } = mulai({ A: { cepat: 2, pasti: 2 } });
   advisor.update(masukan({ resources: punya({ Exalted: 3 }) }));
   await advisor.idle();
@@ -115,6 +128,18 @@ test("item yang baru dikerjakan tidak disarankan lagi", async () => {
   assert.deepEqual(nama(advisor), [["Item B", 2]]); // at once
   await advisor.idle();
   assert.deepEqual(nama(advisor), [["Item B", 2]]);
+});
+
+test("saran yang resource-nya tidak cukup lagi langsung hilang", async () => {
+  const { advisor } = mulai({ A: { cepat: 3, pasti: 3 } });
+  advisor.update(masukan({ resources: punya({ Exalted: 3 }) }));
+  await advisor.idle();
+  assert.equal(advisor.result.suggestions.length, 1);
+  advisor.update(masukan({ resources: punya({ Exalted: 1 }) }));
+  assert.equal(advisor.result.suggestions.length, 1);
+  advisor.update(masukan({ resources: punya({ Exalted: 0 }) }));
+  assert.deepEqual(nama(advisor), []);
+  await advisor.idle();
 });
 
 test("hitungan yang dibatalkan karena build dimuat ulang diulang", async () => {
