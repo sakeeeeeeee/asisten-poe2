@@ -116,7 +116,7 @@ const byScore = (score: number): Verdict =>
   score >= thresholds.use ? "PAKAI" : score < thresholds.skip ? "LEWATI" : "TERGANTUNG";
 
 /** The changes in percent, rounded like the player sees them, so that a limit never seems to be ignored. */
-function weigh(slot: SlotResult, focus: Focus): { score: number; durability: number; dpsChange: number | null } {
+export function weigh(slot: Numbers, focus: Focus): { score: number; durability: number; dpsChange: number | null } {
   const hits = HITS.map((type) => hitChange(slot, type));
   const durability = hits.reduce((sum, change) => sum + change, 0) / hits.length;
   const { before, after } = slot.dps;
@@ -130,7 +130,7 @@ function weigh(slot: SlotResult, focus: Focus): { score: number; durability: num
   };
 }
 
-const hitChange = (slot: SlotResult, type: (typeof HITS)[number]) =>
+const hitChange = (slot: Numbers, type: (typeof HITS)[number]) =>
   change(slot.before[`${type}MaximumHitTaken`], slot.after[`${type}MaximumHitTaken`]);
 
 /** In percent. From nothing to something, and from finite to infinite, counts as doubled. */
@@ -141,6 +141,9 @@ function change(before: number, after: number): number {
   return (after / before - 1) * 100;
 }
 
+/** The build before and after a change. */
+type Numbers = Pick<SlotResult, "before" | "after" | "dps">;
+
 type Difference = {
   /** To put the most important first: points of resistance, or percent. */
   size: number;
@@ -148,8 +151,8 @@ type Difference = {
   short: string | null;
 };
 
-function listDifferences(
-  slot: SlotResult, { durability, dpsChange }: { durability: number; dpsChange: number | null }, skillName: string | null,
+export function listDifferences(
+  slot: Numbers, { durability, dpsChange }: { durability: number; dpsChange: number | null }, skillName: string | null,
 ): Difference[] {
   const differences: Difference[] = [];
   const add = (size: number, reason: string, short: string | null) => {
