@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { Notices } from "./parts.tsx";
+import { BuyScreen } from "./screens/buy.tsx";
 import { CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
 import { ClaudeScreen } from "./screens/claude.tsx";
@@ -10,7 +11,7 @@ import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
 
-const TABS = { character: "Karakterku", check: "Cek item", shelf: "Rak", resources: "Resource", claude: "Tanya Claude" };
+const TABS = { character: "Karakterku", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
 type Tab = keyof typeof TABS;
 
 function App() {
@@ -50,7 +51,8 @@ function App() {
         {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} />}
         {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
         {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
-        {tab === "resources" && <ResourceScreen view={view} />}
+        {tab === "resources" && <ResourceScreen view={view} openBuy={() => setTab("buy")} />}
+        {tab === "buy" && <BuyScreen key={character.id} view={view} openResources={() => setTab("resources")} />}
         {tab === "claude" && <ClaudeScreen claude={view.claude} />}
       </main>
     </div>

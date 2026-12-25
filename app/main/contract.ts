@@ -1,16 +1,18 @@
 // What the screens can ask the rest of the app for. Nothing else gets through.
 import type { Assistant } from "../assistant.ts";
-import type { Answer, View } from "../core/types.ts";
+import type { Answer, TradeBudget, TradeChoices, View } from "../core/types.ts";
 
 export const METHODS = [
   "rescan", "addCharacter", "addFromCode", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setLeague",
-  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess",
+  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade",
 ] as const;
 
 export const LINKS = {
   "pob-release": "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest",
   "poe-site": "https://www.pathofexile.com",
   "claude-download": "https://claude.com/download",
+  "trade-guide": "https://maxroll.gg/poe2/resources/trade-in-path-of-exile-2",
+  "trade-guide-2": "https://outputlag.com/guides/path-of-exile-2-price-check-trade-site-exiled-exchange-2/",
 };
 
 export type LinkName = keyof typeof LINKS | `craft-source:${number}`;
@@ -28,6 +30,8 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   chooseRulesFile(): Promise<Answer>;
   /** Shows the extension for the Claude app in the file manager, to drag it from there. */
   showClaudeExtension(): Promise<void>;
+  /** Opens the search on the trade site in the player's browser. The page never sees its address. */
+  openTrade(choices: TradeChoices, budget: TradeBudget | null): Promise<Answer>;
   /** Copies one of QUESTIONS. */
   copyQuestion(index: number): Promise<void>;
   /** Both return a function that removes the listener. */

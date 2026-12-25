@@ -10,7 +10,7 @@ import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
 import { AppError } from "../core/errors.ts";
 import { clipboardItem } from "../core/item-text.ts";
-import type { Answer } from "../core/types.ts";
+import type { Answer, TradeBudget, TradeChoices } from "../core/types.ts";
 import type { Hello } from "./contract.ts";
 import { LINKS, METHODS } from "./contract.ts";
 
@@ -125,6 +125,12 @@ function answerScreens(assistant: Assistant): void {
     if (filePaths[0]) await assistant.setPobDir(filePaths[0]);
   });
   answer("showClaudeExtension", () => shell.showItemInFolder(EXTENSION));
+  answer("openTrade", async (choices: TradeChoices, budget: TradeBudget | null): Promise<Answer> => {
+    const link = await assistant.tradeLink(choices, budget);
+    if (!link.ok) return link;
+    await shell.openExternal(link.url);
+    return { ok: true };
+  });
   answer("copyQuestion", (index: unknown) => {
     const question = typeof index === "number" ? QUESTIONS[index] : undefined;
     return question ? clipboard.writeText(question) : undefined;

@@ -125,6 +125,14 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0; flex: none; a
 .sources { list-style: none; margin: 8px 0 0; padding: 0; }
 .sources li { display: grid; grid-template-columns: 190px 1fr auto; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
 
+/* ---- Beli ---- */
+.wishes { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 14px 0 4px; }
+.wishes label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); align-content: start; }
+.wishes select, .wishes input { font-size: 15px; }
+.amount { width: 110px; }
+.open { margin-top: 14px; }
+article h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+
 /* ---- Tanya Claude ---- */
 ol.steps.install { margin-top: 0; }
 ol.steps.install .row { margin-top: 8px; }
@@ -134,7 +142,7 @@ ol.steps.install .row { margin-top: 8px; }
 /* A small window next to the game. */
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  nav { display: flex; padding: 6px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  nav { display: flex; flex-wrap: wrap; padding: 6px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
   nav b, nav .busy { display: none; }
   nav button { width: auto; padding: 8px; }
   main { padding: 16px 16px 28px; }

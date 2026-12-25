@@ -5,7 +5,7 @@ import { api } from "../bridge.ts";
 import { ErrorText, useAnswer, useDraft } from "../parts.tsx";
 import { Crafts, GamePatch } from "./crafts.tsx";
 
-export function ResourceScreen({ view }: { view: View }) {
+export function ResourceScreen({ view, openBuy }: { view: View; openBuy: () => void }) {
   const { resources, craftNames } = view;
   const league = view.character?.league ?? "";
   const [error, run] = useAnswer();
@@ -37,7 +37,7 @@ export function ResourceScreen({ view }: { view: View }) {
         ))}
       </ul>
       <ErrorText>{error}</ErrorText>
-      <Crafts view={view} />
+      <Crafts view={view} openBuy={openBuy} />
     </>
   );
 }

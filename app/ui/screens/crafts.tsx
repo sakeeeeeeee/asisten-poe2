@@ -7,7 +7,7 @@ import type { CraftView, GrindHint, Outcome, Suggestion, View } from "../../core
 import { api } from "../bridge.ts";
 import { ErrorText, useAnswer, useDraft } from "../parts.tsx";
 
-export function Crafts({ view }: { view: View }) {
+export function Crafts({ view, openBuy }: { view: View; openBuy: () => void }) {
   const { craft } = view;
   const { suggestions, status, done, hint, unreadable } = craft;
   const [error, run] = useAnswer();
@@ -30,7 +30,7 @@ export function Crafts({ view }: { view: View }) {
         <Step key={suggestion.id} number={index + 1} suggestion={suggestion} onDone={() => run(() => api.markDone(suggestion.id))} />
       ))}
       <ErrorText>{error}</ErrorText>
-      {suggestions.length === 0 && <NoSteps craft={craft} />}
+      {suggestions.length === 0 && <NoSteps craft={craft} buySlot={view.trade.suggestedSlot} openBuy={openBuy} />}
       {(unreadable.worn.length > 0 || unreadable.shelf.length > 0) && (
         <div class="card">
           <b>Sebagian item tidak bisa dihitung</b>
@@ -50,12 +50,18 @@ export function Crafts({ view }: { view: View }) {
   );
 }
 
-function NoSteps({ craft: { status, problem } }: { craft: CraftView }) {
+function NoSteps({ craft: { status, problem }, buySlot, openBuy }: { craft: CraftView; buySlot: string | null; openBuy: () => void }) {
   const [title, text] = status === "empty" ? ["Resource belum diisi", "Tulis dulu jumlah currency, essence, atau rune yang kamu punya. Kira-kira saja boleh."]
     : status === "busy" ? ["Menghitung…", "Mencoba semua kemungkinan di gear dan Rak-mu. Biasanya beberapa detik."]
     : problem ? ["Saran belum bisa dihitung", problem]
     : ["Belum ada langkah yang berguna", "Dengan resource ini, tidak ada yang menaikkan nilai minimal 1%. Simpan dulu, dan lanjutkan grinding."];
-  return <div class="card" role="status"><b>{title}</b><p>{text}</p></div>;
+  return (
+    <div class="card" role="status">
+      <b>{title}</b>
+      <p>{text}</p>
+      {status === "ready" && !problem && buySlot && <button class="link" onClick={openBuy}>Lihat pilihan beli untuk {buySlot}</button>}
+    </div>
+  );
 }
 
 function Outdated({ craft: { rules, gamePatch } }: { craft: CraftView }) {
