@@ -1,0 +1,24 @@
+{
+  "patch": "1.0.1",
+  "checked": "2026-12-25",
+  "rules": [
+    {"resource": "augment", "action": "socket", "rarities": ["NORMAL", "MAGIC", "RARE", "UNIQUE", "RELIC"], "adds": 0, "isGuaranteed": true, "text": "Mengisi satu soket di senjata atau armour. Isi soket yang lama hilang dan tidak bisa diambil lagi.", "source": "https://poe2db.tw/us/Lesser_Body_Rune"},
+    {"resource": "Lesser Essence", "action": "upgrade-keep", "rarities": ["MAGIC"], "adds": 1, "isGuaranteed": true, "text": "Item magic jadi rare, efek lamanya tetap, ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Lesser_Essence_of_the_Body"},
+    {"resource": "Essence of", "action": "upgrade-keep", "rarities": ["MAGIC"], "adds": 1, "isGuaranteed": true, "text": "Item magic jadi rare, efek lamanya tetap, ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_the_Body"},
+    {"resource": "Greater Essence", "action": "upgrade-keep", "rarities": ["MAGIC"], "adds": 1, "isGuaranteed": true, "text": "Item magic jadi rare, efek lamanya tetap, ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Greater_Essence_of_the_Body"},
+    {"resource": "Perfect Essence", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Perfect_Essence_of_the_Body"},
+    {"resource": "Essence of Hysteria", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_Hysteria"},
+    {"resource": "Essence of Delirium", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_Delirium"},
+    {"resource": "Essence of Horror", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_Horror"},
+    {"resource": "Essence of Insanity", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_Insanity"},
+    {"resource": "Essence of the Abyss", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_the_Abyss"},
+    {"resource": "Essence of the Breach", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": true, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat yang sudah pasti.", "source": "https://poe2db.tw/us/Essence_of_the_Breach"},
+    {"resource": "Regal Orb", "action": "upgrade-keep", "rarities": ["MAGIC"], "adds": 1, "isGuaranteed": false, "text": "Item magic jadi rare, efek lamanya tetap, ditambah satu stat acak.", "source": "https://poe2db.tw/us/Regal_Orb"},
+    {"resource": "Exalted Orb", "action": "add", "rarities": ["RARE"], "adds": 1, "isGuaranteed": false, "text": "Menambah satu stat acak ke item rare yang masih punya tempat kosong. Paling banyak enam efek.", "source": "https://poe2db.tw/us/Exalted_Orb"},
+    {"resource": "Orb of Alchemy", "action": "upgrade-discard", "rarities": ["NORMAL", "MAGIC"], "adds": 4, "isGuaranteed": false, "text": "Item normal atau magic jadi rare dengan empat stat acak. Efek lamanya tidak dipertahankan.", "source": "https://poe2db.tw/us/Orb_of_Alchemy"},
+    {"resource": "Chaos Orb", "action": "replace", "rarities": ["RARE"], "adds": 1, "isGuaranteed": false, "text": "Satu efek acak hilang dari item rare, lalu ditambah satu stat acak.", "source": "https://poe2db.tw/us/Chaos_Orb"},
+    {"resource": "Orb of Annulment", "action": "remove", "rarities": ["MAGIC", "RARE"], "adds": 0, "isGuaranteed": false, "text": "Satu efek acak hilang dari item magic atau rare.", "source": "https://poe2db.tw/us/Orb_of_Annulment"},
+    {"resource": "Divine Orb", "action": "reroll", "rarities": ["MAGIC", "RARE", "UNIQUE", "RELIC"], "adds": 0, "isGuaranteed": false, "text": "Angka semua efek diacak lagi di dalam rentangnya.", "source": "https://poe2db.tw/us/Divine_Orb"},
+    {"resource": "Vaal Orb", "action": "corrupt", "rarities": ["NORMAL", "MAGIC", "RARE", "UNIQUE", "RELIC"], "adds": 0, "isGuaranteed": false, "text": "Item berubah tak terduga, lalu tidak bisa diubah lagi.", "source": "https://poe2db.tw/us/Vaal_Orb"}
+  ]
+}
