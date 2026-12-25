@@ -21,7 +21,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 1 (aplikasi) sudah dibuat** di branch `tahap-1-aplikasi`: Panduan awal, Karakterku, Cek item, Rak, dan Resource. Zip untuk pemilik ada di `dist/asisten-poe2.zip`.
 - **Pemeriksaan Tahap 1 (25 Des 2026):** ganti item di build pemilik sama dengan jendela PoB, dan sembilan build publik dari delapan class lain cocok (1.006 angka, 0 beda). Tujuh senjata yang disalin pemilik dari game juga terbaca benar. Ring dan armour dari game belum dicoba.
 - **Tahap 2 (Pakai resource) sudah dibuat** di branch `tahap-2-pakai-resource`: paling banyak tiga langkah craft, dan petunjuk apa yang dicari sambil grinding, di layar Resource. Satu craft rune di game sungguhan cocok dengan janjinya (13 angka, 0 beda); essence dan orb belum dicoba.
-- **Tahap 3 (Tanya Claude) sudah dibuat** di branch `tahap-3-tanya-claude`: ekstensi untuk aplikasi Claude yang membaca data aplikasi ini, dengan izin yang mati secara bawaan. Belum dipasang di aplikasi Claude yang asli, dan sepuluh pertanyaan ujinya belum dijalankan. Berikutnya menurut rancangan: Beli.
+- **Tahap 3 (Tanya Claude) sudah dibuat** di branch `tahap-3-tanya-claude`: ekstensi untuk aplikasi Claude yang membaca data aplikasi ini, dengan izin yang mati secara bawaan. Sudah dipasang di aplikasi Claude pemilik, dan sepuluh pertanyaan uji tidak menghasilkan angka karangan; untuk harga, Claude mencari sendiri di web. Berikutnya menurut rancangan: Beli.
 
 ## Kalau folder ini belum punya riwayat Git
 
