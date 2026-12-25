@@ -59,6 +59,17 @@ test("PoB yang gagal menyala melaporkan pesannya", async (t) => {
   });
 });
 
+test("PoB yang belum pernah dibuka ditolak sebelum Launch.lua jalan", async (t) => {
+  const newPob = await mkdtemp(join(tmpdir(), "pob-baru-"));
+  t.after(() => rm(newPob, { recursive: true }));
+  await writeFile(join(newPob, "first.run"), "");
+  await writeFile(join(newPob, "Launch.lua"), 'error("Launch.lua dijalankan")');
+  await assert.rejects(PobEngine.start(newPob), {
+    code: "engine_stopped",
+    message: /exited with code 1\n[^]*never opened/,
+  });
+});
+
 test("host memberi lokasi dan isi folder", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "Rumah José "));
   t.after(() => rm(home, { recursive: true }));
@@ -79,6 +90,8 @@ test("host memberi lokasi dan isi folder", async (t) => {
     scriptDir: join(testsDir, "fixtures"),
     documents: join(home, "Documents"),
     appdata: join(home, ".config"),
+    home,
+    clockRuns: true,
     missing: "string",
     extra: "argumen kedua",
     inPobFolder: true,

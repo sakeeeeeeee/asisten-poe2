@@ -8,6 +8,8 @@ io.stdout:write(require("dkjson").encode({
 	scriptDir = host.scriptDir,
 	documents = host.documents(),
 	appdata = host.appdata(),
+	home = host.home(),
+	clockRuns = host.clock() <= host.clock(),
 	entries = host.listdir(folder),
 	missing = missing == nil and type(message),
 	extra = extra,

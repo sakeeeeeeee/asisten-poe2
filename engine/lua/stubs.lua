@@ -1,7 +1,10 @@
 -- Starts PoB without a window and without letting it write anything.
 -- Usage, from a script run by pobhost: dofile("<path>/stubs.lua").boot()
 
-local stubs = {}
+local stubs = {
+	-- The error for a PoB that was never opened. Its Launch.lua would start PoB's updater.
+	FIRST_RUN = "this PoB was never opened (it has a first.run file): open it once, so that it can finish installing",
+}
 
 local directory = debug.getinfo(1, "S").source:match("^@(.*)[/\\]")
 
@@ -31,16 +34,16 @@ local function installWrapper()
 	arg = {}
 end
 
--- stdout belongs to the caller, so everything PoB prints goes to stderr.
+-- stdout belongs to the caller, so everything PoB prints goes to `log`.
 -- ConPrintf prints through this function too.
-local function redirectOutput()
+local function redirectOutput(log)
 	io.output(io.stderr)
 	function print(...)
 		local parts = { ... }
 		for i = 1, select("#", ...) do
 			parts[i] = tostring(parts[i])
 		end
-		io.stderr:write(table.concat(parts, "\t"), "\n")
+		log(table.concat(parts, "\t"))
 	end
 end
 
@@ -145,11 +148,20 @@ local function installCompression()
 end
 
 -- Starts PoB in the current folder. Raises an error if PoB reports one.
-function stubs.boot()
+-- log: gets every line that PoB prints; by default they go to stderr.
+function stubs.boot(log)
+	local firstRun = io.open("first.run")
+	if firstRun then
+		firstRun:close()
+		error(stubs.FIRST_RUN, 0)
+	end
+
 	dofile(directory .. "/../vendor/_SimpleGraphic.def.lua")
 	installWrapper()
 	installCompression()
-	redirectOutput()
+	redirectOutput(log or function(line)
+		io.stderr:write(line, "\n")
+	end)
 	refuseWrites()
 
 	dofile("Launch.lua")
