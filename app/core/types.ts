@@ -301,6 +301,39 @@ export type TradeSlot = {
   movementSpeed: string | null;
 };
 
+export const TRADE_TARGETS = [3, 5, 10] as const;
+/** What the trade site calls them. */
+export const TRADE_CURRENCIES = { exalted: "Exalted", divine: "Divine", chaos: "Chaos" } as const;
+export type TradeCurrency = keyof typeof TRADE_CURRENCIES;
+
+/** What the player chooses on the screen "Beli". */
+export type TradeChoices = {
+  slot: string;
+  /** How much better the item has to be, in percent of value. */
+  target: (typeof TRADE_TARGETS)[number];
+  /** Whether it must have movement speed. */
+  needsSpeed: boolean;
+  currency: TradeCurrency;
+  /** null: no limit. */
+  amount: number | null;
+};
+
+/** What to search for. All texts are for the player. */
+export type TradePlan = {
+  slot: string;
+  worn: string | null;
+  /** The stats that count, with about how much they add to the value, the best first. */
+  wanted: { text: string; gain: number }[];
+  /** Instead of `wanted`, for a weapon to attack with: the DPS that it needs, and that of the one in use. */
+  weaponDps: { least: number; now: number } | null;
+  level: number;
+  required: string[];
+  warnings: string[];
+};
+
+/** There is nothing to search for, and why. */
+export type NoTradePlan = { slot: string; worn: string | null; reason: string };
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {

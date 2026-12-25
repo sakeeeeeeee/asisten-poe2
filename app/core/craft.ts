@@ -470,7 +470,7 @@ function whyBlocked({ unmet, skillBlocked, dps }: TrialNumbers): string | null {
 
 const ATTRIBUTES = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };
 
-const isDone = (result: TrialResult): result is TrialNumbers => !("error" in result);
+export const isDone = (result: TrialResult): result is TrialNumbers => !("error" in result);
 const isUsable = (result: TrialResult): result is TrialNumbers => isDone(result) && whyBlocked(result) === null;
 
 function rollsOf(step: Step, entry: PoolEntry, base: Change): Omit<Rolls, "without"> {
