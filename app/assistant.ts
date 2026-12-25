@@ -14,10 +14,11 @@ import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, LevelUpAnswer, LevelUpPlan, PobStatus, Resources, ShelfView,
+  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, Focus, GearDetail, ItemVerdict, LevelUpAnswer, LevelUpPlan, PobStatus, Resources, ShelfView,
   SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, View,
 } from "./core/types.ts";
-import { CURRENCIES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
+import { CURRENCIES, ENEMY_CHOICES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
+import thresholds from "./core/thresholds.json" with { type: "json" };
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
@@ -223,6 +224,18 @@ export class Assistant {
       const { xml, savedAt, info: { fileSkill } } = this.#loaded;
       await this.#save(() => Object.assign(character, { skill, fileSkill }));
       await this.#load(character, xml, savedAt);
+    }));
+  }
+
+  /** Against whom the numbers are. */
+  setEnemy(enemy: EnemyChoice): Promise<Answer> {
+    return this.#answer(() => this.#change(async () => {
+      const character = this.#active();
+      if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
+      if (!ENEMY_CHOICES.includes(enemy)) throw new AppError("bad_params", String(enemy));
+      const isSame = (character.enemy ?? "pob") === enemy;
+      await this.#save(() => void (character.enemy = enemy));
+      if (!isSame) await this.#load(character, this.#loaded.xml, this.#loaded.savedAt);
     }));
   }
 
@@ -705,7 +718,7 @@ export class Assistant {
     this.#setBusy("Membaca karakter…");
     if (this.#engineFor) await completeTrees(xml, this.#engineFor.pobDir, this.#engineFor.dir).catch(() => {}); // PoB then refuses the build.
     this.#isLoading = true;
-    const info = await this.#service.load(xml, character.skill ?? undefined).finally(() => (this.#isLoading = false));
+    const info = await this.#service.load(xml, character.skill ?? undefined, character.enemy === "pob" ? undefined : character.enemy).finally(() => (this.#isLoading = false));
     const question = askForSkill(character, info);
     // The new build has the gear that the player changed. What they did to the shelf is still to come.
     if (this.#loaded?.id !== character.id) this.#done = [];
@@ -721,6 +734,7 @@ export class Assistant {
         await this.#store.addSnapshot(character.id, {
           savedAt, level: info.level, skill: skillLabel(info), dps: info.dps, stats: info.stats,
           gear: info.gear.map(({ slot, name }) => ({ slot, name })),
+          ...(character.enemy && character.enemy !== "pob" ? { enemy: character.enemy } : {}),
         });
     });
     loaded.history = await this.#store.history(character.id);
@@ -823,7 +837,8 @@ export class Assistant {
       characters: state.characters.map(({ id, name }) => ({ id, name })),
       character: character && loaded && {
         id: character.id, name: character.name, savedAt: loaded.savedAt, info: loaded.info, skill: character.skill, skillLabel: skillLabel(loaded.info),
-        weakestHit: weakestHit(loaded.info), focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
+        weakestHit: weakestHit(loaded.info), enemy: character.enemy ?? "pob",
+        isEnemyTooHard: !character.enemy && loaded.info.enemy.level - loaded.info.level >= thresholds.enemy.tooHard, focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
       },
       shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],
       leagues: Object.keys(state.resources).filter(Boolean).sort(),

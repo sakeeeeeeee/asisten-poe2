@@ -245,10 +245,46 @@ local function pickDps(build, isFull)
 	return dps
 end
 
+-- ---- The enemy ----------------------------------------------------------------
+
+-- What the app calls an enemy of the level of the character, and PoB's name for its kind.
+local ENEMIES = { monster = "None", boss = "Boss" }
+
+-- What the player can fill in about the enemy in PoB. It belongs to the enemy that was chosen there.
+local function isAboutEnemy(name)
+	return name:match("^enemy%a*Level$") or name:match("^enemy%a*Resist$") or name:match("^enemy%a*Damage$") or name:match("^enemy%a*Pen$")
+		or name == "enemyArmour" or name == "enemyEvasion" or name == "enemySpeed" or name == "enemyCritChance" or name == "enemyPhysicalOverwhelm"
+end
+
+-- Lets PoB calculate against another enemy than the one in the build file.
+local function applyEnemy(build, enemy)
+	local set = build.configTab.configSets[build.configTab.activeConfigSetId]
+	for _, values in ipairs({ set.input, set.placeholder }) do
+		for name in pairs(copyTable(values, true)) do
+			if isAboutEnemy(name) then
+				values[name] = nil
+			end
+		end
+	end
+	set.input.enemyIsBoss = ENEMIES[enemy]
+	-- The first time PoB finds out what this enemy is like, and the second time it uses all of that.
+	build.configTab:BuildModList()
+	build.configTab:BuildModList()
+	recalculate(build)
+end
+
+local function describeEnemy(build)
+	local env, total = build.calcsTab.mainEnv, 0
+	for _, element in ipairs({ "Fire", "Cold", "Lightning" }) do
+		total = total + env.enemyDB:Sum("BASE", nil, element .. "Resist", "ElementalResist")
+	end
+	return { kind = build.configTab.configSets[build.configTab.activeConfigSetId].input.enemyIsBoss or "Pinnacle", level = env.enemyLevel, resist = round(total / 3) }
+end
+
 -- ---- Builds -----------------------------------------------------------------
 
--- The build that items are compared with: { build, xml, skill, isFull, shelf, bases }. `skill` is
--- the choice that replaces the one in the file, or nil. `shelf` and `bases` belong to craft.lua.
+-- The build that items are compared with: { build, xml, skill, enemy, isFull, shelf, bases }. `skill` and
+-- `enemy` are the choices that replace those in the file, or nil. `shelf` and `bases` belong to craft.lua.
 -- Nil after a load that failed; PoB itself always has some build open, if only an empty one.
 local loaded
 
@@ -258,7 +294,10 @@ local function reload(previous)
 	if previous.skill then
 		applySkill(build, previous.skill)
 	end
-	return { build = build, xml = previous.xml, skill = previous.skill, isFull = previous.isFull,
+	if previous.enemy then
+		applyEnemy(build, previous.enemy)
+	end
+	return { build = build, xml = previous.xml, skill = previous.skill, enemy = previous.enemy, isFull = previous.isFull,
 		shelf = previous.shelf, bases = previous.bases }
 end
 
@@ -342,7 +381,7 @@ local function listSlots(build)
 end
 
 -- choice: the skill to calculate for, or nil for the one in the file.
-function api.loadBuild(xml, choice)
+function api.loadBuild(xml, choice, enemy)
 	loaded = nil
 	local saved = api.savedStats(xml)
 	local build = openBuild(xml)
@@ -353,6 +392,10 @@ function api.loadBuild(xml, choice)
 		choice = nil
 	end
 	local isFull = (choice or inFile or {}).kind == "full"
+	local fileEnemy = describeEnemy(build)
+	if enemy then
+		applyEnemy(build, enemy)
+	end
 
 	local skills = {}
 	for _, skill in ipairs(listSkills(build)) do
@@ -379,9 +422,11 @@ function api.loadBuild(xml, choice)
 		hasMovementSpeed = hasMovementSpeed(build),
 		league = build.importTab and build.importTab.lastLeague or json.null,
 		realm = build.importTab and build.importTab.lastRealm or json.null,
+		enemy = describeEnemy(build),
+		fileEnemy = fileEnemy,
 		mismatches = mismatches,
 	}
-	loaded = { build = build, xml = xml, skill = choice, isFull = isFull }
+	loaded = { build = build, xml = xml, skill = choice, enemy = enemy, isFull = isFull }
 	return info
 end
 
@@ -672,7 +717,10 @@ function api.methods.loadBuild(params)
 		or skill.kind == "skill" and type(skill.name) == "string" and type(skill.nth) == "number")) then
 		error({ code = "bad_request", message = "skill must be a skill choice" })
 	end
-	return api.loadBuild(params.xml, skill)
+	if params.enemy ~= nil and not ENEMIES[params.enemy] then
+		error({ code = "bad_request", message = "no such enemy: " .. tostring(params.enemy) })
+	end
+	return api.loadBuild(params.xml, skill, params.enemy)
 end
 
 function api.methods.skillDps()

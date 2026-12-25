@@ -46,9 +46,19 @@ export type BuildInfo = {
   /** Of the character that was imported from the player's account, or null. */
   league: string | null;
   realm: string | null;
+  /** Against whom the numbers are, and whom the build file has. */
+  enemy: Enemy;
+  fileEnemy: Enemy;
   /** Saved numbers that the engine calculates differently, for the skill of the file. */
   mismatches: { stat: string; saved: number; current: number }[];
 };
+
+/** kind: PoB's name; "None" is a normal monster. resist: against fire, cold and lightning, in percent. */
+export type Enemy = { kind: "None" | "Boss" | "Pinnacle" | "Uber"; level: number; resist: number };
+
+/** Like in PoB, or a normal monster or a boss of the level of the character. */
+export const ENEMY_CHOICES = ["pob", "monster", "boss"] as const;
+export type EnemyChoice = (typeof ENEMY_CHOICES)[number];
 
 /** A requirement that is not met. `item` is what needs it: the new item, other gear or a gem. */
 export type Unmet = { what: "level" | Attribute; needs: number; has: number; item: string };
@@ -452,6 +462,8 @@ export type Character = {
   fileSkill: SkillChoice | null;
   focus: Focus;
   league: string;
+  /** Since stage 5. Without it the player has not chosen, and it is as in PoB. */
+  enemy?: EnemyChoice;
 };
 
 export type ShelfItem = { id: string; characterId: string; text: string; addedAt: number };
@@ -498,6 +510,8 @@ export type Snapshot = {
   dps: Dps;
   stats: Stats;
   gear: { slot: string; name: string }[];
+  /** Since stage 5. Before it was as in PoB. */
+  enemy?: EnemyChoice;
 };
 
 // ---- What is on this computer --------------------------------------------------
@@ -532,6 +546,9 @@ export type CharacterView = {
   /** The skill that the DPS is for, as the player reads it, or null when the build has no skill. */
   skillLabel: string | null;
   weakestHit: Resist | "Physical";
+  enemy: EnemyChoice;
+  /** The enemy in PoB is far above the level of the character, and the player has not chosen yet. */
+  isEnemyTooHard: boolean;
   focus: Focus;
   league: string;
   history: Snapshot[];

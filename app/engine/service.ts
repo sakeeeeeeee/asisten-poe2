@@ -16,7 +16,7 @@ type Options = {
   log?: (event: "start" | "timeout" | "stopped" | "collect") => void;
 };
 
-type Build = { xml: string; skill?: SkillChoice };
+type Build = { xml: string; skill?: SkillChoice; enemy?: "monster" | "boss" };
 
 export type ShelfText = { id: string; text: string };
 
@@ -56,14 +56,14 @@ export class EngineService {
 
   /** Compares wait for the old build no longer: they fail with `superseded`. After a build that
    * cannot be loaded the previous one stays. */
-  load(xml: string, skill?: SkillChoice): Promise<BuildInfo> {
+  load(xml: string, skill?: SkillChoice, enemy?: Build["enemy"]): Promise<BuildInfo> {
     this.#buildNumber++;
     for (const job of this.#queue.filter((job) => job.build !== undefined)) job.reject(superseded());
     this.#queue = this.#queue.filter((job) => job.build === undefined);
     return this.#enqueue({
       later: false,
       run: async (engine) => {
-        const build = { xml, skill };
+        const build = { xml, skill, enemy };
         try {
           const info = await this.#call<BuildInfo>(engine, "loadBuild", build);
           this.#build = build;
