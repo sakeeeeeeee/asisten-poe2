@@ -28,10 +28,12 @@ Catatan ini berlaku di atas [rencana Tahap 2](../plans/2026-12-25-tahap-2-pakai-
 - Kalkulator cepat dan hitungan dengan benar-benar memakai item memberi nilai yang sama di 44 dari 44 percobaan yang dicek ulang.
 - Menulis ulang item dengan `Craft()` tanpa mengubah apa pun tidak menggeser satu angka pun: 64 percobaan di semua gear yang terbaca pada keenam build itu.
 - Angka di kartu sama dengan hasil Cek item untuk item jadinya.
+- **Satu craft sungguhan di game cocok (26 Des 2026).** Kartu menyarankan Lesser Glacial Rune di quarterstaff pemilik, menggantikan Lesser Iron Rune: DPS Ice Strike 52,49 → 54,20. Pemilik memasangnya di game, lalu karakternya diimpor lagi di PoB. Semua 13 angka yang dipakai aplikasi sama persis dengan janjinya, dan tidak ada gear, skill, atau atribut lain yang berubah.
 
 ## Belum terbukti
 
-- **Hasil craft sungguhan di game.** Pemilik belum mengerjakan satu langkah pun lalu membandingkannya. Langkah yang cocok untuk dicoba: rune atau essence biasa, karena hasilnya pasti.
+- Craft sungguhan selain rune. Essence, Regal, Exalted, dan langkah yang berisiko belum dikerjakan di game.
+- Angka yang ditulis game sendiri setelah craft. Yang dibandingkan adalah hitungan PoB dari item asli yang diimpor dari akun, bukan DPS di layar game.
 - Teks *Advanced Mod Descriptions* untuk ring dan armour yang disalin dari game. Yang dicoba baru teks buatan dan tujuh senjata asli dari Tahap 1.
 - File aturan yang lebih baru. Yang dites adalah salinan aturan bawaan dengan tanggal lain.
 
