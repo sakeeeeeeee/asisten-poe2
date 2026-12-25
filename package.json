@@ -1,0 +1,12 @@
+{
+  "name": "poe2-helper",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "setup": "scripts/setup-dev.sh && scripts/make-layout.sh",
+    "test": "node --test 'tests/*.test.ts'"
+  }
+}
