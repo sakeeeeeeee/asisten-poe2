@@ -19,12 +19,13 @@ Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.m
 ## Terbukti
 
 - **Item yang lolos saringan memang PAKAI: 1.090 dari 1.092.** Lima build publik level 100 (Ranger, Warrior, Sorceress, Witch minion, dan satu Chaos Inoculation) dengan rare biasa di tiap slot, dan build pemilik level 18 dengan gear aslinya. Itemnya disusun acak dari stat yang sah, dan dinilai mesin PoB. Senjata serangan: 70 dari 70.
+- **Situsnya menerima `pdps` dan stat total.** Dibuka di Edge pemilik, 26 Des 2026 pukul 03.41: quarterstaff dengan Physical DPS minimal 70,6 menemukan 92 item, dan belt dengan total Strength minimal 3 menemukan 1 item.
 - Dua yang meleset nilainya 2,1% dan 2,5%, bukan lebih jelek dari gear lama.
 - Satu slot selesai dalam 0,3 sampai 7 detik. Yang paling lama adalah amulet Sorceress level 100.
 
 ## Belum terbukti
 
-- **Pencarian dengan `pdps`, `edps`, dan stat total belum dibuka di situsnya.** Yang sudah dibuka pemilik memakai jumlah berbobot dan `dps`.
+- `edps` dan syarat resistance belum dibuka di situsnya, dan quality 20% belum terlihat langsung di kartu itemnya.
 - Item sungguhan dari situsnya. Tidak ada tombol salin di sana, jadi teksnya harus diketik ulang atau disalin di toko penjual.
 - **Ctrl+C di toko penjual, nama tombol belinya, dan level berapa trade terbuka.** Belum ada pembelian yang dilakukan. Panduan di layar berasal dari panduan pemain.
 

@@ -14,7 +14,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 8. `docs/superpowers/plans/2026-12-26-tahap-3-tanya-claude.md`: rencana Tahap 3. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-3.html`.
 9. `docs/superpowers/notes/2026-12-26-tahap-4-keputusan.md`: keputusan Tahap 4 dan yang belum terbukti. Berlaku di atas rencananya.
 10. `docs/superpowers/plans/2026-12-26-tahap-4-beli.md`: rencana Tahap 4. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-4.html`.
-11. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+11. `docs/superpowers/notes/2026-12-26-tahap-5-keputusan.md`: keputusan Tahap 5 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-26-tahap-5-naik-level.md`.
+12. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
+13. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -25,6 +27,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 2 (Pakai resource) sudah dibuat** di branch `tahap-2-pakai-resource`: paling banyak tiga langkah craft, dan petunjuk apa yang dicari sambil grinding, di layar Resource. Satu craft rune di game sungguhan cocok dengan janjinya (13 angka, 0 beda); essence dan orb belum dicoba.
 - **Tahap 3 (Tanya Claude) sudah dibuat** di branch `tahap-3-tanya-claude`: ekstensi untuk aplikasi Claude yang membaca data aplikasi ini, dengan izin yang mati secara bawaan. Sudah dipasang di aplikasi Claude pemilik, dan sepuluh pertanyaan uji tidak menghasilkan angka karangan; untuk harga, Claude mencari sendiri di web.
 - **Tahap 4 (Beli) sudah dibuat** di branch `tahap-4-beli`: menu Beli menyusun pencarian di situs trade resmi untuk satu slot, dengan panduan membeli pertama. Dari item acak yang lolos saringannya, 1.090 dari 1.092 memang PAKAI. Belum ada pembelian sungguhan. Ini tahap terakhir di rancangan.
+- **Tahap 5 (Naik level) sudah dibuat** di branch `tahap-5-level-up`, dengan kuasa penuh dari pemilik saat ia tidur: passive dan support gem berikutnya, pilihan musuh, jewel, flask, charm, ringkasan "Berikutnya", riwayat bergambar, tampilan baru, dan dokumentasi. Keputusannya belum ditinjau pemilik.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -59,8 +62,8 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 ## Kode
 
 - `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
-- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
-- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade.
+- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `levelup.lua` (passive dan support gem yang dekat), `flasks.lua` (angka flask dan charm), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
+- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade, `levelup.ts` memilih passive dan support gem, `next.ts` dan `history.ts` untuk Karakterku.
 - `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (salinan PoB per versi).
 - `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
 - `app/claude/`: `tools.ts` (alat dan aturan untuk Claude), `answers.ts` (jawabannya), `pipe.ts` (jalan dari aplikasi Claude ke sini), `bridge.ts` (isi ekstensinya). `tools.ts` dan `pipe.ts` ikut masuk ke ekstensi, jadi tidak boleh memuat bagian lain aplikasi.
@@ -70,6 +73,7 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 
 - `npm install`, lalu `npm run setup` sekali. Setup menyalin PoB 0.28.1 yang terpasang ke `.dev/` untuk tes. Kalau PoB sudah lebih baru, simpan salinan yang ada.
 - `npm test`: semua tes, sekitar 2 menit, atau 5 menit kalau game sedang terbuka. `npm run typecheck`: cek tipe.
+- `npm run screenshots`: memotret ulang gambar di `docs/gambar` setelah tampilan berubah. `npm run icon`: membuat ulang ikon dari `packaging/icon.svg`.
 - `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`. Folder `dist/Asisten PoE2` ikut diganti hanya kalau aplikasinya tidak sedang terbuka.
 - npm memakai Node 24 dari `node_modules`, bukan Node 20 yang terpasang. Menjalankan satu berkas tes: `node_modules/node/bin/node.exe --test tests/<nama>.test.ts`.
 

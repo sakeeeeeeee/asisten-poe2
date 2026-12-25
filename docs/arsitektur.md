@@ -1,0 +1,113 @@
+# Arsitektur
+
+Untuk yang akan mengubah kodenya. Alasan di balik keputusannya ada di [catatan setiap tahap](superpowers/notes/).
+
+## Gambaran besar
+
+```mermaid
+flowchart LR
+  subgraph app [Asisten PoE2]
+    ui[Layar Preact] <-->|contract.ts| main[Proses utama Electron]
+    main --> assistant[assistant.ts]
+    assistant --> rules[app/core: aturan murni]
+    assistant --> service[engine/service.ts: antrean]
+    assistant --> store[data/store.ts]
+  end
+  service <-->|JSON per baris| engine[pobhost.exe: PoB tanpa layar]
+  engine --> copy[Salinan PoB per versi]
+  files[Build di folder PoB] --> assistant
+  claude[Aplikasi Claude] -->|ekstensi dan named pipe| assistant
+```
+
+- **Mesin** adalah proses terpisah. `engine/host/pobhost.c` memuat LuaJIT dari folder PoB dan menjalankan `engine/lua/bridge.lua`. Kalau macet atau mati, aplikasi menyalakannya lagi dengan build yang sama.
+- **Mesin tidak pernah berjalan dari folder PoB pemain**, karena Windows akan mengunci berkasnya. `guard.ts` menyalin setiap versi baru, mencobanya dengan build contoh, dan kembali ke versi lama kalau gagal.
+- **Layar tidak punya akses apa pun** selain metode yang tercantum di `app/main/contract.ts`. Halamannya tidak bisa membuka alamat sendiri, dan semua permintaan jaringan dari jendela diblokir.
+
+## Letak setiap bagian
+
+| Folder | Isi |
+|---|---|
+| `engine/host/` | `pobhost.c`: menjalankan skrip Lua dengan LuaJIT milik PoB |
+| `engine/lua/` | Semua yang bisa diminta dari PoB, lihat tabel berikutnya |
+| `app/core/` | Aturan murni tanpa mesin, disk, atau layar. Batas angkanya di `thresholds.json` |
+| `app/engine/` | `client.ts` satu proses, `service.ts` antrean dan nyala ulang, `guard.ts` salinan PoB |
+| `app/data/` | `pob-files.ts` mencari PoB dan build, `store.ts` data pemain |
+| `app/claude/` | Alat dan jawaban untuk aplikasi Claude, dan isi ekstensinya |
+| `app/assistant.ts` | Seluruh aplikasi tanpa jendela |
+| `app/crafts.ts` | Saran craft di latar belakang |
+| `app/main/` | Jendela Electron, clipboard, dan izin untuk layar |
+| `app/ui/` | Layar, ikon, dan gaya |
+| `scripts/` | Persiapan, build, paket, gambar dokumentasi, dan ikon |
+| `tests/` | Tes. Namanya menunjukkan bagiannya: `window-*` memakai jendela asli yang tersembunyi |
+
+## Mesin
+
+Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }` atau `{ id, error }`.
+
+| Metode | Berkas | Gunanya |
+|---|---|---|
+| `hello`, `collect` | `api.lua` | Versi PoB, dan membersihkan memori |
+| `loadBuild` | `api.lua` | Membuka build dengan skill dan musuh pilihan pemain |
+| `skillDps` | `api.lua` | DPS setiap skill |
+| `compareItem` | `api.lua`, `flasks.lua` | Memasang item di setiap slot yang cocok, dengan hitungan penuh |
+| `craftTargets`, `craftBases`, `craftPool`, `craftEssences`, `craftRunes`, `craftNames` | `craft.lua`, `api.lua` | Apa yang bisa berubah di sebuah item |
+| `tryCrafts` | `craft.lua` | Mencoba banyak perubahan item dengan hitungan cepat |
+| `gearDetails`, `searchData` | `lookup.lua` | Rincian gear dan pencarian di data PoB, untuk Claude |
+| `tradeSlot` | `trade.lua` | Nomor stat dan kategori di situs trade |
+| `levelUp`, `tryLevelUp` | `levelup.lua` | Passive dan support gem yang dekat, dan percobaannya |
+
+Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
+
+## Aturan yang memilih
+
+Aturan di `app/core/` tidak memanggil mesin. Yang butuh percobaan ditulis sebagai *generator*: ia meminta daftar percobaan, menerima hasilnya, lalu meminta lagi atau selesai.
+
+```ts
+const plan = await followPlan(planLevelUp(data, focus, tier), (trials) => service.tryLevelUp(trials));
+```
+
+Dengan begitu aturannya bisa dites dengan mesin tiruan, dan `followPlan` memecah permintaan supaya cek item pemain bisa masuk di antaranya.
+
+| Berkas | Memutuskan |
+|---|---|
+| `verdict.ts` | PAKAI, TERGANTUNG, LEWATI, atau SIMPAN |
+| `craft.ts` | Langkah craft, dengan aturan currency di `craft-rules.json` |
+| `trade.ts` | Pencarian di situs trade |
+| `levelup.ts` | Passive dan support gem berikutnya |
+| `next.ts` | Tiga hal di "Berikutnya" |
+| `history.ts` | Apa yang berubah di antara dua versi |
+
+## Data pemain
+
+Di `%APPDATA%\Asisten PoE2`:
+
+| Berkas | Isi |
+|---|---|
+| `state.json`, `state.bak.json` | Karakter, Rak, resource, dan pilihan, dengan cadangan versi sebelumnya |
+| `history/<id>.jsonl` | Satu baris untuk setiap versi karakter |
+| `builds/<id>.xml` | Build terakhir yang bisa dibaca |
+| `craft-rules.json` | Aturan currency yang dimasukkan pemain, kalau ada |
+| `jendela.json` | Ukuran dan posisi jendela |
+| `pob/<versi>/` | Salinan PoB untuk mesin |
+| `claude.json` | Kunci untuk ekstensi Claude, hanya selama izinnya menyala |
+
+`state.json` punya nomor `schema`. Bidang baru dibuat opsional supaya data lama tetap terbaca. Versi lama menolak membuka data dengan schema yang lebih baru.
+
+## Tes
+
+`npm test` menjalankan semuanya dengan mesin PoB asli. Tidak ada tes yang memakai internet, data pemain, atau folder PoB pemain: `tests/assistant-helpers.ts` membuat komputer tiruan di folder sementara.
+
+Satu berkas saja:
+
+```powershell
+node_modules/node/bin/node.exe --test tests/levelup.test.ts
+```
+
+Skrip di `tests/fixtures/*-probe.lua` menambah metode untuk tes, misalnya memasang item seperti di jendela PoB lalu menyimpan build-nya. Itu yang membuktikan angka aplikasi sama dengan PoB.
+
+## Setelah patch game
+
+1. Perbarui PoB, lalu buka aplikasinya. Versi barunya dicoba dulu dengan build contoh.
+2. Cek setiap sumber di `app/core/craft-rules.json`, lalu ubah `patch` dan `checked`.
+3. Untuk mengembangkan dengan PoB baru, jalankan lagi `npm run setup` dan `npm test`. Nomor versi PoB di tes perlu ikut diganti.
+4. Kalau stat di situs trade berubah, `Data/TradeSiteStats.lua` milik PoB yang membawanya.

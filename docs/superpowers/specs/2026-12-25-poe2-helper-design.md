@@ -123,6 +123,12 @@ PoB tidak menjelaskan cara kerja tiap currency. Aturan itu ditulis dalam satu fi
 - Petunjuk untuk Claude: angka hanya boleh berasal dari alat ini, dan kalau tidak ada, bilang "tidak ada datanya". Pengetahuan umum harus ditandai sebagai belum dicek.
 - Ini memperkecil risiko halusinasi, tapi tidak menghilangkannya. Aplikasi tetap berguna tanpa Claude.
 
+### 5.7 Naik level (ditambahkan di Tahap 5)
+
+- Aplikasi menunjukkan notable dan support gem yang paling menaikkan nilai dari posisi karakter sekarang. Ini satu langkah, bukan build planner.
+- Kondisi musuh di 5.1 bisa diganti pemain, karena bawaan PoB terlalu kuat untuk karakter level rendah.
+- Keputusan ini diambil penulis dengan kuasa dari pemilik, dan belum ditinjau. Lihat [catatan Tahap 5](../notes/2026-12-26-tahap-5-keputusan.md).
+
 ## 6. Tahan terhadap patch
 
 - Aplikasi memakai PoB yang terpasang di laptop, jadi memperbarui PoB ikut memperbarui hitungan.

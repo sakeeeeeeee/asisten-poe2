@@ -1,0 +1,64 @@
+# Asisten PoE2
+
+Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Semua angkanya dihitung oleh mesin [Path of Building (PoB)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), bukan tebakan. Bahasanya Indonesia, dan istilah game tetap Inggris.
+
+![Layar Karakterku: langkah berikutnya, kondisi karakter, dan riwayat](docs/gambar/karakterku.png)
+
+## Yang bisa dilakukan
+
+| Layar | Gunanya |
+|---|---|
+| **Karakterku** | Kondisi karakter, tiga hal yang paling berguna dikerjakan sekarang, dan riwayat perkembangannya |
+| **Naik level** | Passive dan support gem yang paling menaikkan karaktermu dari posisi sekarang |
+| **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu |
+| **Rak** | Item yang mungkin berguna nanti, dinilai ulang setiap kali karaktermu berubah |
+| **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |
+| **Beli** | Membuka situs trade resmi dengan pencarian yang sudah terisi untuk karaktermu |
+| **Tanya Claude** | Bertanya di aplikasi Claude dengan data dari aplikasi ini. Boleh dilewati |
+
+Panduan lengkapnya ada di [docs/panduan.md](docs/panduan.md).
+
+## Memasang
+
+1. Pasang [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest), lalu impor karaktermu di sana dan klik Save.
+2. Ekstrak `asisten-poe2.zip`, lalu buka `Asisten PoE2.exe`. Zip-nya dibuat dari kode ini dengan `npm run package`.
+3. Ikuti langkah di layar.
+
+Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat pertama dibuka.
+
+## Yang tidak dilakukan
+
+- **Tidak menyentuh game.** Tidak membaca memori, tidak mengirim klik atau tombol, dan tidak memakai overlay.
+- **Tidak mengubah file PoB atau build-mu.** Hanya membacanya.
+- **Tidak mengarang angka, peluang, atau harga.** Kalau PoB tidak punya datanya, aplikasi mengatakannya.
+- **Tidak memakai internet.** Tautan dibuka di browsermu sendiri, dan datamu tetap di laptopmu. Pengecualiannya hanya kalau kamu mengizinkan aplikasi Claude membacanya.
+- **Tidak membeli apa pun.** Kamu sendiri yang membeli.
+
+Ini proyek penggemar dan tidak berhubungan dengan Grinding Gear Games. GGG tidak menjamin alat pihak ketiga mana pun.
+
+## Untuk pengembang
+
+Butuh Windows 64-bit, Node.js 22.18 atau lebih baru, dan PoB PoE2 0.28.1 yang terpasang.
+
+```powershell
+npm install
+npm run setup
+npm start
+```
+
+| Perintah | Gunanya |
+|---|---|
+| `npm test` | Semua tes, dengan mesin PoB asli dan jendela tersembunyi |
+| `npm run typecheck` | Memeriksa tipe |
+| `npm run package` | Membuat `dist/asisten-poe2.zip` |
+| `npm run screenshots` | Memotret ulang gambar di `docs/gambar` dengan karakter contoh |
+| `npm run icon` | Membuat ulang ikon dari `packaging/icon.svg` |
+
+- [docs/arsitektur.md](docs/arsitektur.md): cara kerjanya dan letak setiap bagian
+- [CHANGELOG.md](CHANGELOG.md): perubahan di setiap versi
+- [docs/superpowers/](docs/superpowers/): rancangan, rencana, dan keputusan di setiap tahap
+- [CLAUDE.md](CLAUDE.md): petunjuk untuk Claude Code di repositori ini
+
+## Lisensi
+
+Pemilik belum memilih lisensi untuk kode di repositori ini. Path of Building memakai lisensi MIT dan tidak ikut di sini: aplikasi memakai salinan yang terpasang di laptop pemain. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`.

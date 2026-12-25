@@ -1,0 +1,26 @@
+# Catatan perubahan
+
+## 0.5.0 (26 Des 2026)
+
+### Baru
+
+- **Naik level.** Notable yang paling menaikkan nilai per poin, satu passive terbaik kalau hanya punya 1 poin, poin yang bisa dipindah, dan support gem untuk skill utama.
+- **Pilihan musuh.** PoB bawaannya menghitung melawan Pinnacle boss level 82. Sekarang bisa diganti ke monster atau boss selevel karakter, dan aplikasi menawarkannya kalau musuhnya jauh di atas levelmu.
+- **Beli.** Pencarian di situs trade resmi yang sudah terisi untuk satu slot, dengan panduan membeli pertama kali.
+- **Jewel, flask, dan charm** bisa dicek dan disimpan di Rak.
+- **Berikutnya** di Karakterku: paling banyak tiga hal yang berguna dikerjakan sekarang.
+- **Riwayat** punya grafik DPS dan life, dan menyebut apa yang berubah: level, passive, gear, rune, dan support gem.
+- **Jendela selalu di atas**, ukuran dan posisi jendela yang diingat, dan pintasan Ctrl+1 sampai Ctrl+7.
+- **Claude** bisa menanyakan passive dan support gem berikutnya, dan setiap jawaban menyebut musuh yang dipakai di hitungan. Ekstensinya perlu dipasang ulang sekali.
+- Ikon aplikasi, nomor versi di menu, dan tampilan yang diperbarui di semua layar.
+
+### Diperbaiki
+
+- Kalau aplikasi ditutup saat mesin hitungnya sedang dinyalakan, prosesnya tertinggal.
+- Riwayat dan salinan build tetap tersimpan setelah karakternya dihapus dari aplikasi.
+
+## 0.1.0 (25 dan 26 Des 2026)
+
+- Panduan awal, Karakterku, Cek item, dan Rak.
+- Resource: paling banyak tiga langkah craft, dan apa yang dicari sambil grinding.
+- Tanya Claude: ekstensi untuk aplikasi Claude yang hanya membaca, dengan izin yang mati secara bawaan.
