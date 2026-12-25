@@ -240,7 +240,9 @@ function Trend({ name, points }: { name: string; points: { savedAt: number; valu
   const values = points.map(({ value }) => value);
   const [low, high] = [Math.min(...values), Math.max(...values)];
   const x = (index: number) => EDGE + (index * (WIDTH - 2 * EDGE)) / (points.length - 1);
-  const y = (value: number) => (high === low ? HEIGHT / 2 : HEIGHT - EDGE - ((value - low) / (high - low)) * (HEIGHT - 2 * EDGE));
+  // The height is at least a tenth of the value, so that a small change looks small.
+  const span = Math.max(high - low, high / 10) || 1;
+  const y = (value: number) => HEIGHT / 2 - ((value - (low + high) / 2) / span) * (HEIGHT - 2 * EDGE);
   const [first, last] = [values[0], values.at(-1)!];
   const change = first ? percent(Math.round((last / first - 1) * 1000) / 10) : null;
   return (

@@ -85,6 +85,11 @@ test("Riwayat: grafik setelah tiga versi, dan apa yang berubah", async () => {
   await page.getByRole("img", { name: /^Life dari [\d.]+ menjadi [\d.]+$/ }).waitFor();
   assert.equal(await page.getByRole("img", { name: /^DPS dari/ }).count(), 1);
   assert.equal(await page.locator(".trend circle").count(), 6);
+  // A change of a few percent may not look like a jump from the bottom to the top.
+  const tinggi = await page.getByRole("img", { name: /^Life dari/ }).locator("circle").evaluateAll((all) => all.map((c) => Number(c.getAttribute("cy"))));
+  const [awal, akhir] = /Life dari ([\d.]+) menjadi ([\d.]+)/.exec((await page.getByRole("img", { name: /^Life dari/ }).getAttribute("aria-label"))!)!.slice(1).map((n) => Number(n.replaceAll(".", "")));
+  assert.ok(akhir / awal < 1.1, `${awal} dan ${akhir}`);
+  assert.ok(Math.max(...tinggi) - Math.min(...tinggi) < 60 && tinggi[0] > tinggi[2], tinggi.join());
 });
 
 test("Ctrl dan angka membuka menu sesuai urutannya", async () => {
