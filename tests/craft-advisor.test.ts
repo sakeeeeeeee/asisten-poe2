@@ -12,7 +12,7 @@ const nilai = (score: number): TrialNumbers => {
   const stats = (n: number) => ({ Life: 1, ...Object.fromEntries(HITS.map((t) => [`${t}MaximumHitTaken`, 1000 + 10 * n])) }) as Stats;
   const dps = { value: null, kind: "skill" } as const;
   const caps = { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 };
-  return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null };
+  return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null, weapon: null };
 };
 const target = (slot: string): CraftTarget =>
   ({ id: `worn:${slot}`, slot, itemName: `Item ${slot}`, rarity: "RARE", isLocked: false, sockets: [null], open: { Prefix: 1, Suffix: 0 }, mods: [], hasRanges: false, unread: [] });

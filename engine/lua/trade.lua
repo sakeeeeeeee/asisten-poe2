@@ -139,18 +139,17 @@ return function(api, core)
 			error({ code = "bad_slot", message = "the trade site has no category for " .. slotName })
 		end
 		local bases, items = setmetatable({}, { __jsontype = "array" }), {}
-		for _, base in ipairs(api.methods.craftBases()) do
-			if base.slot == slotName then
-				table.insert(bases, base)
-				table.insert(items, core.normalItem(loaded, base.base))
-			end
+		-- The worn item can be what gives the attributes that other items need.
+		local output = build.calcsTab:GetMiscCalculator()({ repSlotName = slotName }, loaded.isFull)
+		for _, base in ipairs(core.listBases(build, { slotName }, output)) do
+			table.insert(bases, base)
+			table.insert(items, core.normalItem(loaded, base.base))
 		end
 		local stats, totals, movementSpeed = listStats(items, build.characterLevel)
 
-		local weaponDps
-		local weapon = worn and worn.base.weapon and not CASTER_WEAPONS[worn.base.type] and worn.weaponData
-		if weapon and build.calcsTab.mainEnv.player.mainSkill.activeEffect.statSet.skillFlags.attack then
-			weaponDps = (weapon[slotName:match("2") and 2 or 1] or weapon[1]).TotalDPS
+		local weapon = worn and not CASTER_WEAPONS[worn.base.type] and core.weaponDps(worn, slotName)
+		if weapon and not build.calcsTab.mainEnv.player.mainSkill.activeEffect.statSet.skillFlags.attack then
+			weapon = nil
 		end
 		return {
 			slot = slotName,
@@ -159,7 +158,8 @@ return function(api, core)
 			hasNeeds = category:match("^weapon%.") ~= nil or category:match("^armour%.") ~= nil,
 			bases = bases,
 			stats = stats,
-			weaponDps = weaponDps or require("dkjson").null,
+			weapon = weapon or require("dkjson").null,
+			limits = { Str = output.Str or 0, Dex = output.Dex or 0, Int = output.Int or 0 },
 			totals = totals,
 			movementSpeed = movementSpeed or require("dkjson").null,
 		}

@@ -183,12 +183,8 @@ return function(api, core)
 	core.normalItem = normalItem
 
 	-- What the character could wear in each slot instead: only the kind of weapon and off-hand that it has now.
-	function api.methods.craftBases()
-		local loaded = core.loaded()
-		if not loaded then
-			error({ code = "no_build", message = "load a build first" })
-		end
-		local build, output = loaded.build, loaded.build.calcsTab.mainOutput
+	-- output: with the attributes that count.
+	local function listBases(build, slotNames, output)
 		-- The bases by type and defences, for example "Helmet/Evasion".
 		local groups, seen = {}, {}
 		for _, base in pairs(data.itemBases) do
@@ -203,7 +199,7 @@ return function(api, core)
 			end
 		end
 		local targets = setmetatable({}, { __jsontype = "array" })
-		for _, slotName in ipairs(core.usedSlots(build)) do
+		for _, slotName in ipairs(slotNames) do
 			local worn = build.itemsTab.items[build.itemsTab.slots[slotName].selItemId]
 			local isWeapon = slotName:match("^Weapon") ~= nil
 			local slotType = worn and worn.base.type or slotName:gsub(" %d$", "")
@@ -220,6 +216,23 @@ return function(api, core)
 			end
 		end
 		return targets
+	end
+
+	function api.methods.craftBases()
+		local loaded = core.loaded()
+		if not loaded then
+			error({ code = "no_build", message = "load a build first" })
+		end
+		return listBases(loaded.build, core.usedSlots(loaded.build), loaded.build.calcsTab.mainOutput)
+	end
+
+	core.listBases = listBases
+
+	-- The DPS of a weapon by itself, or nil for anything else.
+	function core.weaponDps(item, slotName)
+		local weapon = item and item.base.weapon and item.weaponData
+		weapon = weapon and (weapon[slotName:match("2") and 2 or 1] or weapon[1])
+		return weapon and { physical = weapon.PhysicalDPS or 0, elemental = weapon.ElementalDPS or 0 }
 	end
 
 	-- ---- Targets ---------------------------------------------------------------
@@ -443,7 +456,7 @@ return function(api, core)
 	local function try(trial, isExact)
 		local item, slotName, loaded = findTarget(trial.target)
 		local before = core.describe(loaded.build, loaded.isFull)
-		local result
+		local result, weapon
 		if isExact then
 			result = core.tryOn(slotName, function(build)
 				return applyChange(build, item, trial.change)
@@ -452,11 +465,13 @@ return function(api, core)
 			local changed = applyChange(loaded.build, item, trial.change)
 			local after = calculate(loaded, changed, slotName, before)
 			result = core.compare(loaded.build, changed, slotName, before, after)
+			weapon = core.weaponDps(changed, slotName)
 		end
 		local numbers = {}
 		for _, name in ipairs({ "before", "after", "dps", "resistCaps", "unmet", "skillBlocked" }) do
 			numbers[name] = result[name]
 		end
+		numbers.weapon = weapon or json.null
 		return numbers
 	end
 

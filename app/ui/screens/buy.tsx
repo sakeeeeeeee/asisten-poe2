@@ -13,6 +13,8 @@ import { ErrorText, useAnswer } from "../parts.tsx";
 /** Like the trade site compares it, so not rounded any further. */
 const decimal = (value: number) => value.toLocaleString("id-ID", { maximumFractionDigits: 1 });
 
+const DPS_NAMES = { physical: "Physical DPS", elemental: "Elemental DPS", total: "DPS" };
+
 /** How many of the stats are shown. The search has more. */
 const SHOWN = 5;
 
@@ -37,7 +39,6 @@ export function BuyScreen({ view, openResources }: { view: View; openResources: 
   const isBusy = state?.key !== key;
   const answer = state?.slot === slot ? state.answer : null;
   const plan = answer?.ok ? answer.plan : null;
-  const isWeapon = plan !== null && "wanted" in plan && plan.weaponDps !== null;
 
   const [first] = trade.budgets;
   const [typed, setTyped] = useState<{ currency: TradeCurrency; amount: string } | null>(null);
@@ -57,13 +58,11 @@ export function BuyScreen({ view, openResources }: { view: View; openResources: 
             {trade.slots.map((s) => <option key={s.slot} value={s.slot}>{s.slot}</option>)}
           </select>
         </label>
-        {!isWeapon && (
-          <label>Lebih baik minimal
-            <select value={target} onChange={(e) => setTarget(Number(e.currentTarget.value) as TradeChoices["target"])}>
-              {TRADE_TARGETS.map((n) => <option key={n} value={n}>+{n}%</option>)}
-            </select>
-          </label>
-        )}
+        <label>Lebih baik minimal
+          <select value={target} onChange={(e) => setTarget(Number(e.currentTarget.value) as TradeChoices["target"])}>
+            {TRADE_TARGETS.map((n) => <option key={n} value={n}>+{n}%</option>)}
+          </select>
+        </label>
         <label>Batas belanja
           <input class="amount" inputMode="numeric" value={amount} aria-invalid={!isGood} onInput={(e) => setTyped({ currency, amount: e.currentTarget.value })} />
         </label>
@@ -115,17 +114,20 @@ const Nothing = ({ plan }: { plan: NoTradePlan }) => <div role="status"><b>Belum
 
 type PlanProps = { plan: TradePlan; rarity: string; target: number; children: ComponentChildren };
 
-function Plan({ plan: { slot, worn, wanted, weaponDps, level, required, warnings }, rarity, target, children }: PlanProps) {
+function Plan({ plan: { slot, worn, wanted, weapon, level, required, warnings }, rarity, target, children }: PlanProps) {
   return (
     <>
       <div class="row">
         <h2>{worn ? <>Mengganti <span class={rarity}>{worn}</span></> : "Mengisi slot yang kosong"}</h2>
         <span class="end dim small num">level maksimal {level}</span>
       </div>
-      {weaponDps ? (
+      {weapon ? (
         <>
-          <p class="num">DPS senjata minimal <b>{decimal(weaponDps.least)}</b>. Yang kamu pakai sekarang {decimal(weaponDps.now)}.</p>
-          <p class="dim small">Untuk senjata, DPS lebih tepat daripada stat satu per satu.</p>
+          <p class="num">{DPS_NAMES[weapon.kind]} minimal <b>{decimal(weapon.least)}</b> di situsnya. Yang kamu pakai sekarang {decimal(weapon.now)}.</p>
+          <p class="dim small">
+            {weapon.kind === "total" ? "Untuk senjata, DPS lebih tepat daripada stat satu per satu." : "DPS jenis ini yang paling menaikkan nilai untuk skill utamamu."} Situs trade
+            menghitungnya seolah-olah quality-nya 20%, jadi batasnya sudah dinaikkan supaya nilainya tetap minimal +{target}% apa adanya.
+          </p>
         </>
       ) : (
         <>
@@ -164,6 +166,7 @@ function Open({ answer: { league, cannotOpen }, isReady, onOpen, openResources }
           : !league && <button class="link" onClick={openResources}>Isi league di Resource</button>}
       </div>
       <ErrorText>{error}</ErrorText>
+      <p class="dim small">Kalau hasilnya kosong, turunkan "Lebih baik minimal" atau naikkan batas belanjanya. Belum tentu ada yang menjualnya sekarang.</p>
     </>
   );
 }

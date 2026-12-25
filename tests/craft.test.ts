@@ -17,7 +17,7 @@ const stats = (score: number): Stats => ({
 const dps = { value: null, kind: "skill" } as const;
 const caps = { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 };
 const nilai = (score: number, lain: Partial<TrialNumbers> = {}): TrialNumbers => ({
-  before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null, ...lain,
+  before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null, weapon: null, ...lain,
 });
 const levelKurang = { unmet: [{ what: "level" as const, needs: 45, has: 31, item: "x" }] };
 

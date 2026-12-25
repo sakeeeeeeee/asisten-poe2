@@ -58,6 +58,7 @@ test("dari petunjuk grinding sampai situs trade terbuka dengan yang tampil", asy
   assert.match(await teks(page), /Dan \d+ stat lain\./);
   assert.match(await teks(page), /Batas belanja 25% dari 20 Exalted Orb yang kamu catat\. Ini batas, bukan harga pasar\./);
   assert.match(await teks(page), /terbuka di browsermu, di league Conquerors of Wraeclast/);
+  assert.match(await teks(page), /Kalau hasilnya kosong, turunkan "Lebih baik minimal" atau naikkan batas belanjanya\./);
   const { league, stats, filters } = await bukaPencarian(jendela);
   assert.equal(league, LEAGUE);
   assert.deepEqual([filters.trade_filters.filters.price, filters.type_filters.filters.category.option], [{ option: "exalted", max: 5 }, "accessory.ring"]);
@@ -81,10 +82,9 @@ test("senjata, boots, dan slot kosong punya syarat sendiri", async () => {
   await tiruan(jendela);
   await pilihTab(page, "Beli");
   await pilihSlot(page, "Weapon 1");
-  const [, minimal, sekarang] = /DPS senjata minimal ([\d.,]+)\. Yang kamu pakai sekarang ([\d.,]+)\./.exec(await teks(page))!;
-  assert.equal(await page.getByLabel("Lebih baik minimal").count(), 0);
+  const [, jenis, minimal, sekarang] = /(Physical|Elemental|) ?DPS minimal ([\d.,]+) di situsnya\. Yang kamu pakai sekarang ([\d.,]+)\./.exec(await teks(page))!;
   assert.equal(await page.getByRole("table").count(), 0);
-  assert.ok((await bukaPencarian(jendela)).filters.equipment_filters.filters.dps.min === angka(minimal) && angka(minimal) > angka(sekarang));
+  assert.ok((await bukaPencarian(jendela)).filters.equipment_filters.filters[{ Physical: "pdps", Elemental: "edps" }[jenis] ?? "dps"].min === angka(minimal) && angka(minimal) > angka(sekarang));
 
   await pilihSlot(page, "Boots");
   const wajib = page.getByLabel("Harus ada Movement Speed, minimal 10%");

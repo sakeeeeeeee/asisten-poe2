@@ -177,7 +177,11 @@ export type Change = {
 };
 
 export type Trial = { target: string; change: Change };
-export type TrialNumbers = Pick<SlotResult, "before" | "after" | "dps" | "resistCaps" | "unmet" | "skillBlocked">;
+export type TrialNumbers = Pick<SlotResult, "before" | "after" | "dps" | "resistCaps" | "unmet" | "skillBlocked"> & {
+  /** Of the item that was tried, as it is: its quality is not raised. */
+  weapon: WeaponDps | null;
+};
+export type WeaponDps = { physical: number; elemental: number };
 export type TrialResult = TrialNumbers | { error: string };
 
 /** An item without any modifiers that the character could find for a slot. Also a target for trials. */
@@ -299,11 +303,13 @@ export type TradeSlot = {
   category: string;
   /** Whether such items can need attributes. The site finds no rings at all with a limit for those. */
   hasNeeds: boolean;
+  /** The attributes of the character without the worn item. */
+  limits: Record<Attribute, number>;
   /** Targets for trials: items without modifiers that the character could wear here. */
   bases: BaseTarget[];
   stats: TradeStat[];
   /** Of the weapon in use, when the main skill attacks with it. */
-  weaponDps: number | null;
+  weapon: WeaponDps | null;
   /** What the trade site calls the total of an attribute or a resistance on an item, for those that an
    * item for this slot can have. */
   totals: Partial<Record<Attribute | Element, string>>;
@@ -333,8 +339,9 @@ export type TradePlan = {
   worn: string | null;
   /** The stats that count, with about how much they add to the value, the best first. */
   wanted: { text: string; gain: number }[];
-  /** Instead of `wanted`, for a weapon to attack with: the DPS that it needs, and that of the one in use. */
-  weaponDps: { least: number; now: number } | null;
+  /** Instead of `wanted`, for a weapon to attack with: which DPS counts, how much of it the site has to
+   * show, and how much the one in use has. The site counts with 20% quality, and `now` is as it is. */
+  weapon: { kind: "physical" | "elemental" | "total"; least: number; now: number } | null;
   level: number;
   required: string[];
   warnings: string[];

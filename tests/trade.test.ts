@@ -13,14 +13,14 @@ const nilai = (score: number, unmet: Unmet[] = [], fire = [75, 75]): TrialNumber
   const stats = (n: number, i = 0) => ({ Life: 1, FireResist: fire[i], ColdResist: 40, LightningResist: 40, ...Object.fromEntries(HITS.map((t) => [`${t}MaximumHitTaken`, 1000 * (1 + n / 100)])) }) as Stats;
   const dps = { value: null, kind: "skill" } as const;
   const caps = { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 };
-  return { before: stats(0), after: stats(score, 1), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet, skillBlocked: null };
+  return { before: stats(0), after: stats(score, 1), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet, skillBlocked: null, weapon: null };
 };
 const stat = (id: string, amount: number, text = `+${amount} to ${id}`, side: Side = "Prefix"): TradeStat => ({ modId: id, tradeId: `explicit.stat_${id}`, side, text, amount, half: null });
-const INFO = { level: 18, attributes: { Str: 33, Dex: 48, Int: 36 } } as BuildInfo;
+const INFO = { level: 18 } as BuildInfo;
 const PILIHAN: TradeOptions = { focus: "seimbang", target: 5, needsSpeed: false };
 const ring = (ubah: Partial<TradeSlot> = {}): TradeSlot => ({
   slot: "Ring 1", worn: null, category: "accessory.ring", hasNeeds: false, bases: ["Two-Stone Ring", "Dusk Ring"].map((base) => ({ id: `base:Ring 1:${base}`, slot: "Ring 1", base })),
-  stats: [stat("cold", 8.5), stat("life", 39), stat("fire", 15, "+15% to Fire Resistance", "Suffix"), stat("rarity", 9)], weaponDps: null,
+  stats: [stat("cold", 8.5), stat("life", 39), stat("fire", 15, "+15% to Fire Resistance", "Suffix"), stat("rarity", 9)], weapon: null, limits: { Str: 33, Dex: 48, Int: 36 },
   totals: { Str: "pseudo.str", Dex: "pseudo.dex", Fire: "pseudo.fire" }, movementSpeed: null, ...ubah,
 });
 const lama = (ubah: Partial<CraftTarget> = {}): CraftTarget => ({
@@ -52,7 +52,7 @@ test("perhiasan: jumlah berbobot, dengan batas dari item dasar yang paling jelek
     { id: "explicit.stat_cold", value: { weight: 1.035 } }, { id: "explicit.stat_life", value: { weight: 0.108 } }, { id: "explicit.stat_fire", value: { weight: 0.12 } },
   ] }]);
   assert.deepEqual(r.wanted, [{ text: "+8.5 to cold", gain: 8.8 }, { text: "+39 to life", gain: 4.2 }, { text: "+15% to Fire Resistance", gain: 1.8 }]);
-  assert.deepEqual([r.slot, r.worn, r.weaponDps, r.level, r.required, r.warnings], ["Ring 1", "Ring Lama", null, 18, [], []]);
+  assert.deepEqual([r.slot, r.worn, r.weapon, r.level, r.required, r.warnings], ["Ring 1", "Ring Lama", null, 18, [], []]);
   assert.deepEqual([r.query.status, r.query.filters.type_filters.filters], [{ option: "securable" }, { category: { option: "accessory.ring" }, rarity: { option: "nonunique" } }]);
 });
 
@@ -76,10 +76,42 @@ test("syarat: perhiasan hanya level, armour juga atribut", () => {
   assert.deepEqual(jadi(ring({ category: "armour.chest", hasNeeds: true })).query.filters.req_filters.filters, { lvl: { max: 18 }, str: { max: 33 }, dex: { max: 48 }, int: { max: 36 } });
 });
 
-test("senjata serangan: DPS minimal, tanpa jumlah berbobot", () => {
-  const r = jadi(ring({ slot: "Weapon 1", category: "weapon.warstaff", hasNeeds: true, weaponDps: 55.25 }));
-  assert.deepEqual([r.weaponDps, r.wanted, r.query.stats], [{ least: 60.8, now: 55.3 }, [], []]);
-  assert.deepEqual(r.query.filters.equipment_filters, { filters: { dps: { min: 60.8 } } });
+// Attack weapons: the value is a line through what each kind of weapon damage adds.
+const senjata = (tambah: { fisik: number; elemen: number }, ubah: Partial<TradeOptions> = {}, dasarFisik = 20) => {
+  const stats = [stat("pct", 100, "100% increased Physical Damage"), stat("fisik", 10, "Adds 8 to 12 Physical Damage"), stat("api", 20, "Adds 16 to 24 Fire Damage"), stat("es", 20, "Adds 16 to 24 Cold Damage"), stat("cepat", 20, "20% increased Attack Speed", "Suffix"), stat("life", 39)];
+  const slot = ring({ slot: "Weapon 1", category: "weapon.warstaff", hasNeeds: true, weapon: { physical: 50, elemental: 5.25 }, stats });
+  const langkah = planTrade(slot, lama(), INFO, { ...PILIHAN, ...ubah });
+  let next = langkah.next();
+  while (!next.done) next = langkah.next(next.value.map(({ target, change }): TrialResult => {
+    if (target.startsWith("worn:")) return nilai(0);
+    const punya = (id: string) => (change.add ?? []).some((m) => m.modId === id);
+    const cepat = punya("cepat") ? 1.2 : 1; // also for the elemental damage that a base has of its own
+    const weapon = {
+      physical: (dasarFisik + (punya("fisik") ? 10 : 0)) * (punya("pct") ? 2 : 1) * cepat,
+      elemental: ((target.includes("Dusk") ? 5 : 0) + (punya("api") ? 20 : 0) + (punya("es") ? 20 : 0)) * cepat,
+    };
+    return { ...nilai(-50 + weapon.physical * tambah.fisik + weapon.elemental * tambah.elemen - (target.includes("Dusk") ? 5 : 0)), weapon };
+  }));
+  return next.value;
+};
+const saringan = (r: ReturnType<typeof senjata>) => ("query" in r ? (r.query.filters.equipment_filters as object) : r.reason);
+
+test("senjata serangan: jenis DPS yang paling menaikkan nilai, bukan jumlah berbobot", () => {
+  // The value has to go from -55 on the worst base to +5. The site counts physical damage at 20% quality.
+  const fisik = senjata({ fisik: 1, elemen: 0.4 });
+  assert.deepEqual(saringan(fisik), { filters: { pdps: { min: 72 } } });
+  assert.ok("query" in fisik);
+  assert.deepEqual([fisik.weapon, fisik.wanted, fisik.query.stats], [{ kind: "physical", least: 72, now: 50 }, [], []]);
+  const elemen = senjata({ fisik: 1, elemen: 1.5 });
+  assert.deepEqual(saringan(elemen), { filters: { edps: { min: 40 } } });
+  const sama = senjata({ fisik: 1, elemen: 0.9 });
+  assert.deepEqual([saringan(sama), "weapon" in sama && sama.weapon], [{ filters: { dps: { min: 72 } } }, { kind: "total", least: 72, now: 55.3 }]);
+  assert.deepEqual(saringan(senjata({ fisik: 1, elemen: 0.4 }, { target: 3 })), { filters: { pdps: { min: 69.6 } } });
+});
+
+test("senjata yang sudah sangat bagus, atau yang tidak bisa menaikkan nilai", () => {
+  assert.match(String(saringan(senjata({ fisik: 0.5, elemen: 0.2 }))), /sudah sangat bagus/); // 120 needed, 60 possible
+  assert.match(String(saringan(senjata({ fisik: 0, elemen: 0 }))), /sudah sangat bagus/);
   assert.equal(jadi(ring({ category: "weapon.wand" })).query.filters.equipment_filters, undefined);
 });
 

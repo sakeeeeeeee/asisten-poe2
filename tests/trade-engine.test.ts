@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { TradeSlot } from "../app/core/types.ts";
+import { planTrade } from "../app/core/trade.ts";
+import { weigh } from "../app/core/verdict.ts";
+import type { TradeSlot, TrialNumbers, TrialResult } from "../app/core/types.ts";
 import { useEngine } from "./compare-helpers.ts";
 import { gantiSkill, kuat, pakai } from "./fixtures/builds.ts";
 import { ringImpor, shield, wand } from "./fixtures/items.ts";
@@ -28,7 +30,7 @@ test("league dan realm dibaca dari build, null kalau tidak ada", async () => {
 test("stat ring punya nomor trade yang dikenal situsnya", async () => {
   await load(kuat);
   const ring = await slot("Ring 1");
-  assert.deepEqual([ring.category, ring.hasNeeds, ring.weaponDps], ["accessory.ring", false, null]);
+  assert.deepEqual([ring.category, ring.hasNeeds, ring.weapon], ["accessory.ring", false, null]);
   assert.equal(cari(ring, /^\+\d+ to maximum Life$/).tradeId, "explicit.stat_3299347043");
   assert.ok(ring.stats.length > 20 && ring.bases.length > 5);
   for (const stat of ring.stats) assert.ok(situs.has(stat.tradeId), stat.text);
@@ -70,13 +72,54 @@ test("kategori tiap slot", async () => {
 
 test("DPS senjata sekarang, hanya kalau skill utamanya menyerang dengannya", async () => {
   await load(kuat);
-  const { weaponDps } = await slot("Weapon 1");
-  assert.ok(weaponDps! > 20 && weaponDps! < 500, String(weaponDps));
-  assert.equal((await slot("Boots")).weaponDps, null);
+  const { weapon } = await slot("Weapon 1");
+  assert.ok(weapon!.physical > 20 && weapon!.physical < 500, JSON.stringify(weapon));
+  assert.equal((await slot("Boots")).weapon, null);
   await load(gantiSkill(kuat, "Spark")); // a spell: the quarterstaff only gives its stats
-  assert.equal((await slot("Weapon 1")).weaponDps, null);
+  assert.equal((await slot("Weapon 1")).weapon, null);
   await load(pakai(gantiSkill(kuat, "Spark"), "Weapon 1", wand));
-  assert.equal((await slot("Weapon 1")).weaponDps, null);
+  assert.equal((await slot("Weapon 1")).weapon, null);
+});
+
+test("percobaan senjata memberi DPS senjatanya", async () => {
+  await load(kuat);
+  const { bases, stats } = await slot("Weapon 1");
+  const mod = (text: RegExp) => ({ modId: stats.find((s) => text.test(s.text))!.modId, roll: 1 });
+  const [polos, fisik, api] = await call<TrialNumbers[]>("tryCrafts", { trials: [[], [mod(/^Adds .* Physical Damage$/)], [mod(/^Adds .* Fire Damage$/)]].map((add) => ({ target: bases[0].id, change: { toRare: true, add } })) });
+  assert.ok(polos.weapon!.physical > 0 && polos.weapon!.elemental === 0, JSON.stringify(polos.weapon));
+  assert.ok(fisik.weapon!.physical > polos.weapon!.physical && fisik.weapon!.elemental === 0);
+  assert.ok(api.weapon!.physical === polos.weapon!.physical && api.weapon!.elemental > 0);
+  const [ring] = await call<TrialNumbers[]>("tryCrafts", { trials: [{ target: (await slot("Ring 1")).bases[0].id, change: {} }] });
+  assert.equal(ring.weapon, null);
+});
+
+test("senjata yang memenuhi DPS minimalnya memang menaikkan nilai", async () => {
+  const info = await load(kuat);
+  const s = await slot("Weapon 1");
+  const steps = planTrade(s, s.worn, info, { focus: "seimbang", target: 5, needsSpeed: false });
+  let next = steps.next();
+  while (!next.done) next = steps.next(await call<TrialResult[]>("tryCrafts", { trials: next.value }));
+  assert.ok("weapon" in next.value && next.value.weapon, JSON.stringify(next.value));
+  const { kind, least } = next.value.weapon;
+  // Every weapon with up to three of the modifiers for its damage, on every base.
+  const mods = s.stats.filter((x) => /^(Adds .* (Physical|Fire|Cold|Lightning) Damage|\d+% increased (Physical Damage|Attack Speed))$/i.test(x.text));
+  const isi = mods.flatMap((a, i) => mods.slice(i + 1).flatMap((b, j) => mods.slice(i + j + 2).map((c) => [a, b, c])));
+  const trials = s.bases.flatMap(({ id }) => isi.map((add) => ({ target: id, change: { toRare: true, add: add.map(({ modId }) => ({ modId, roll: 1 })) } })));
+  const hasil = (await call<TrialResult[]>("tryCrafts", { trials })).filter((r): r is TrialNumbers => "before" in r);
+  // The site shows it with 20% quality.
+  const diSitus = ({ weapon }: TrialNumbers) => (kind === "elemental" ? 0 : weapon!.physical * 1.2) + (kind === "physical" ? 0 : weapon!.elemental);
+  const lolos = hasil.filter((r) => diSitus(r) >= least);
+  assert.ok(lolos.length >= 5 && lolos.length < hasil.length, `${lolos.length} dari ${hasil.length}, ${kind} ${least}`);
+  for (const r of lolos) assert.ok(weigh(r, "seimbang").score >= 3, JSON.stringify([kind, least, r.weapon, weigh(r, "seimbang")]));
+});
+
+test("batas atribut dan item dasar dihitung tanpa gear yang diganti", async () => {
+  const { attributes } = await load(kuat);
+  const kuatRing = ringImpor.replace(/^.*to maximum Mana$/m, "{prefix}{range:0.5}+(60-60) to Strength");
+  await load(pakai(kuat, "Ring 2", kuatRing));
+  const ring = await slot("Ring 2");
+  const helm = await slot("Helmet");
+  assert.ok(helm.limits.Str - ring.limits.Str >= 60, JSON.stringify([attributes, helm.limits, ring.limits]));
 });
 
 test("movement speed hanya untuk boots", async () => {
