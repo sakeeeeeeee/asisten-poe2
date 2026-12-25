@@ -267,7 +267,10 @@ local function unreadLines(item)
 	for _, modLines in ipairs({ item.enchantModLines, item.runeModLines, item.implicitModLines, item.explicitModLines }) do
 		for _, modLine in ipairs(modLines) do
 			if modLine.extra then
-				table.insert(lines, modLine.line)
+				-- Some lines keep the range of the mod, and apart from it where in the range this item is.
+				table.insert(lines, modLine.range
+					and itemLib.applyRange(modLine.line, modLine.range, modLine.valueScalar, modLine.corruptedRange)
+					or modLine.line)
 			end
 		end
 	end

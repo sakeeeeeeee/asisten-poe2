@@ -15,7 +15,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - Tahap 0 (pembuktian mesin) selesai dibuat di Linux, di branch `tahap-0-mesin-pob`. 85 tes lulus, termasuk 15 di Wine.
 - **Terbukti di Windows asli pada 25 Des 2026.** `hasil-tes.txt` dari laptop pemilik berisi `HASIL: LULUS` dengan PoB 0.28.1: build contoh cocok (114 angka), build Monk pemilik cocok (116 angka), ganti ring cocok (26 angka). Tidak ada file PoB atau build yang berubah.
 - **Tahap 1 (aplikasi) sudah dibuat** di branch `tahap-1-aplikasi`: Panduan awal, Karakterku, Cek item, Rak, dan Resource. Zip untuk pemilik ada di `dist/asisten-poe2.zip`.
-- **Pemeriksaan Tahap 1 (25 Des 2026):** ganti item di build pemilik sama dengan jendela PoB, dan sembilan build publik dari delapan class lain cocok (1.006 angka, 0 beda). Yang tersisa hanya bagian pemilik: membuka aplikasinya sendiri dan mencoba item yang disalin dari game.
+- **Pemeriksaan Tahap 1 (25 Des 2026):** ganti item di build pemilik sama dengan jendela PoB, dan sembilan build publik dari delapan class lain cocok (1.006 angka, 0 beda). Tujuh senjata yang disalin pemilik dari game juga terbaca benar. Ring dan armour dari game belum dicoba.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -60,7 +60,7 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 
 - `npm install`, lalu `npm run setup` sekali. Setup menyalin PoB 0.28.1 yang terpasang ke `.dev/` untuk tes. Kalau PoB sudah lebih baru, simpan salinan yang ada.
 - `npm test`: semua tes, sekitar 2 menit. `npm run typecheck`: cek tipe.
-- `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`.
+- `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`. Tutup dulu aplikasi yang dibuka dari `dist/`, karena perintah ini mengganti foldernya.
 - npm memakai Node 24 dari `node_modules`, bukan Node 20 yang terpasang. Menjalankan satu berkas tes: `node_modules/node/bin/node.exe --test tests/<nama>.test.ts`.
 
 Skrip `.sh` di `scripts/` untuk Ubuntu 24.04 dan membuat paket tes Tahap 0. Di laptop ini tidak ada WSL.

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { useEngine } from "./compare-helpers.ts";
 import { denganMod, gantiSkill, kuat, pakai, reference } from "./fixtures/builds.ts";
 import {
-  body, bow, charm, flask, greathammer, helmQuality10, helmQuality10DenganRune, helmSoketKosong, helmTanpaQuality, jewel,
+  body, bow, bowAdvanced, charm, flask, greathammer, helmQuality10, helmQuality10DenganRune, helmSoketKosong, helmTanpaQuality, jewel,
   kalandrasTouch, mace, ringAdvanced, ringDenganBarisNgawur, ringFire30, shield,
 } from "./fixtures/items.ts";
 
@@ -117,6 +117,11 @@ test("Kalandra's Touch meniru ring di tangan lain", async () => {
     return [after.FireResist - before.FireResist, after.ColdResist - before.ColdResist, after.LightningResist - before.LightningResist];
   };
   assert.deepEqual([selisih("Ring 1"), selisih("Ring 2")], [[-3, 26, -24], [3, -26, 24]]);
+});
+
+test("efek yang tidak terbaca ditulis dengan angka item itu, bukan rentangnya", async () => {
+  await load(kuat);
+  assert.deepEqual((await compare(bowAdvanced)).unread, ["Projectile Attacks have 26% chance to Chain"]);
 });
 
 test("teks Advanced Mod Descriptions sama hasilnya", async () => {

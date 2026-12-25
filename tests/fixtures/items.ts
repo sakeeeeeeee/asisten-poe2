@@ -28,6 +28,32 @@ Adds 1 to 4 Physical Damage to Attacks (implicit)
 +30(26-30)% to Fire Resistance
 `;
 
+/** As the game copied it, with "Advanced Mod Descriptions". PoB does not count the implicit. */
+export const bowAdvanced = `Item Class: Bows
+Rarity: Rare
+Damnation Guide
+Warden Bow
+--------
+Physical Damage: 12-20
+Elemental Damage: 2-4 (fire), 1-17 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.15
+--------
+Requires: Level 11, 23 Dex
+--------
+Item Level: 11
+--------
+{ Implicit Modifier }
+Projectile Attacks have 26(25-35)% chance to Chain
+--------
+{ Prefix Modifier "Heated" (Tier: 10) — Damage, Elemental, Fire, Attack }
+Adds 2(1-2) to 4(3-5) Fire Damage
+{ Prefix Modifier "Buzzing" (Tier: 9) — Damage, Elemental, Lightning, Attack }
+Adds 1 to 17(13-19) Lightning Damage
+{ Suffix Modifier "of the Mongoose" (Tier: 8) — Attribute }
++5(5-8) to Dexterity
+`;
+
 /** Copies the ring on the other hand. Common on real characters, and with an apostrophe in its name. */
 export const kalandrasTouch = `Item Class: Rings
 Rarity: Unique
