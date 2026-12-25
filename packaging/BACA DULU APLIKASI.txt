@@ -24,6 +24,9 @@ CARA MEMAKAI
      dicari sambil grinding.
    - Nyalakan "Advanced Mod Descriptions" di pengaturan game, supaya tempat
      kosong di item yang kamu salin ikut terbaca.
+   - Kalau kamu memakai aplikasi Claude di laptop ini, kamu bisa bertanya di
+     sana tentang karaktermu. Caranya ada di layar Tanya Claude. Boleh
+     dilewati.
 
 
 PERINGATAN WINDOWS
@@ -39,6 +42,9 @@ YANG DILAKUKAN APLIKASI INI
    - Hanya membaca file PoB dan build yang kamu simpan, tidak mengubahnya.
    - Tidak menyentuh game.
    - Tidak memakai internet. Tautan di aplikasi dibuka di browsermu sendiri.
+   - Kalau kamu mengizinkan Claude membaca data ini, aplikasi Claude yang
+     mengirimnya ke Anthropic, seperti isi chat lainnya. Izinnya mati dulu
+     sampai kamu nyalakan.
    - Clipboard hanya dibaca saat jendela aplikasi ini kamu buka, dan yang
      bukan item langsung dibuang.
    - Datamu disimpan di laptop ini, di folder:
