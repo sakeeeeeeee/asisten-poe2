@@ -120,8 +120,8 @@ export class EngineService {
   }
 
   /** About 10 ms for each trial, or 300 ms with `exact`: then the item is really worn. */
-  tryCrafts(trials: Trial[], options: { exact?: boolean } = {}): Promise<TrialResult[]> {
-    return this.#later((engine) => this.#call(engine, "tryCrafts", { trials, ...options }));
+  tryCrafts(trials: Trial[], { exact, later = true }: { exact?: boolean; later?: boolean } = {}): Promise<TrialResult[]> {
+    return this.#enqueue({ later, build: this.#buildNumber, run: (engine) => this.#call(engine, "tryCrafts", { trials, exact }) });
   }
 
   /** Everything that is on the gear in use, and in the other weapon set. */
@@ -136,7 +136,7 @@ export class EngineService {
 
   /** What the trade site needs to know to search for this slot. Fails with `bad_slot`. */
   tradeSlot(slot: string): Promise<TradeSlot> {
-    return this.#later((engine) => this.#call(engine, "tradeSlot", { slot }));
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "tradeSlot", { slot }) });
   }
 
   /** The names of all runes and essences that PoB knows. */

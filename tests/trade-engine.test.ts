@@ -13,7 +13,8 @@ import { POB_DIR } from "./paths.ts";
 const { call, load } = useEngine();
 const slot = (name: string) => call<TradeSlot>("tradeSlot", { slot: name });
 const cari = (s: TradeSlot, text: RegExp) => s.stats.find((x) => text.test(x.text))!;
-const situs = new Set([...readFileSync(join(POB_DIR, "Data/TradeSiteStats.lua"), "utf8").matchAll(/\["id"\] = "(explicit\.stat_\d+)"/g)].map((m) => m[1]));
+const daftarSitus = readFileSync(join(POB_DIR, "Data/TradeSiteStats.lua"), "utf8");
+const situs = new Set([...daftarSitus.matchAll(/\["id"\] = "(explicit\.stat_\d+)"/g)].map((m) => m[1]));
 
 test("league dan realm dibaca dari build, null kalau tidak ada", async () => {
   const impor = kuat.replace(/<Import[^>]*\/>/, "").replace("</PathOfBuilding2>", '<Import lastRealm="PoE2" lastLeague="Conquerors of Wraeclast"/></PathOfBuilding2>');
@@ -32,7 +33,12 @@ test("stat ring punya nomor trade yang dikenal situsnya", async () => {
   assert.ok(ring.stats.length > 20 && ring.bases.length > 5);
   for (const stat of ring.stats) assert.ok(situs.has(stat.tradeId), stat.text);
   assert.equal(new Set(ring.stats.map((s) => s.tradeId)).size, ring.stats.length);
-  assert.deepEqual(ring.attributes, { Str: "explicit.stat_4080418644", Dex: "explicit.stat_3261801346", Int: "explicit.stat_328541901" });
+  assert.deepEqual(ring.totals, {
+    Str: "pseudo.pseudo_total_strength", Dex: "pseudo.pseudo_total_dexterity", Int: "pseudo.pseudo_total_intelligence",
+    Fire: "pseudo.pseudo_total_fire_resistance", Cold: "pseudo.pseudo_total_cold_resistance", Lightning: "pseudo.pseudo_total_lightning_resistance",
+  });
+  for (const id of Object.values(ring.totals)) assert.ok(daftarSitus.includes(`"${id}"`), id);
+  assert.deepEqual(Object.keys((await slot("Weapon 1")).totals).sort(), ["Dex", "Int"]); // a quarterstaff has no resistances
 });
 
 test("angka 'Adds 5 to 9' adalah rata-ratanya, dan stat gabungan dilewati", async () => {
@@ -42,6 +48,14 @@ test("angka 'Adds 5 to 9' adalah rata-ratanya, dan stat gabungan dilewati", asyn
   assert.equal(cari(ring, /Fire damage to Attacks/).amount, (Number(dari) + Number(sampai)) / 2);
   assert.equal(cari(ring, /maximum Life$/).amount, Number(/\d+/.exec(cari(ring, /maximum Life$/).text)![0]));
   assert.deepEqual(ring.stats.filter((s) => s.text.includes(" / ")), []);
+});
+
+test("tiap stat juga punya angka yang kira-kira separuhnya", async () => {
+  await load(kuat);
+  const { stats } = await slot("Ring 1");
+  const { amount, half } = cari({ stats } as TradeSlot, /Cold Resistance$/);
+  assert.ok(half && half.amount > amount * 0.35 && half.amount < amount * 0.65, JSON.stringify([amount, half]));
+  assert.ok(stats.every((s) => s.half === null || (s.half.amount > 0 && s.half.amount < s.amount)));
 });
 
 test("kategori tiap slot", async () => {

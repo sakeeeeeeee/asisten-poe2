@@ -8,14 +8,15 @@ import { TOOLS } from "./claude/tools.ts";
 import { AppError } from "./core/errors.ts";
 import { listOwned, notAdvised, spend } from "./core/craft.ts";
 import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
+import { planTrade, type TradeSearch, tradeUrl } from "./core/trade.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, View,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeChoices, TradeCurrency, TradeView, TrialResult, View,
 } from "./core/types.ts";
-import { CURRENCIES, INFINITE } from "./core/types.ts";
+import { CURRENCIES, INFINITE, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput } from "./crafts.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
@@ -52,6 +53,9 @@ type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers";
 const CRAFT_CHOICES: CraftChoices = { share: 25, allowRiskyWorn: false, gamePatch: null };
 const SHARES = [10, 25, 50, 100];
 
+/** So many trials take about a quarter of a second. */
+const TRADE_TRIALS = 20;
+
 const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
 
 export class Assistant {
@@ -84,6 +88,8 @@ export class Assistant {
   #claudeWork: Promise<void> = Promise.resolve();
   #rules: CraftRules;
   #done: Done[] = [];
+  /** The last plan for buying, because the player opens it right after seeing it. */
+  #trade: { info: BuildInfo; key: string; plan: TradeSearch } | null = null;
   /** The engine is opening another build, so what it says now is not about `#loaded`. */
   #isLoading = false;
   #shelfRun = 0;
@@ -346,6 +352,88 @@ export class Assistant {
     });
   }
 
+  // ---- Buying ------------------------------------------------------------------
+
+  /** What to search for on the trade site for this slot. */
+  async planTrade(choices: TradeChoices): Promise<TradeAnswer> {
+    try {
+      const { plan, league, cannotOpen } = await this.#planTrade(choices);
+      if ("reason" in plan) return { ok: true, plan, league, cannotOpen };
+      const { query: _query, ...shown } = plan;
+      return { ok: true, plan: shown, league, cannotOpen };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** The address of that search, for the player's browser. Not for the page. */
+  async tradeLink(choices: TradeChoices): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+    try {
+      const { plan, league, cannotOpen } = await this.#planTrade(choices);
+      if ("reason" in plan) return { ok: false, message: plan.reason };
+      if (cannotOpen) return { ok: false, message: cannotOpen };
+      return { ok: true, url: tradeUrl(league, plan.query) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  async #planTrade(choices: TradeChoices): Promise<{ plan: TradeSearch; league: string; cannotOpen: string | null }> {
+    const { slot, target, needsSpeed, currency, amount } = choices;
+    if (!TRADE_TARGETS.includes(target) || !Object.hasOwn(TRADE_CURRENCIES, currency) || !(amount === null || (Number.isSafeInteger(amount) && amount > 0)))
+      throw new AppError("bad_trade_choices", JSON.stringify(choices));
+    for (let attempt = 1; ; attempt++) {
+      const loaded = this.#loaded;
+      const character = this.#active();
+      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+      if (!loaded || !character) throw new AppError("no_build", "no character is loaded");
+      if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
+      const { info } = loaded;
+      const { focus, league } = character;
+      const key = JSON.stringify([slot, target, needsSpeed, currency, amount, focus]);
+      const cannotOpen = info.realm !== null && info.realm !== "PoE2" ? "Karakter ini bukan dari PoE2 di PC, jadi pencariannya tidak bisa dibuka."
+        : !league ? "Nama league-mu belum diketahui. Impor lagi karaktermu dari akunmu di PoB, atau isi nama league-nya di Resource." : null;
+      try {
+        if (this.#trade?.info !== info || this.#trade.key !== key) {
+          const tradeSlot = await this.#service.tradeSlot(slot);
+          const steps = planTrade(tradeSlot, tradeSlot.worn, info, { focus, target, needsSpeed, budget: amount === null ? null : { currency, amount } });
+          let next = steps.next();
+          while (!next.done) {
+            const results: TrialResult[] = [];
+            // In parts, so that a check of an item can come in between.
+            for (let i = 0; i < next.value.length; i += TRADE_TRIALS)
+              results.push(...(await this.#service.tryCrafts(next.value.slice(i, i + TRADE_TRIALS), { later: false })));
+            next = steps.next(results);
+          }
+          if (this.#loaded !== loaded) throw new AppError("superseded", "the character has changed");
+          this.#trade = { info, key, plan: next.value };
+        }
+        return { plan: this.#trade.plan, league, cannotOpen };
+      } catch (error) {
+        if (!(error instanceof AppError && error.code === "superseded") || attempt === 3) throw error;
+      }
+      await this.#changes;
+    }
+  }
+
+  #tradeView(loaded: Loaded | null, resources: Resources): TradeView {
+    const { share } = this.#craftChoices();
+    const { hint } = this.#advisor.result;
+    const slots = (loaded?.info.slots ?? []).map((slot) => {
+      const worn = loaded!.info.gear.find((item) => item.slot === slot);
+      return { slot, worn: worn?.name ?? null, rarity: worn?.rarity ?? "" };
+    });
+    return {
+      slots, share,
+      suggestedSlot: slots.find(({ slot }) => slot === hint?.slot)?.slot ?? slots[0]?.slot ?? null,
+      hasMovementSpeed: loaded?.info.hasMovementSpeed ?? false,
+      budgets: (Object.keys(TRADE_CURRENCIES) as TradeCurrency[]).flatMap((currency) => {
+        const owned = resources.currency[TRADE_CURRENCIES[currency]] ?? 0;
+        return owned > 0 ? [{ currency, owned, amount: Math.max(1, Math.floor((owned * share) / 100)) }] : [];
+      }),
+    };
+  }
+
   // ---- Claude ------------------------------------------------------------------
 
   /** Lets the Claude app on this computer read what is here, or no longer. */
@@ -507,7 +595,7 @@ export class Assistant {
   async #add(name: string, source: Character["source"], xml: string, savedAt: number, signature?: string): Promise<void> {
     await this.#change(async () => {
       if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
-      const character: Character = { id: randomUUID(), name, source, skill: null, fileSkill: null, focus: "seimbang", league: this.#active()?.league ?? "" };
+      const character: Character = { id: randomUUID(), name, source, skill: null, fileSkill: null, focus: "seimbang", league: "" };
       const previous = this.#active();
       this.#stopWatching();
       try {
@@ -518,6 +606,7 @@ export class Assistant {
         throw error;
       }
       await this.#save((state) => {
+        character.league ||= previous?.league ?? ""; // When the build does not say it.
         state.characters.push(character);
         state.activeId = character.id;
       });
@@ -612,6 +701,7 @@ export class Assistant {
         });
     });
     loaded.history = await this.#store.history(character.id);
+    if (!character.league && info.league) await this.#adoptLeague(character, info.league);
 
     const names = info.mismatches.map((m) => m.stat);
     if (names.length > 0)
@@ -620,6 +710,19 @@ export class Assistant {
 
     this.#evaluations.clear();
     this.#evaluateShelf(() => true);
+  }
+
+  /** The build says in which league the character is. What the player wrote down before without a league goes along. */
+  #adoptLeague(character: Character, league: string): Promise<void> {
+    return this.#save((state) => {
+      character.league = league;
+      const [unnamed, named] = [state.resources[""], state.resources[league]];
+      const isEmpty = (resources?: Resources) => !resources || (Object.keys(resources.currency).length === 0 && resources.items.length === 0);
+      if (isEmpty(unnamed) || !isEmpty(named)) return;
+      state.resources[league] = unnamed;
+      delete state.resources[""];
+      this.#done = this.#done.map((done) => (done.league === "" ? { ...done, league } : done));
+    });
   }
 
   /** Compares the item, and once more with the quality and runes of the worn one when that can matter. */
@@ -703,6 +806,7 @@ export class Assistant {
       leagues: Object.keys(state.resources).filter(Boolean).sort(),
       resources,
       craft: this.#craftView(resources),
+      trade: this.#tradeView(loaded, resources),
       claude: { isAllowed: state.claude?.isAllowed ?? false, lastRead: this.#claudeRead, problem: this.#claudeProblem },
       craftNames: this.#craftNames,
     };

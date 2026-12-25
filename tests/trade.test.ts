@@ -8,33 +8,34 @@ import type { BuildInfo, CraftTarget, NoTradePlan, Side, Stats, TradePlan, Trade
 // worth a number of percent.
 
 const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"];
-const nilai = (score: number, unmet: Unmet[] = []): TrialNumbers => {
-  const stats = (n: number) => ({ Life: 1, ...Object.fromEntries(HITS.map((t) => [`${t}MaximumHitTaken`, 1000 * (1 + n / 100)])) }) as Stats;
+/** fire: the resistance before and after. */
+const nilai = (score: number, unmet: Unmet[] = [], fire = [75, 75]): TrialNumbers => {
+  const stats = (n: number, i = 0) => ({ Life: 1, FireResist: fire[i], ColdResist: 40, LightningResist: 40, ...Object.fromEntries(HITS.map((t) => [`${t}MaximumHitTaken`, 1000 * (1 + n / 100)])) }) as Stats;
   const dps = { value: null, kind: "skill" } as const;
   const caps = { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 };
-  return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet, skillBlocked: null };
+  return { before: stats(0), after: stats(score, 1), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet, skillBlocked: null };
 };
-const stat = (id: string, amount: number, text = `+${amount} to ${id}`, side: Side = "Prefix"): TradeStat => ({ modId: id, tradeId: `explicit.stat_${id}`, side, text, amount });
+const stat = (id: string, amount: number, text = `+${amount} to ${id}`, side: Side = "Prefix"): TradeStat => ({ modId: id, tradeId: `explicit.stat_${id}`, side, text, amount, half: null });
 const INFO = { level: 18, attributes: { Str: 33, Dex: 48, Int: 36 } } as BuildInfo;
 const PILIHAN: TradeOptions = { focus: "seimbang", target: 5, needsSpeed: false, budget: null };
 const ring = (ubah: Partial<TradeSlot> = {}): TradeSlot => ({
-  slot: "Ring 1", category: "accessory.ring", hasNeeds: false, bases: ["Two-Stone Ring", "Dusk Ring"].map((base) => ({ id: `base:Ring 1:${base}`, slot: "Ring 1", base })),
+  slot: "Ring 1", worn: null, category: "accessory.ring", hasNeeds: false, bases: ["Two-Stone Ring", "Dusk Ring"].map((base) => ({ id: `base:Ring 1:${base}`, slot: "Ring 1", base })),
   stats: [stat("cold", 8.5), stat("life", 39), stat("fire", 15, "+15% to Fire Resistance", "Suffix"), stat("rarity", 9)], weaponDps: null,
-  attributes: { Str: "explicit.stat_str", Dex: "explicit.stat_dex" }, movementSpeed: null, ...ubah,
+  totals: { Str: "pseudo.str", Dex: "pseudo.dex", Fire: "pseudo.fire" }, movementSpeed: null, ...ubah,
 });
 const lama = (ubah: Partial<CraftTarget> = {}): CraftTarget => ({
   id: "worn:Ring 1", slot: "Ring 1", itemName: "Ring Lama", rarity: "MAGIC", isLocked: false, sockets: [], open: { Prefix: 0, Suffix: 0 }, mods: [], hasRanges: true, unread: [], ...ubah,
 });
 /** bases and stats: what each is worth. */
-type Mesin = { bases?: Record<string, number | { score: number; unmet: Unmet[] } | { error: string }>; stats?: Record<string, number>; hilang?: number[] };
+type Mesin = { bases?: Record<string, number | { score: number; unmet?: Unmet[]; fire?: number[] } | { error: string }>; stats?: Record<string, number>; hilang?: number[] };
 const BIASA: Mesin = { bases: { "Two-Stone Ring": 1.1, "Dusk Ring": -1.7 }, stats: { cold: 8.8, life: 4.2, fire: 1.8, rarity: 0 } };
 function rencana(slot: TradeSlot, worn: CraftTarget | null = lama(), mesin: Mesin = BIASA, pilihan: Partial<TradeOptions> = {}) {
   const coba = (trials: Trial[]): TrialResult[] => trials.map(({ target, change }) => {
     if (target.startsWith("worn:")) return nilai(-(mesin.hilang?.[change.remove?.[0] ?? -1] ?? 0));
     const dasar = mesin.bases![target.split(":")[2]];
     if (typeof dasar !== "number" && "error" in dasar) return dasar;
-    const { score, unmet } = typeof dasar === "number" ? { score: dasar, unmet: [] } : dasar;
-    return nilai(score + (change.add ?? []).reduce((n, { modId }) => n + mesin.stats![modId], 0), unmet);
+    const { score, unmet, fire } = typeof dasar === "number" ? { score: dasar } : dasar;
+    return nilai(score + (change.add ?? []).reduce((n, { modId }) => n + mesin.stats![modId], 0), unmet, fire);
   });
   const langkah = planTrade(slot, worn, INFO, { ...PILIHAN, ...pilihan });
   let next = langkah.next();
@@ -52,6 +53,15 @@ test("perhiasan: jumlah berbobot, dengan batas dari item dasar yang paling jelek
   assert.deepEqual(r.wanted, [{ text: "+8.5 to cold", gain: 8.8 }, { text: "+39 to life", gain: 4.2 }, { text: "+15% to Fire Resistance", gain: 1.8 }]);
   assert.deepEqual([r.slot, r.worn, r.weaponDps, r.level, r.required, r.warnings], ["Ring 1", "Ring Lama", null, 18, [], []]);
   assert.deepEqual([r.query.status, r.query.filters.type_filters.filters], [{ option: "securable" }, { category: { option: "accessory.ring" }, rarity: { option: "nonunique" } }]);
+});
+
+test("bobotnya memakai yang paling hati-hati dari dua angka", () => {
+  // Resistances add more and more, and stop adding at the cap. A lower roll must not count for too much.
+  const separuh = (s: TradeStat): TradeStat => ({ ...s, half: { modId: `${s.modId}/2`, roll: 1, amount: s.amount / 2 } });
+  const stats = [separuh(stat("cold", 40)), separuh(stat("fire", 40)), separuh(stat("life", 40))];
+  const r = jadi(ring({ stats }), lama(), { ...BIASA, stats: { cold: 12, "cold/2": 3, fire: 8, "fire/2": 8, life: 4, "life/2": 0 } });
+  assert.deepEqual(r.wanted.map((w) => w.gain), [12, 8, 4]);
+  assert.deepEqual(r.query.stats[0].filters.map((f: any) => f.value.weight), [0.15, 0.2, 0.001]);
 });
 
 test("paling banyak dua belas stat, yang paling berpengaruh", () => {
@@ -76,9 +86,25 @@ const strKurang = (n: number): Unmet => ({ what: "Str", needs: 25, has: 25 - n, 
 test("atribut yang hilang bersama gear lama jadi syarat wajib", () => {
   const mesin: Mesin = { ...BIASA, bases: { "Two-Stone Ring": { score: 1.1, unmet: [strKurang(3)] }, "Dusk Ring": { score: -1.7, unmet: [strKurang(5)] } } };
   const r = rencana(ring(), lama(), mesin) as TradePlan & { query: any };
-  assert.deepEqual(r.required, ["Strength minimal +3, karena support gem-mu memakai Strength dari Ring Lama"]);
-  assert.deepEqual(r.query.stats.at(-1), { type: "and", filters: [{ id: "explicit.stat_str", value: { min: 3 } }] });
-  assert.match(tidak(ring({ attributes: {} }), lama(), mesin), /Strength minimal \+3.*tidak bisa muncul/);
+  // The site adds up all lines of an item, also those of its base, so the base that lacks the most counts.
+  assert.deepEqual(r.required, ["Strength minimal +5, karena support gem-mu memakai Strength dari Ring Lama"]);
+  assert.deepEqual(r.query.stats.at(-1), { type: "and", filters: [{ id: "pseudo.str", value: { min: 5 } }] });
+  assert.match(tidak(ring({ totals: {} }), lama(), mesin), /Strength minimal \+5.*tidak bisa muncul/);
+  // One base gives enough Strength of its own: others still have to.
+  const cukup = { ...BIASA, bases: { "Two-Stone Ring": 1.1, "Dusk Ring": { score: -1.7, unmet: [strKurang(4)] } } };
+  assert.match(jadi(ring(), lama(), cukup).required.join(), /Strength minimal \+4/);
+});
+
+test("resistance yang sudah penuh berkat gear lama harus tetap penuh", () => {
+  const mesin: Mesin = { ...BIASA, bases: { "Two-Stone Ring": { score: 1.1, fire: [75, 61] }, "Dusk Ring": { score: -1.7, fire: [80, 57.5] } } };
+  const r = jadi(ring(), lama(), mesin);
+  assert.deepEqual(r.required, ["Fire Resistance minimal +18%, karena Ring Lama yang menjaganya di batas 75%"]);
+  assert.deepEqual(r.query.stats.at(-1), { type: "and", filters: [{ id: "pseudo.fire", value: { min: 18 } }] });
+  // Not full before, or still full after.
+  for (const fire of [[74, 40], [90, 75]]) assert.deepEqual(jadi(ring(), lama(), { ...BIASA, bases: { "Two-Stone Ring": { score: 1, fire }, "Dusk Ring": 1 } }).required, []);
+  // A slot that cannot have it: only a warning.
+  const tanpa = jadi(ring({ totals: {} }), lama(), mesin);
+  assert.deepEqual([tanpa.required, tanpa.warnings], [[], ["Tanpa Ring Lama, Fire Resistance-mu turun ke bawah batas 75%, dan gear di slot ini tidak bisa menggantinya"]]);
 });
 
 test("boots dengan Movement Speed", () => {
@@ -99,7 +125,7 @@ test("peringatan tentang gear yang diganti", () => {
 
 test("tidak ada pencarian kalau hasilnya pasti kosong", () => {
   const bagus = { bases: { "Two-Stone Ring": -20, "Dusk Ring": -25 }, stats: BIASA.stats };
-  assert.equal(tidak(ring(), lama(), bagus), "Tidak ada gabungan stat yang mencapai +5% di slot ini, jadi gear-mu sudah sangat bagus. Coba target yang lebih rendah atau slot lain.");
+  assert.equal(tidak(ring(), lama(), bagus), "Hampir tidak ada gabungan stat yang mencapai +5% di slot ini, jadi gear-mu sudah sangat bagus. Coba target yang lebih rendah atau slot lain.");
   // Three prefixes at most: 3 x 8 from -20 is not enough, with two suffixes it is.
   const stats = [1, 2, 3, 4, 5].map((n) => stat(`p${n}`, 1)); const suffix = [1, 2].map((n) => stat(`s${n}`, 1, "+1 to x", "Suffix"));
   const mesin = { bases: { "Two-Stone Ring": -20, "Dusk Ring": -20 }, stats: Object.fromEntries([...stats, ...suffix].map((s) => [s.modId, 8])) };

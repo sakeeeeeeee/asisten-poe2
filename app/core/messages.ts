@@ -20,6 +20,8 @@ const MESSAGES: Record<string, string> = {
   bad_resources: "Jumlah harus angka bulat, 0 atau lebih.",
   old_rules: "Aturan di file ini lebih lama dari yang sedang dipakai, jadi tidak dimasukkan.",
   bad_craft_options: "Pilihan itu tidak dikenal. Patch ditulis seperti 1.0.1.",
+  bad_slot: "Slot itu tidak ada di karaktermu sekarang. Pilih slot lain.",
+  bad_trade_choices: "Batas belanja harus angka bulat, 1 atau lebih, atau dikosongkan.",
   old_suggestion: "Saran itu sudah berubah. Lihat lagi langkah yang tampil sekarang.",
   superseded: "Karaktermu baru saja berubah. Coba sekali lagi.",
 };

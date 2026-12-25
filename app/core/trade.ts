@@ -2,16 +2,18 @@
 // internet: the whole search is in the address, and the player's browser opens it.
 //
 // The site can add up stats, each with its own weight. With the value of a point of each stat as its
-// weight, the sum is about the value of an item without its base. For weapons that does not work,
+// weight, the sum is about the value of an item without its base. Points are not all worth the same:
+// each point of a resistance adds more than the one before, up to the cap. So the weight is the least
+// that a point is worth, and an item can only turn out better than the search says. For weapons that does not work,
 // because their stats multiply each other; there the DPS of the weapon says more.
 import { gzipSync } from "node:zlib";
 import { isDone, removalTrials, uncountedMods } from "./craft.ts";
 import { round1 } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import type {
-  Attribute, BuildInfo, CraftTarget, Focus, NoTradePlan, TradeChoices, TradeCurrency, TradePlan, TradeSlot, Trial, TrialNumbers, TrialResult,
+  Attribute, BuildInfo, CraftTarget, Focus, NoTradePlan, TradeChoices, TradeCurrency, TradePlan, TradeSlot, Trial, TrialResult,
 } from "./types.ts";
-import { weigh } from "./verdict.ts";
+import { belowCap, ELEMENTS, weigh } from "./verdict.ts";
 
 const LIMITS = thresholds.trade;
 const SITE = "https://www.pathofexile.com/trade2/search/poe2/";
@@ -26,8 +28,11 @@ export type TradeOptions = {
   budget: { currency: TradeCurrency; amount: number } | null;
 };
 
+/** What to search for, with the search itself as the site knows it. */
+export type TradeSearch = (TradePlan & { query: object }) | NoTradePlan;
+
 /** Asks for trials, and ends with what to search for. */
-export type TradePlanning = Generator<Trial[], (TradePlan & { query: object }) | NoTradePlan, TrialResult[]>;
+export type TradePlanning = Generator<Trial[], TradeSearch, TrialResult[]>;
 
 export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: BuildInfo, options: TradeOptions): TradePlanning {
   const none = (reason: string): NoTradePlan => ({ slot: slot.slot, worn: worn?.itemName ?? null, reason });
@@ -45,12 +50,29 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
 
   const required: string[] = [];
   const must: { id: string; value: { min: number } }[] = [];
-  for (const { attribute, amount, who } of listMissing(bases.map(({ result }) => result))) {
-    const text = `${ATTRIBUTES[attribute]} minimal +${amount}, karena ${who} memakai ${ATTRIBUTES[attribute]} dari ${worn?.itemName ?? "gear lamamu"}`;
-    const id = slot.attributes[attribute];
+  const warnings = worn ? describeWorn(worn, uncountedMods(worn, results.slice(slot.bases.length)) ?? []) : [];
+  // What the worn item holds up has to come back. The site adds up all lines of an item, also those of
+  // its base, so the base that lacks the most counts.
+  const old = worn?.itemName ?? "gear lamamu";
+  for (const attribute of Object.keys(ATTRIBUTES) as Attribute[]) {
+    const [most] = bases.flatMap(({ result }) => result.unmet.filter(({ what }) => what === attribute)).sort((a, b) => b.needs - b.has - (a.needs - a.has));
+    if (!most) continue;
+    const amount = Math.ceil(most.needs - most.has);
+    const text = `${ATTRIBUTES[attribute]} minimal +${amount}, karena ${most.item === SUPPORT_GEMS ? "support gem-mu" : most.item} memakai ${ATTRIBUTES[attribute]} dari ${old}`;
+    const id = slot.totals[attribute];
     if (!id) return none(`Gear pengganti di slot ini butuh ${text}, tapi stat itu tidak bisa muncul di sini.`);
     required.push(text);
     must.push({ id, value: { min: amount } });
+  }
+  for (const element of ELEMENTS) {
+    const amount = Math.ceil(Math.max(...bases.map(({ result }) => belowCap(result, element))));
+    if (amount === 0) continue;
+    const cap = bases[0].result.resistCaps.after[element];
+    const id = slot.totals[element];
+    if (id) {
+      required.push(`${element} Resistance minimal +${amount}%, karena ${old} yang menjaganya di batas ${cap}%`);
+      must.push({ id, value: { min: amount } });
+    } else warnings.push(`Tanpa ${old}, ${element} Resistance-mu turun ke bawah batas ${cap}%, dan gear di slot ini tidak bisa menggantinya`);
   }
   if (options.needsSpeed && slot.movementSpeed) {
     required.push(`Movement Speed minimal ${LIMITS.speed}%`);
@@ -64,23 +86,28 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
   if (slot.weaponDps !== null) {
     weaponDps = { least: round1(slot.weaponDps * (1 + LIMITS.weaponDps / 100)), now: round1(slot.weaponDps) };
   } else {
-    const tried = yield slot.stats.map(({ modId }) => ({ target: best.id, change: { toRare: true, add: [{ modId, roll: 1 }] } }));
+    const halves = slot.stats.flatMap(({ half }) => (half ? [half] : []));
+    const tried = yield [...slot.stats.map(({ modId }) => ({ modId, roll: 1 as const })), ...halves.map(({ modId, roll }) => ({ modId, roll }))]
+      .map((mod) => ({ target: best.id, change: { toRare: true, add: [mod] } }));
+    const gainOf = (result: TrialResult) => (isDone(result) ? round1(weigh(result, options.focus).score - best.score) : 0);
     const useful = slot.stats.flatMap((stat, i) => {
-      const result = tried[i];
-      const gain = isDone(result) ? round1(weigh(result, options.focus).score - best.score) : 0;
-      return gain >= LIMITS.smallest ? [{ ...stat, gain }] : [];
+      const gain = gainOf(tried[i]);
+      if (gain < LIMITS.smallest) return [];
+      const perPoint = [gain / stat.amount, ...(stat.half ? [gainOf(tried[slot.stats.length + halves.indexOf(stat.half)]) / stat.half.amount] : [])];
+      return [{ ...stat, gain, weight: Math.max(0.001, Math.round(Math.min(...perPoint) * 1000) / 1000) }];
     }).sort((a, b) => b.gain - a.gain);
+    // What comes up must be better on any base, also on the worst one.
+    const least = round1(options.target - worst.score);
     // An item has at most three modifiers on each side.
-    const most = (["Prefix", "Suffix"] as const).flatMap((side) => useful.filter((stat) => stat.side === side).slice(0, 3));
-    if (best.score + most.reduce((sum, { gain }) => sum + gain, 0) < options.target)
-      return none(`Tidak ada gabungan stat yang mencapai +${options.target}% di slot ini, jadi gear-mu sudah sangat bagus. Coba target yang lebih rendah atau slot lain.`);
+    const most = (["Prefix", "Suffix"] as const).flatMap((side) => useful.filter((stat) => stat.side === side).map(({ weight, amount }) => weight * amount).sort((a, b) => b - a).slice(0, 3));
+    if (most.reduce((sum, value) => sum + value, 0) < least)
+      return none(`Hampir tidak ada gabungan stat yang mencapai +${options.target}% di slot ini, jadi gear-mu sudah sangat bagus. Coba target yang lebih rendah atau slot lain.`);
     const chosen = useful.slice(0, LIMITS.stats);
     wanted = chosen.map(({ text, gain }) => ({ text, gain }));
     groups.push({
       type: "weight",
-      // What comes up must be better on any base, also on the worst one.
-      value: { min: round1(options.target - worst.score) },
-      filters: chosen.map(({ tradeId, gain, amount }) => ({ id: tradeId, value: { weight: Math.max(0.001, Math.round((gain / amount) * 1000) / 1000) } })),
+      value: { min: least },
+      filters: chosen.map(({ tradeId, weight }) => ({ id: tradeId, value: { weight } })),
     });
   }
   if (must.length > 0) groups.push({ type: "and", filters: must });
@@ -92,7 +119,7 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
     worn: worn?.itemName ?? null,
     wanted, weaponDps, required,
     level: info.level,
-    warnings: worn ? describeWorn(worn, uncountedMods(worn, results.slice(slot.bases.length)) ?? []) : [],
+    warnings,
     query: {
       // Only what can be bought without the seller.
       status: { option: "securable" },
@@ -105,18 +132,6 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
       },
     },
   };
-}
-
-/** The attributes that other gear or gems lack once the worn item is gone, whatever comes in its place. */
-function listMissing(results: TrialNumbers[]): { attribute: Attribute; amount: number; who: string }[] {
-  const lacks = (result: TrialNumbers, attribute: string) => result.unmet.filter(({ what }) => what === attribute).sort((a, b) => b.needs - b.has - (a.needs - a.has))[0];
-  return (Object.keys(ATTRIBUTES) as Attribute[]).flatMap((attribute) => {
-    // Some bases give attributes themselves, so the one that lacks the least counts.
-    const missing = results.map((result) => lacks(result, attribute));
-    if (missing.some((entry) => !entry)) return [];
-    const least = missing.reduce((a, b) => (b!.needs - b!.has < a!.needs - a!.has ? b : a))!;
-    return [{ attribute, amount: Math.ceil(least.needs - least.has), who: least.item === SUPPORT_GEMS ? "support gem-mu" : least.item }];
-  });
 }
 
 function describeWorn({ itemName, rarity, unread }: CraftTarget, uncounted: string[]): string[] {

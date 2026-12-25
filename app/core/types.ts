@@ -41,6 +41,8 @@ export type BuildInfo = {
   gear: GearItem[];
   /** Where gear can go: of the weapon slots only those that the main skill uses, and not when they are empty. */
   slots: string[];
+  /** Whether the boots have movement speed, which does not count in the value of an item. */
+  hasMovementSpeed: boolean;
   /** Of the character that was imported from the player's account, or null. */
   league: string | null;
   realm: string | null;
@@ -273,6 +275,8 @@ export type DataAnswer = { total: number; perKind: Partial<Record<DataKind, numb
 
 // ---- Buying --------------------------------------------------------------------
 
+export type Element = "Fire" | "Cold" | "Lightning";
+
 /** A stat that an item for the slot can have, as the trade site knows it. */
 export type TradeStat = {
   modId: string;
@@ -283,10 +287,14 @@ export type TradeStat = {
    * average, like on the trade site. */
   text: string;
   amount: number;
+  /** The modifier for the same stat that gives about half of that, when there is one. */
+  half: { modId: string; roll: 0 | 1; amount: number } | null;
 };
 
 export type TradeSlot = {
   slot: string;
+  /** The item in use. */
+  worn: CraftTarget | null;
   /** The category on the trade site, for example "accessory.ring". */
   category: string;
   /** Whether such items can need attributes. The site finds no rings at all with a limit for those. */
@@ -296,8 +304,9 @@ export type TradeSlot = {
   stats: TradeStat[];
   /** Of the weapon in use, when the main skill attacks with it. */
   weaponDps: number | null;
-  /** The stats for attributes and movement speed, when an item for this slot can have them. */
-  attributes: Partial<Record<Attribute, string>>;
+  /** What the trade site calls the total of an attribute or a resistance on an item, for those that an
+   * item for this slot can have. */
+  totals: Partial<Record<Attribute | Element, string>>;
   movementSpeed: string | null;
 };
 
@@ -333,6 +342,23 @@ export type TradePlan = {
 
 /** There is nothing to search for, and why. */
 export type NoTradePlan = { slot: string; worn: string | null; reason: string };
+
+export type TradeAnswer =
+  /** cannotOpen: why the search cannot be opened although there is a plan, or null. */
+  | { ok: true; plan: TradePlan | NoTradePlan; league: string; cannotOpen: string | null }
+  | { ok: false; message: string };
+
+/** What the player can choose from on the screen "Beli". */
+export type TradeView = {
+  slots: { slot: string; worn: string | null; rarity: string }[];
+  /** The slot that is easiest to improve. */
+  suggestedSlot: string | null;
+  /** Whether the boots have movement speed now, so that new ones should have it too. */
+  hasMovementSpeed: boolean;
+  /** What the player has, with how much of it one purchase may take. */
+  budgets: { currency: TradeCurrency; owned: number; amount: number }[];
+  share: CraftChoices["share"];
+};
 
 // ---- What the app keeps -------------------------------------------------------
 
@@ -497,6 +523,7 @@ export type View = {
   leagues: string[];
   resources: Resources;
   craft: CraftView;
+  trade: TradeView;
   claude: ClaudeView;
   craftNames: { runes: string[]; essences: string[] };
 };

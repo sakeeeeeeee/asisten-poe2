@@ -3,7 +3,7 @@
 import { formatNumber, percent, round1, signed } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import {
-  type CompareResult, type Focus, INFINITE, type ItemVerdict, type SlotResult, type SlotVerdict, type Stats, type Unmet,
+  type CompareResult, type Element, type Focus, INFINITE, type ItemVerdict, type SlotResult, type SlotVerdict, type Stats, type Unmet,
   type Verdict,
 } from "./types.ts";
 
@@ -18,7 +18,7 @@ type Context = {
 };
 
 const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
-const ELEMENTS = ["Fire", "Cold", "Lightning"] as const;
+export const ELEMENTS = ["Fire", "Cold", "Lightning"] as const;
 const RESISTS = [...ELEMENTS, "Chaos"] as const;
 const ATTRIBUTES = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };
 const BEST_FIRST: Verdict[] = ["PAKAI", "SIMPAN", "TERGANTUNG", "LEWATI"];
@@ -56,10 +56,7 @@ function judgeSlot(slot: SlotResult, item: CompareResult, context: Context, matc
   const level = slot.unmet.find((unmet) => unmet.what === "level");
   const attributes = slot.unmet.filter((unmet) => unmet.what !== "level");
   const isBlocked = isSkillLost || attributes.length > 0;
-  const lostCaps = ELEMENTS.filter((type) => {
-    const [before, after] = [slot.before[`${type}Resist`], slot.after[`${type}Resist`]];
-    return before >= slot.resistCaps.before[type] && after < before && after < slot.resistCaps.after[type];
-  });
+  const lostCaps = ELEMENTS.filter((type) => belowCap(slot, type) > 0);
 
   let verdict = byScore(numbers.score);
   const lostOnScore = !isBlocked && verdict === "LEWATI";
@@ -110,6 +107,12 @@ function judgeSlot(slot: SlotResult, item: CompareResult, context: Context, matc
     notes,
     lostOnScore,
   };
+}
+
+/** By how much a resistance that was full is no longer, or 0. */
+export function belowCap({ before, after, resistCaps }: Pick<SlotResult, "before" | "after" | "resistCaps">, type: Element): number {
+  const [had, has] = [before[`${type}Resist`], after[`${type}Resist`]];
+  return had >= resistCaps.before[type] && has < had ? Math.max(0, resistCaps.after[type] - has) : 0;
 }
 
 const byScore = (score: number): Verdict =>

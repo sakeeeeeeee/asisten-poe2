@@ -294,6 +294,8 @@ return function(api, core)
 		return target
 	end
 
+	core.describeTarget = describeTarget
+
 	-- params.shelf: { { id, text }, ... }. An item that PoB cannot read is left out.
 	function api.methods.craftTargets(params)
 		local loaded = core.loaded()

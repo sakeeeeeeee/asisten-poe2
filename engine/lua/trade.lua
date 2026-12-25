@@ -3,7 +3,15 @@
 
 -- core: what api.lua shares; see the end of that file.
 return function(api, core)
-	local ATTRIBUTE_GROUPS = { Strength = "Str", Dexterity = "Dex", Intelligence = "Int" }
+	-- What the site calls the total of all lines of an item, and the modifiers that add to it.
+	local TOTALS = {
+		Str = { id = "pseudo.pseudo_total_strength", groups = { "Strength", "AllAttributes" } },
+		Dex = { id = "pseudo.pseudo_total_dexterity", groups = { "Dexterity", "AllAttributes" } },
+		Int = { id = "pseudo.pseudo_total_intelligence", groups = { "Intelligence", "AllAttributes" } },
+		Fire = { id = "pseudo.pseudo_total_fire_resistance", groups = { "FireResistance", "AllResistances" } },
+		Cold = { id = "pseudo.pseudo_total_cold_resistance", groups = { "ColdResistance", "AllResistances" } },
+		Lightning = { id = "pseudo.pseudo_total_lightning_resistance", groups = { "LightningResistance", "AllResistances" } },
+	}
 
 	-- Weapons for casters: their own damage does not count for spells.
 	local CASTER_WEAPONS = { Wand = true, Staff = true, Sceptre = true }
@@ -42,36 +50,73 @@ return function(api, core)
 		return tonumber(text:match("%d+%.?%d*"))
 	end
 
-	-- For each stat the modifier with the highest level that this character can come across.
-	local function listStats(items, level)
-		local best = {}
+	-- The modifiers that this character can come across, by the stat that they give, the highest level first.
+	local function listMods(items, level)
+		local byStat, seen = {}, {}
 		for _, item in ipairs(items) do
 			for modId, mod in pairs(item.affixes or {}) do
-				if (mod.type == "Prefix" or mod.type == "Suffix") and mod.level <= level and item:GetModSpawnWeight(mod) > 0 then
+				if not seen[modId] and (mod.type == "Prefix" or mod.type == "Suffix") and mod.level <= level and item:GetModSpawnWeight(mod) > 0 then
+					seen[modId] = true
 					local tradeId = tradeIdOf(mod)
-					local other = tradeId and best[tradeId]
-					if tradeId and (not other or mod.level > other.mod.level or mod.level == other.mod.level and modId > other.modId) then
-						best[tradeId] = { modId = modId, mod = mod }
+					if tradeId then
+						byStat[tradeId] = byStat[tradeId] or {}
+						table.insert(byStat[tradeId], { modId = modId, mod = mod })
 					end
 				end
 			end
 		end
-		local stats, attributes, movementSpeed = setmetatable({}, { __jsontype = "array" }), setmetatable({}, { __jsontype = "object" }), nil
-		for tradeId, entry in pairsSortByKey(best) do
-			local text = itemLib.applyRange(entry.mod[1], 1)
+		for _, mods in pairs(byStat) do
+			table.sort(mods, function(a, b)
+				if a.mod.level ~= b.mod.level then
+					return a.mod.level > b.mod.level
+				end
+				return a.modId > b.modId
+			end)
+		end
+		return byStat
+	end
+
+	-- What gives closest to half of the amount: another modifier, or the lowest roll of the same one.
+	local function findHalf(mods, amount)
+		local half
+		for i, entry in ipairs(mods) do
+			local roll = i == 1 and 0 or 1
+			local other = amountOf(itemLib.applyRange(entry.mod[1], roll))
+			if other and other > 0 and other < amount and (not half or math.abs(other - amount / 2) < math.abs(half.amount - amount / 2)) then
+				half = { modId = entry.modId, roll = roll, amount = other }
+			end
+		end
+		return half
+	end
+
+	-- For each stat what the modifier with the highest level gives.
+	local function listStats(items, level)
+		local null = require("dkjson").null
+		local stats, groups, movementSpeed = setmetatable({}, { __jsontype = "array" }), {}, nil
+		for tradeId, mods in pairsSortByKey(listMods(items, level)) do
+			local best = mods[1]
+			local text = itemLib.applyRange(best.mod[1], 1)
 			local amount = amountOf(text)
 			if amount and amount > 0 then
-				table.insert(stats, { modId = entry.modId, tradeId = tradeId, side = entry.mod.type, text = text, amount = amount })
+				table.insert(stats, {
+					modId = best.modId, tradeId = tradeId, side = best.mod.type, text = text, amount = amount,
+					half = findHalf(mods, amount) or null,
+				})
 			end
-			local attribute = ATTRIBUTE_GROUPS[entry.mod.group]
-			if attribute then
-				attributes[attribute] = tradeId
-			end
-			if entry.mod.group == "MovementVelocity" then
+			groups[best.mod.group] = true
+			if best.mod.group == "MovementVelocity" then
 				movementSpeed = tradeId
 			end
 		end
-		return stats, attributes, movementSpeed
+		local totals = setmetatable({}, { __jsontype = "object" })
+		for name, total in pairs(TOTALS) do
+			for _, group in ipairs(total.groups) do
+				if groups[group] then
+					totals[name] = total.id
+				end
+			end
+		end
+		return stats, totals, movementSpeed
 	end
 
 	function api.methods.tradeSlot(params)
@@ -100,7 +145,7 @@ return function(api, core)
 				table.insert(items, core.normalItem(loaded, base.base))
 			end
 		end
-		local stats, attributes, movementSpeed = listStats(items, build.characterLevel)
+		local stats, totals, movementSpeed = listStats(items, build.characterLevel)
 
 		local weaponDps
 		local weapon = worn and worn.base.weapon and not CASTER_WEAPONS[worn.base.type] and worn.weaponData
@@ -109,12 +154,13 @@ return function(api, core)
 		end
 		return {
 			slot = slotName,
+			worn = worn and core.describeTarget("worn:" .. slotName, slotName, worn) or require("dkjson").null,
 			category = category,
 			hasNeeds = category:match("^weapon%.") ~= nil or category:match("^armour%.") ~= nil,
 			bases = bases,
 			stats = stats,
 			weaponDps = weaponDps or require("dkjson").null,
-			attributes = attributes,
+			totals = totals,
 			movementSpeed = movementSpeed or require("dkjson").null,
 		}
 	end

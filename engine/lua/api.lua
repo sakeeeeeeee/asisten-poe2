@@ -316,6 +316,19 @@ local function usedSlots(build)
 	return slotNames
 end
 
+-- Whether the boots have it, because it does not count in the value of an item.
+local function hasMovementSpeed(build)
+	local boots = build.itemsTab.items[build.itemsTab.slots["Boots"].selItemId]
+	for _, modLines in ipairs(boots and { boots.explicitModLines, boots.implicitModLines, boots.enchantModLines } or {}) do
+		for _, modLine in ipairs(modLines) do
+			if modLine.line:match("increased Movement Speed") and boots:CheckModLineVariant(modLine) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- Where the character can wear something. An empty weapon slot is left out: what fits there depends on
 -- the other hand and on the skill.
 local function listSlots(build)
@@ -363,6 +376,7 @@ function api.loadBuild(xml, choice)
 		attributes = { Str = toJsonNumber(output.Str), Dex = toJsonNumber(output.Dex), Int = toJsonNumber(output.Int) },
 		gear = listGear(build),
 		slots = listSlots(build),
+		hasMovementSpeed = hasMovementSpeed(build),
 		league = build.importTab and build.importTab.lastLeague or json.null,
 		realm = build.importTab and build.importTab.lastRealm or json.null,
 		mismatches = mismatches,
