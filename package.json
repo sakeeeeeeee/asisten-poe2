@@ -17,13 +17,17 @@
     "package": "node scripts/package-app.ts"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
     "@electron/packager": "20.3.1",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@types/node": "24.19.5",
     "electron": "45.8.2",
     "esbuild": "0.28.2",
     "node": "24.24.0",
     "playwright-core": "1.66.1",
     "preact": "11.3.0",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "zod": "4.6.7"
   }
 }

@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildInfo, CompareResult, CraftTarget, EssenceMod, PoolEntry, SkillChoice, SkillDps, Trial, TrialResult,
+  BaseTarget, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, GearDetail, PoolEntry, SkillChoice, SkillDps, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -122,6 +122,16 @@ export class EngineService {
   /** About 10 ms for each trial, or 300 ms with `exact`: then the item is really worn. */
   tryCrafts(trials: Trial[], options: { exact?: boolean } = {}): Promise<TrialResult[]> {
     return this.#later((engine) => this.#call(engine, "tryCrafts", { trials, ...options }));
+  }
+
+  /** Everything that is on the gear in use, and in the other weapon set. */
+  gearDetails(): Promise<GearDetail[]> {
+    return this.#later((engine) => this.#call(engine, "gearDetails"));
+  }
+
+  /** Looks in PoB's data. Fails with `bad_query`, and says what it can be. */
+  searchData(query: DataQuery): Promise<DataAnswer> {
+    return this.#enqueue({ later: true, run: (engine) => this.#call(engine, "searchData", query) });
   }
 
   /** The names of all runes and essences that PoB knows. */

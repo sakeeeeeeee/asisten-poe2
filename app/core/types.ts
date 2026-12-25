@@ -224,6 +224,48 @@ export type Outcome = {
   blocked: string | null;
 };
 
+// ---- Looking things up ----------------------------------------------------------
+
+/** One item that the character wears, with everything that is on it. */
+export type GearDetail = {
+  slot: string;
+  /** false for the weapon set that the main skill does not use: that one is not in the numbers. */
+  isUsed: boolean;
+  name: string;
+  base: string;
+  rarity: Rarity;
+  quality: number;
+  itemLevel: number | null;
+  isLocked: boolean;
+  sockets: (string | null)[];
+  /** bonded: only works for a character that something gives the use of it. isRead: whether PoB
+   * understands the line, so that it can be in the numbers. */
+  lines: { text: string; kind: "implicit" | "explicit" | "rune" | "bonded" | "enchant"; isRead: boolean }[];
+};
+
+export const DATA_KINDS = ["stat", "base", "unique", "rune", "essence", "gem"] as const;
+export type DataKind = (typeof DATA_KINDS)[number];
+
+/** itemType: PoB's name for a type of items, for example "Boots". Only for stats and bases. */
+export type DataQuery = { text: string; kind?: DataKind; itemType?: string };
+
+export type DataEntry = {
+  kind: DataKind;
+  name: string;
+  /** "Prefix" or "Suffix" for a stat, the type for a base, the base for a unique, the tags for a gem. */
+  detail: string;
+  /** From this item level a stat can appear. For the others: what the character needs. */
+  level: number | null;
+  lines: string[];
+  /** For a stat: the types of items on which it can appear by chance, according to PoB. */
+  itemTypes: string[];
+  /** Whether an item only has some of the lines. */
+  isChoice: boolean;
+};
+
+/** At most 20 entries, the best matches first. */
+export type DataAnswer = { total: number; perKind: Partial<Record<DataKind, number>>; entries: DataEntry[] };
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {

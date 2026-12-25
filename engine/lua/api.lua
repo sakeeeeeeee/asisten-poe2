@@ -278,14 +278,22 @@ local function unreadLines(item)
 	return lines
 end
 
--- The gear that the character wears, in PoB's order, with both weapon sets.
-local function listGear(build)
-	local gear = {}
+-- The items that the character wears, in PoB's order, with both weapon sets: { slot, item }.
+local function wornItems(build)
+	local worn = {}
 	for _, slot in ipairs(build.itemsTab.orderedSlots) do
 		local item = build.itemsTab.items[slot.selItemId]
 		if item and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] and (slot.weaponSet or slot.shown()) then
-			table.insert(gear, { slot = slot.slotName, name = item.name, rarity = item.rarity, unread = unreadLines(item) })
+			table.insert(worn, { slot = slot.slotName, item = item })
 		end
+	end
+	return worn
+end
+
+local function listGear(build)
+	local gear = {}
+	for _, worn in ipairs(wornItems(build)) do
+		table.insert(gear, { slot = worn.slot, name = worn.item.name, rarity = worn.item.rarity, unread = unreadLines(worn.item) })
 	end
 	return gear
 end
@@ -690,7 +698,7 @@ local function essenceType(item)
 	return ESSENCE_TYPES[item.base.type] or item.base.type
 end
 
-dofile(debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/craft.lua")(api, {
+local core = {
 	loaded = function()
 		return loaded
 	end,
@@ -704,6 +712,10 @@ dofile(debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/craft.lua")(api, {
 	compare = compare,
 	tryOn = tryOn,
 	essenceType = essenceType,
-})
+	wornItems = wornItems,
+}
+local directory = debug.getinfo(1, "S").source:match("^@(.*)[/\\]")
+dofile(directory .. "/craft.lua")(api, core)
+dofile(directory .. "/lookup.lua")(api, core)
 
 return api
