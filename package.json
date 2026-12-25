@@ -6,8 +6,15 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "setup": "scripts/setup-dev.sh && scripts/make-layout.sh",
-    "pretest": "scripts/build-host.sh",
-    "test": "node --test 'tests/*.test.ts'"
+    "postinstall": "npm rebuild node --ignore-scripts",
+    "setup": "node scripts/setup.ts",
+    "pretest": "node scripts/pretest.ts",
+    "test": "node --test \"tests/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "node": "24.24.0",
+    "typescript": "7.1.2"
   }
 }

@@ -3,12 +3,18 @@ import { spawn, spawnSync } from "node:child_process";
 import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { after, describe, test } from "node:test";
+import { after, describe as nodeDescribe, test as nodeTest } from "node:test";
 import { fileURLToPath } from "node:url";
-import { POB_DIR, POBHOST } from "./engine-client.ts";
+import { POB_DIR, POBHOST } from "./paths.ts";
 import { gantiPlayerStat, reference, referensi, ubahPlayerStat } from "./fixtures/builds.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+// These tests give the program a home folder through HOME, which Windows does not use. There the
+// same program has passed on the player's laptop.
+const skip = process.platform === "win32" && "butuh HOME Linux atau Wine";
+const describe = (name: string, options: object, body: () => void) => nodeDescribe(name, { skip, ...options }, body);
+const test = (name: string, body: (t: any) => unknown) => nodeTest(name, { skip }, body as any);
 const POB_FOLDER = "Path of Building Community (PoE2)";
 const USER_FOLDER = "Path of Building (PoE2)";
 

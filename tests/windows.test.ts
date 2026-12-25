@@ -8,7 +8,7 @@ import { delimiter, dirname, join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { deflateSync, gunzipSync, gzipSync, inflateSync } from "node:zlib";
-import { POB_DIR } from "./engine-client.ts";
+import { POB_DIR } from "./paths.ts";
 import { reference } from "./fixtures/builds.ts";
 
 // The Windows package, run under Wine the way the player runs it: unpacked in Downloads, started

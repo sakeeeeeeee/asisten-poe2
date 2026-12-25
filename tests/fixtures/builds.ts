@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Stats } from "../engine-client.ts";
+import type { Stats } from "../../app/core/types.ts";
 
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 

@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { type BuildInfo, POB_DIR, PobEngine } from "./engine-client.ts";
+import type { BuildInfo } from "../app/core/types.ts";
+import type { PobEngine } from "../app/engine/client.ts";
+import { fixture, POB_DIR, startEngine } from "./paths.ts";
 import { gantiPlayerStat, reference, ubahPlayerStat } from "./fixtures/builds.ts";
 
 let engine: PobEngine;
 
 before(async () => {
-  engine = await PobEngine.start(POB_DIR);
+  engine = await startEngine();
 });
 after(() => engine?.stop());
 
@@ -98,8 +99,7 @@ test("build yang ditolak PoB tidak membekas di build berikutnya", async () => {
 });
 
 test("error di dalam PoB dibalas internal dan mesin tetap hidup", async (t) => {
-  const probe = fileURLToPath(new URL("fixtures/crash-probe.lua", import.meta.url));
-  const broken = await PobEngine.start(POB_DIR, probe);
+  const broken = await startEngine(POB_DIR, fixture("crash-probe.lua"));
   t.after(() => broken.stop());
   await assert.rejects(load(reference, broken), { code: "internal", message: /rusak di dalam PoB/ });
   assert.deepEqual(await load(reference, broken), await load(reference));

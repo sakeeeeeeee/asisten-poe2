@@ -1,38 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
-import { fileURLToPath } from "node:url";
-
-const fromRoot = (path: string) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-
-export const POBHOST = fromRoot(".dev/bin/pobhost");
-export const POB_DIR = fromRoot(".dev/pob-installed");
-export const BRIDGE = fromRoot("engine/lua/bridge.lua");
-
-/** Numbers under PoB's own names. What PoB does not calculate is 0, and infinite is 1e308. */
-export type Stats = Record<
-  | "Life" | "EnergyShield" | "FireResist" | "ColdResist" | "LightningResist" | "ChaosResist"
-  | "PhysicalMaximumHitTaken" | "FireMaximumHitTaken" | "ColdMaximumHitTaken"
-  | "LightningMaximumHitTaken" | "ChaosMaximumHitTaken" | "CombinedDPS" | "FullDPS",
-  number
->;
-
-export type BuildInfo = {
-  className: string;
-  ascendClassName: string;
-  level: number;
-  mainSkill: string | null;
-  stats: Stats;
-  mismatches: { stat: string; saved: number; current: number }[];
-};
-
-export type CompareResult = {
-  itemName: string;
-  quality: number;
-  /** One entry for every slot the item fits, with the build's numbers now and with the item in that slot. */
-  slots: { slot: string; replaces: string | null; before: Stats; after: Stats }[];
-  /** The stat lines that PoB does not fully understand. PoB leaves these out of the numbers. */
-  unread: string[];
-};
 
 /** An error reply from the engine, or `engine_stopped` when the process is gone. */
 export class EngineError extends Error {
@@ -51,22 +18,26 @@ type Reply =
 
 type Pending = { resolve: (result: any) => void; reject: (error: Error) => void };
 
+/** In milliseconds. */
+const STOP_TIMEOUT = 2000;
+
 export class PobEngine {
   #process: ChildProcessWithoutNullStreams;
-  #closed: Promise<void>;
+  /** Resolves when the process is gone, for whatever reason. */
+  readonly closed: Promise<void>;
   #pending = new Map<number, Pending>();
   #nextId = 1;
   #stopped: EngineError | undefined;
 
   /** Resolves once PoB has started. Rejects with what the engine printed if it could not. */
-  static async start(pobDir: string, script = BRIDGE): Promise<PobEngine> {
-    const engine = new PobEngine(pobDir, script);
+  static async start(options: { host: string; pobDir: string; script: string }): Promise<PobEngine> {
+    const engine = new PobEngine(options.host, options.pobDir, options.script);
     await engine.call("hello");
     return engine;
   }
 
-  private constructor(pobDir: string, script: string) {
-    this.#process = spawn(POBHOST, [pobDir, script]);
+  private constructor(host: string, pobDir: string, script: string) {
+    this.#process = spawn(host, [pobDir, script], { windowsHide: true });
 
     // PoB logs to stderr. Keep the tail for the error message, never print it.
     let log = "";
@@ -76,7 +47,7 @@ export class PobEngine {
     // Writing to a process that is gone fails here; "close" reports the cause.
     this.#process.stdin.on("error", () => {});
     this.#process.on("error", (error) => this.#fail(error.message));
-    this.#closed = new Promise((resolve) => {
+    this.closed = new Promise((resolve) => {
       this.#process.on("close", (code, signal) => {
         this.#fail(`pobhost exited with ${signal ?? `code ${code}`}\n${log}`);
         resolve();
@@ -94,9 +65,16 @@ export class PobEngine {
     });
   }
 
+  /** Lets the engine finish what it was asked, but not for longer than STOP_TIMEOUT. */
   async stop(): Promise<void> {
     this.#process.stdin.end();
-    await this.#closed;
+    const timer = setTimeout(() => this.kill(), STOP_TIMEOUT);
+    await this.closed;
+    clearTimeout(timer);
+  }
+
+  kill(): void {
+    this.#process.kill("SIGKILL");
   }
 
   #receive(line: string) {
