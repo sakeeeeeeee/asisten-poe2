@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
 import { Assistant } from "../assistant.ts";
+import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
 import { AppError } from "../core/errors.ts";
 import { clipboardItem } from "../core/item-text.ts";
@@ -16,6 +17,7 @@ import { LINKS, METHODS } from "./contract.ts";
 const HERE = import.meta.dirname;
 const ENGINE = join(HERE, "engine");
 const PAGE = join(HERE, "ui/index.html");
+const EXTENSION = join(HERE, "claude/asisten-poe2.mcpb");
 
 /** The tests use another folder than the player's own. */
 const folder = (name: string, usual: string) => app.commandLine.getSwitchValue(name) || usual;
@@ -121,6 +123,11 @@ function answerScreens(assistant: Assistant): void {
   answer("choosePobFolder", async () => {
     const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pilih folder Path of Building (PoE2)", properties: ["openDirectory"] });
     if (filePaths[0]) await assistant.setPobDir(filePaths[0]);
+  });
+  answer("showClaudeExtension", () => shell.showItemInFolder(EXTENSION));
+  answer("copyQuestion", (index: unknown) => {
+    const question = typeof index === "number" ? QUESTIONS[index] : undefined;
+    return question ? clipboard.writeText(question) : undefined;
   });
   answer("chooseRulesFile", async (): Promise<Answer> => {
     const { filePaths } = await dialog.showOpenDialog(window!, {

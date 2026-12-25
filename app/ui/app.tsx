@@ -5,11 +5,12 @@ import { api } from "./bridge.ts";
 import { Notices } from "./parts.tsx";
 import { CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
+import { ClaudeScreen } from "./screens/claude.tsx";
 import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
 
-const TABS = { character: "Karakterku", check: "Cek item", shelf: "Rak", resources: "Resource" };
+const TABS = { character: "Karakterku", check: "Cek item", shelf: "Rak", resources: "Resource", claude: "Tanya Claude" };
 type Tab = keyof typeof TABS;
 
 function App() {
@@ -50,6 +51,7 @@ function App() {
         {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
         {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
         {tab === "resources" && <ResourceScreen view={view} />}
+        {tab === "claude" && <ClaudeScreen claude={view.claude} />}
       </main>
     </div>
   );

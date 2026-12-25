@@ -84,7 +84,7 @@ test("setiap kontrol punya nama, dan tidak ada yang terpotong di jendela sempit"
   await page.getByText("Tersimpan di Rak.").waitFor();
   for (const [width, height] of [[480, 600], [1100, 800]]) {
     await page.setViewportSize({ width, height });
-    for (const tab of ["Karakterku", "Cek item", "Rak", "Resource"]) {
+    for (const tab of ["Karakterku", "Cek item", "Rak", "Resource", "Tanya Claude"]) {
       await pilihTab(page, tab);
       const masalah = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("button, input, select, textarea")].flatMap((el) => {
