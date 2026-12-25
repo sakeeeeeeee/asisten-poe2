@@ -144,12 +144,12 @@ local function openBuild(xml)
 	return build
 end
 
--- The build that items are compared with, or nil after a load that failed.
--- PoB itself always has some build open, if only an empty one.
-local loadedBuild
+-- The build that items are compared with and the file it came from: { build, xml }.
+-- Nil after a load that failed; PoB itself always has some build open, if only an empty one.
+local loaded
 
 function api.loadBuild(xml)
-	loadedBuild = nil
+	loaded = nil
 	local saved = api.savedStats(xml)
 	local build = openBuild(xml)
 
@@ -164,12 +164,15 @@ function api.loadBuild(xml)
 		stats = pickStats(build.calcsTab.mainOutput),
 		mismatches = api.diffStats(saved, currentStats(build)),
 	}
-	loadedBuild = build
+	loaded = { build = build, xml = xml }
 	return info
 end
 
 -- Makes a PoB item from the text that the game or PoB copies.
 local function parseItem(text)
+	-- The game adds this section when the character does not meet the requirements.
+	-- PoB would take the line for the name of the item.
+	text = text:gsub("\nYou cannot use this item%. Its stats will be ignored[ \r]*\n%-*[ \r]*\n?", "\n", 1)
 	local header = text:gsub("^%s*Item Class:[^\n]*", "")
 	if not header:find("^%s*Rarity: %a") then
 		error({ code = "not_an_item", message = "the text does not start like a copied item" })
@@ -195,10 +198,10 @@ local function unreadLines(item)
 	return lines
 end
 
--- The gear slots the item fits, chosen like PoB does for its item tooltip:
+-- The names of the gear slots the item fits, chosen like PoB does for its item tooltip:
 -- of the weapon slots only those of the weapon set that the main skill uses.
 local function slotsFor(build, item)
-	local slots = {}
+	local slotNames = {}
 	for _, slot in ipairs(build.itemsTab.orderedSlots) do
 		local isUsed
 		if slot.weaponSet then
@@ -208,69 +211,73 @@ local function slotsFor(build, item)
 		end
 		if isUsed and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)]
 			and build.itemsTab:IsItemValidForSlot(item, slot.slotName) then
-			table.insert(slots, slot)
+			table.insert(slotNames, slot.slotName)
 		end
 	end
-	return slots
+	return slotNames
 end
 
--- What PoB calculates with one slot replaced.
-local function calculate(build, override)
-	local calcFunc = build.calcsTab:GetMiscCalculator()
-	local output = calcFunc(override, true)
-	if not output.FullDPS then
-		-- PoB leaves it out when the build has no Full DPS before the change.
-		output.FullDPS = build.calcsTab.calcs.calcFullDPS(build, "CALCULATOR", override).combinedDPS
+-- PoB makes a new group for a skill that a new item grants, and removes the group of the old
+-- item. The main skill and the Full DPS tick would be lost, even when both items grant the same
+-- skill. So a group that has one of these moves to the new item, as it is.
+local function moveSkillGroups(build, slotName, oldItem, newItem)
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		local isChosen = group.includeInFullDPS or index == build.mainSocketGroup
+		if isChosen and group.sourceItem == oldItem and group.slot == slotName then
+			for _, skill in ipairs(newItem.grantedSkills) do
+				if skill.skillId == group.gemList[1].skillId then
+					group.source = skill.source -- This is how PoB finds the group of an item.
+				end
+			end
+		end
 	end
-	return pickStats(output)
 end
 
--- The numbers of the build with the item in the slot.
-local function statsWith(build, item, slot)
+-- Puts the item on like PoB's own list of a slot does, and returns the numbers of the build then.
+-- PoB takes off what cannot be worn next to it, and updates the skills that items grant.
+local function wear(build, item, slotName)
 	local itemsTab = build.itemsTab
-	local isMainHand = baseWeaponSlotName(slot.slotName) == "Weapon 1"
-	local offHand = isMainHand and itemsTab.slots[weaponSetSlotName("Weapon 2", slot.weaponSet)]
-	local offHandItem = offHand and itemsTab.items[offHand.selItemId]
-	if not offHandItem then
-		return calculate(build, { repSlotName = slot.slotName, repItem = item })
+	local slot = itemsTab.slots[slotName]
+	local oldItem = itemsTab.items[slot.selItemId]
+	itemsTab:AddItem(item, true)
+	if oldItem then
+		moveSkillGroups(build, slotName, oldItem, item)
 	end
-
-	-- The new weapon decides whether the off-hand item stays on. PoB's calculator gets that
-	-- wrong for some pairs: it keeps a quiver without a bow, and removes a shield next to a
-	-- sceptre. So the weapon is really put in its slot, PoB's rule for wearing items decides
-	-- about the off hand, and the off hand is what the calculator replaces.
-	local wornId, itemId = slot.selItemId, -1 -- PoB's own ids are positive.
-	itemsTab.items[itemId] = item
-	slot:SetSelItemId(itemId)
-	local ok, result = pcall(function()
-		local stays = itemsTab:IsItemValidForSlot(offHandItem, offHand.slotName)
-		return calculate(build, { repSlotName = offHand.slotName, repItem = stays and offHandItem or nil })
-	end)
-	slot:SetSelItemId(wornId)
-	itemsTab.items[itemId] = nil
-	if not ok then
-		error(result, 0)
+	slot:SetSelItemId(item.id)
+	itemsTab:PopulateSlots()
+	build.buildFlag = true
+	main:OnFrame()
+	if launch.promptMsg then
+		error(StripEscapes(launch.promptMsg), 0)
 	end
-	return result
+	return pickStats(build.calcsTab.mainOutput)
 end
 
 -- Compares an item, as text, with what the build wears in every slot it fits.
--- The build stays as it is.
+-- The build is the same afterwards, or no longer loaded when PoB cannot open it again.
 function api.compareItem(text)
-	local build = loadedBuild
-	if not build then
+	if not loaded then
 		error({ code = "no_build", message = "load a build first" })
 	end
 	local item = parseItem(text)
-	local before = pickStats(build.calcsTab.mainOutput)
+	local before = pickStats(loaded.build.calcsTab.mainOutput)
 	local slots = {}
-	for _, slot in ipairs(slotsFor(build, item)) do
-		local worn = build.itemsTab.items[slot.selItemId]
+	for _, slotName in ipairs(slotsFor(loaded.build, item)) do
+		local build, xml = loaded.build, loaded.xml
+		local itemsTab = build.itemsTab
+		local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
+
+		loaded = nil
+		local ok, after = pcall(wear, build, parseItem(text), slotName)
+		loaded = { build = openBuild(xml), xml = xml }
+		if not ok then
+			error(after, 0)
+		end
 		table.insert(slots, {
-			slot = slot.slotName,
+			slot = slotName,
 			replaces = worn and worn.name or json.null,
 			before = before,
-			after = statsWith(build, item, slot),
+			after = after,
 		})
 	end
 	return {

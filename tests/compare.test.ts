@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { type BuildInfo, type CompareResult, POB_DIR, PobEngine } from "./engine-client.ts";
-import { gantiSkill, pakai, reference, swapped } from "./fixtures/builds.ts";
+import { gantiSkill, pakai, pilihSkill, reference, swapped } from "./fixtures/builds.ts";
 import {
-  amulet, bow, flask, greathammer, helmDenganRune, helmQuality10, helmSoketKosong, helmTanpaQuality, jewel,
-  mace, quarterstaff, quiver, ringBaseNgawur, ringDenganBarisNgawur, ringFire30, sceptre, shield, wand,
+  amulet, belumBisaDipakai, bow, chaosWand, flask, greathammer, helmDenganRune, helmQuality10, helmSoketKosong,
+  helmTanpaQuality, jewel, mace, purityOfFire, quarterstaff, quiver, ringBaseNgawur, ringDenganBarisNgawur,
+  ringFire30, sceptre, shield, wand,
 } from "./fixtures/items.ts";
 
 let engine: PobEngine;
@@ -20,15 +21,19 @@ const load = (xml: string) => engine.call<BuildInfo>("loadBuild", { xml });
 const compare = (text: string) => engine.call<CompareResult>("compareItem", { text });
 const slotNames = (r: CompareResult) => r.slots.map((s) => s.slot).sort();
 
+/** The build file that PoB saves after putting the item on. */
+async function wear(xml: string, slot: string, item: string): Promise<string> {
+  await load(xml);
+  return engine.call<string>("wear", { slot, text: item });
+}
+
 /** Compares the item and checks every slot against putting it on in PoB, saving, and loading that file. */
 async function cocokkan(xml: string, item: string): Promise<CompareResult> {
   const { stats } = await load(xml);
   const r = await compare(item);
   for (const { slot, before, after } of r.slots) {
     assert.deepEqual(before, stats, `before, ${slot}`);
-    await load(xml);
-    const worn = await engine.call<string>("wear", { slot, text: item });
-    assert.deepEqual(after, (await load(worn)).stats, `after, ${slot}`);
+    assert.deepEqual(after, (await load(await wear(xml, slot, item))).stats, `after, ${slot}`);
   }
   return r;
 }
@@ -156,7 +161,6 @@ test("senjata satu tangan dan off-hand dicoba di slot yang diizinkan PoB", async
 });
 
 test("off-hand yang tidak cocok dengan senjata baru ikut dilepas", async () => {
-  // PoB's calculator gets these three wrong; really wearing the weapon is what counts.
   const bowQuiver = pakai(pakai(gantiSkill(reference, "Boneshatter"), "Weapon 1", bow), "Weapon 2", quiver);
   const [tanpaQuiver] = (await cocokkan(bowQuiver, mace)).slots;
   assert.equal(tanpaQuiver.after.Life - tanpaQuiver.before.Life, -52 + 24 * 2);
@@ -178,6 +182,91 @@ test("weapon set yang dipakai skill utama yang dibandingkan", async () => {
   assert.ok(s.after.FullDPS > s.before.FullDPS && s.before.FullDPS > 0);
 });
 
+test("skill utama pindah ke weapon set lain kalau senjata barunya tidak cocok", async () => {
+  const duaSet = pakai(pakai(gantiSkill(reference, "Boneshatter"), "Weapon 1", mace), "Weapon 1 Swap", mace);
+  for (const item of [bow, quarterstaff, wand]) {
+    const [s, ...rest] = (await cocokkan(duaSet, item)).slots;
+    assert.deepEqual([s.slot, rest.length], ["Weapon 1", 0]);
+    assert.ok(s.after.CombinedDPS > 0);
+  }
+});
+
+test("aura dari sceptre ikut dihitung", async () => {
+  const maceOnly = pakai(reference, "Weapon 1", mace);
+  const dipasang = (await cocokkan(maceOnly, purityOfFire)).slots;
+  assert.deepEqual(dipasang.map((s) => s.slot), ["Weapon 1", "Weapon 2"]);
+  for (const { before, after } of dipasang) assert.ok(after.FireResist > before.FireResist + 20);
+
+  const denganAura = await wear(maceOnly, "Weapon 2", purityOfFire);
+  const [dilepas] = (await cocokkan(denganAura, shield)).slots;
+  // The aura goes, and the shield has 20% fire resistance of its own.
+  const aura = dipasang[1].after.FireResist - dipasang[1].before.FireResist;
+  assert.equal(dilepas.after.FireResist - dilepas.before.FireResist, 20 - aura);
+
+  // The same aura on another sceptre stays.
+  const [, ditukar] = (await cocokkan(denganAura, purityOfFire)).slots;
+  assert.deepEqual(ditukar.after, ditukar.before);
+
+  // An aura that the player has turned off in PoB is on again with another sceptre, like in PoB.
+  const auraMati = denganAura.replace(/<Skill enabled="true"([^>]*>\s*<Gem [^>]*nameSpec="Purity of Fire")/, '<Skill enabled="false"$1');
+  assert.notEqual(auraMati, denganAura);
+  const [, menyala] = (await cocokkan(auraMati, purityOfFire)).slots;
+  assert.equal(menyala.after.FireResist - menyala.before.FireResist, aura);
+});
+
+test("serangan bawaan senjata mengikuti jenis senjata baru", async () => {
+  const seranganBawaan = pilihSkill(reference, "Quarterstaff Strike", false);
+  for (const item of [mace, greathammer]) {
+    const [{ before, after }] = (await cocokkan(seranganBawaan, item)).slots;
+    assert.ok(before.CombinedDPS > 0 && after.CombinedDPS > 0);
+  }
+});
+
+test("skill utama dari senjata tetap terpilih kalau senjata baru memberi skill yang sama", async () => {
+  // With a skill after it in the list, another one would take its place if PoB only kept the position.
+  const spark = '<Skill enabled="true" includeInFullDPS="false"><Gem enabled="true" level="13" quality="0" nameSpec="Spark"/></Skill>';
+  const pakaiWand = async (level: number) =>
+    (await wear(reference, "Weapon 1", chaosWand(level))).replace("</SkillSet>", `${spark}</SkillSet>`);
+  const lama = await pakaiWand(3);
+  const baru = await pakaiWand(14);
+  for (const [fullDps, support] of [[true], [false], [true, "Controlled Destruction"]] as [boolean, string?][]) {
+    const pilih = (xml: string) => pilihSkill(xml, "Chaos Bolt", fullDps, support);
+    const { mainSkill, stats } = await load(pilih(lama));
+    assert.equal(mainSkill, "Chaos Bolt");
+    const [{ before, after }] = (await compare(chaosWand(14))).slots;
+    assert.deepEqual(before, stats);
+    // The player with the new wand and the same choices.
+    assert.deepEqual(after, (await load(pilih(baru))).stats);
+    assert.ok(after.CombinedDPS > before.CombinedDPS * 1.2);
+    assert.equal(after.FullDPS, fullDps ? after.CombinedDPS : 0);
+  }
+
+  // A wand without the skill: PoB chooses another main skill.
+  const [{ after }] = (await cocokkan(pilihSkill(lama, "Chaos Bolt", true), wand)).slots;
+  assert.equal(after.FullDPS, 0);
+});
+
+test("centang Full DPS ikut pindah walau bukan skill utama", async () => {
+  const pilih = (xml: string) =>
+    pilihSkill(xml, "Chaos Bolt", true).replace(/mainSocketGroup="\d+"/, 'mainSocketGroup="1"');
+  await load(pilih(await wear(reference, "Weapon 1", chaosWand(3))));
+  const [{ before, after }] = (await compare(chaosWand(14))).slots;
+  assert.ok(before.FullDPS > 0 && after.FullDPS > before.FullDPS * 1.2);
+  assert.deepEqual(after, (await load(pilih(await wear(reference, "Weapon 1", chaosWand(14))))).stats);
+});
+
+test("item yang belum bisa dipakai karakter tetap terbaca", async () => {
+  await load(reference);
+  for (const item of [ringFire30, amulet, greathammer]) {
+    const biasa = await compare(item);
+    const belum = belumBisaDipakai(item);
+    assert.match(belum, /^Item Class: .*\nRarity: .*\nYou cannot use this item\. .*\n--------\n/);
+    assert.deepEqual(await compare(belum), biasa);
+    assert.deepEqual(await compare(belum.replaceAll("\n", "\r\n")), biasa);
+  }
+  await assert.rejects(compare(belumBisaDipakai(ringBaseNgawur)), { code: "unknown_base", message: /Cinder Coil/ });
+});
+
 test("membandingkan tidak mengubah build", async () => {
   await load(pakai(pakai(gantiSkill(reference, "Boneshatter"), "Weapon 1", mace), "Weapon 2", shield));
   const awal = await engine.call<string>("save");
@@ -193,8 +282,17 @@ test("membandingkan tidak mengubah build", async () => {
   assert.equal(await engine.call("save"), awal);
 
   // Not even when PoB breaks halfway.
-  await engine.call("breakCalculator");
+  await engine.call("breakPob", { times: 1 });
   await assert.rejects(compare(greathammer), { code: "internal", message: /rusak di dalam PoB/ });
   assert.equal(await engine.call("save"), awal);
   assert.deepEqual(await compareAll(), pertama);
+});
+
+test("build yang tidak bisa dipulihkan tidak dipakai lagi", async () => {
+  await load(reference);
+  await engine.call("breakPob", { times: 2 });
+  await assert.rejects(compare(ringFire30), { code: "internal" });
+  await assert.rejects(compare(ringFire30), { code: "no_build" });
+  await load(reference);
+  assert.equal((await compare(ringFire30)).slots.length, 2);
 });

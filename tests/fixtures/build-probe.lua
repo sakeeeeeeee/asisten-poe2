@@ -14,22 +14,27 @@ function methods.save()
 	return save(main.modes["BUILD"])
 end
 
--- Puts an item on, like choosing it in the list of a slot, and returns the build file.
+-- Puts an item on by choosing it in the list of a slot, and returns the build file.
 function methods.wear(params)
 	local build = main.modes["BUILD"]
 	local item = new("Item"):Item(params.text)
 	build.itemsTab:AddItem(item, true)
-	build.itemsTab.slots[params.slot]:SetSelItemId(item.id)
 	build.itemsTab:PopulateSlots()
+	local slot = build.itemsTab.slots[params.slot]
+	slot:SetSel(isValueInArray(slot.items, item.id))
 	return save(build)
 end
 
--- Makes the next calculation with another item break inside PoB.
-function methods.breakCalculator()
-	local calculator = main.modes["BUILD"].calcsTab.miscCalculator
-	local original = calculator[1]
-	calculator[1] = function()
-		calculator[1] = original
+-- Makes the next calculations break inside PoB.
+function methods.breakPob(params)
+	local calcsTab = common.classes.CalcsTab
+	local original = calcsTab.BuildOutput
+	local left = params.times
+	function calcsTab.BuildOutput()
+		left = left - 1
+		if left == 0 then
+			calcsTab.BuildOutput = original
+		end
 		error("rusak di dalam PoB")
 	end
 	return true

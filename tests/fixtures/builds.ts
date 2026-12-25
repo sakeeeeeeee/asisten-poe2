@@ -38,3 +38,19 @@ export function gantiSkill(xml: string, name: string): string {
   if (!pattern.test(xml)) throw new Error("no Ice Strike in this build");
   return xml.replace(pattern, `<Gem enabled="true" level="13" quality="0" nameSpec="${name}"/>`);
 }
+
+/**
+ * The build file with this skill as the main skill and as the only one that may count for Full DPS.
+ * With a support, that gem is added to the skill.
+ */
+export function pilihSkill(xml: string, name: string, fullDps: boolean, support?: string): string {
+  const groups = xml.match(/<Skill [^]*?<\/Skill>/g) ?? [];
+  const index = groups.findIndex((group) => group.match(/nameSpec="([^"]*)"/)?.[1] === name);
+  if (index < 0) throw new Error(`no ${name} in this build`);
+  const gem = support ? `<Gem enabled="true" level="1" quality="0" nameSpec="${support}"/>` : "";
+  const group = groups[index].replace("</Skill>", `${gem}</Skill>`);
+  const tick = (skill: string, on: boolean) => skill.replace(/includeInFullDPS="\w+"/, `includeInFullDPS="${on}"`);
+  return xml
+    .replace(/<Skill [^]*?<\/Skill>/g, (skill) => (skill === groups[index] ? tick(group, fullDps) : tick(skill, false)))
+    .replace(/mainSocketGroup="\d+"/, `mainSocketGroup="${index + 1}"`);
+}

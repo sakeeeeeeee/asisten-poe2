@@ -77,6 +77,22 @@ ${mods.join("\n")}
 `;
 }
 
+/** The same item, also granting a skill, for example "Level 3 Chaos Bolt". */
+export function grants(skill: string, item: string): string {
+  return item.replace("Item Level: 60\n--------\n", (header) => `${header}Grants Skill: ${skill}\n--------\n`);
+}
+
+/** A sceptre with an aura that gives fire resistance. */
+export const purityOfFire = grants("Level 11 Purity of Fire", weapon("Sceptres", "Shrine Sceptre", "+19 to Intelligence"));
+
+/** A wand whose spell gets stronger with the level. */
+export const chaosWand = (level: number) =>
+  grants(`Level ${level} Chaos Bolt`, weapon("Wands", "Withered Wand", "+17 to Intelligence"));
+
+/** The same item as the game copies it when the character does not meet its requirements. */
+export const belumBisaDipakai = (item: string) =>
+  item.replace(/^Rarity: .*\n/m, (line) => `${line}You cannot use this item. Its stats will be ignored\n--------\n`);
+
 export const flask = `Item Class: Life Flasks
 Rarity: Normal
 Lesser Life Flask
