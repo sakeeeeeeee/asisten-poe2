@@ -90,3 +90,11 @@ test("error biasa dari mesin tidak menyalakan ulang apa pun", async () => {
   await assert.rejects(service.compare("halo"), { code: "not_an_item" });
   assert.deepEqual(events, []);
 });
+
+test("ditutup saat mesin sedang dinyalakan: tidak ada mesin yang tertinggal", async () => {
+  const lain = new EngineService({ host: POBHOST, script: fixture("hang-probe.lua") });
+  const membuka = assert.rejects(lain.open(POB_DIR), { code: "closed" });
+  await new Promise((done) => setTimeout(done, 100));
+  await lain.close();
+  await membuka;
+});

@@ -133,7 +133,7 @@ test("PoB diperbarui saat aplikasi terbuka", async () => {
   // The next version works again.
   await ganti("0.29.1", false);
   await k.simpan("monk", kuat.replace('level="60"', 'level="62"'));
-  await sampai(app, (v) => v.character!.info.level === 62);
+  await sampai(app, (v) => v.character!.info.level === 62, 60_000); // it copies all of PoB first
   assert.deepEqual([app.view.notices, app.view.pob.kind === "ok" && app.view.pob.version], [[], "0.29.1"]);
   assert.ok((await app.check(ringFire30)).ok);
 });

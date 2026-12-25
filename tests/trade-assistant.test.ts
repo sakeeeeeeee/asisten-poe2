@@ -23,6 +23,7 @@ function rencana(answer: TradeAnswer): TradePlan {
 async function pencarian(app: Assistant, choices: TradeChoices, budget: TradeBudget | null = null) {
   const link = await app.tradeLink(choices, budget);
   assert.ok(link.ok, JSON.stringify(link));
+  assert.ok(link.url.length < 2000, `Windows opens no longer addresses: ${link.url.length}`);
   const [, league, code] = /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/([^/?#]+)\/([^/?#]+)$/.exec(link.url)!;
   return { league: decodeURIComponent(league), query: JSON.parse(gunzipSync(Buffer.from(code, "base64url")).toString("utf8")) };
 }

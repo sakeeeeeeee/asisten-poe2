@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { planTrade, type TradeOptions, tradeUrl } from "../app/core/trade.ts";
+import { planTrade, type TradeOptions, type TradeSearch, tradeUrl } from "../app/core/trade.ts";
 import type { BuildInfo, CraftTarget, NoTradePlan, Side, Stats, TradePlan, TradeSlot, TradeStat, Trial, TrialNumbers, TrialResult, Unmet } from "../app/core/types.ts";
 
 // What to search for on the trade site, with a make-believe engine in which every base and stat is
@@ -77,7 +77,7 @@ test("syarat: perhiasan hanya level, armour juga atribut", () => {
 });
 
 // Attack weapons: the value is a line through what each kind of weapon damage adds.
-const senjata = (tambah: { fisik: number; elemen: number }, ubah: Partial<TradeOptions> = {}, dasarFisik = 20) => {
+const senjata = (tambah: { fisik: number; elemen: number }, ubah: Partial<TradeOptions> = {}, tanpaFisik = ""): TradeSearch => {
   const stats = [stat("pct", 100, "100% increased Physical Damage"), stat("fisik", 10, "Adds 8 to 12 Physical Damage"), stat("api", 20, "Adds 16 to 24 Fire Damage"), stat("es", 20, "Adds 16 to 24 Cold Damage"), stat("cepat", 20, "20% increased Attack Speed", "Suffix"), stat("life", 39)];
   const slot = ring({ slot: "Weapon 1", category: "weapon.warstaff", hasNeeds: true, weapon: { physical: 50, elemental: 5.25 }, stats });
   const langkah = planTrade(slot, lama(), INFO, { ...PILIHAN, ...ubah });
@@ -87,14 +87,14 @@ const senjata = (tambah: { fisik: number; elemen: number }, ubah: Partial<TradeO
     const punya = (id: string) => (change.add ?? []).some((m) => m.modId === id);
     const cepat = punya("cepat") ? 1.2 : 1; // also for the elemental damage that a base has of its own
     const weapon = {
-      physical: (dasarFisik + (punya("fisik") ? 10 : 0)) * (punya("pct") ? 2 : 1) * cepat,
+      physical: (20 + (punya("fisik") ? 10 : 0)) * (punya("pct") ? 2 : 1) * cepat,
       elemental: ((target.includes("Dusk") ? 5 : 0) + (punya("api") ? 20 : 0) + (punya("es") ? 20 : 0)) * cepat,
     };
-    return { ...nilai(-50 + weapon.physical * tambah.fisik + weapon.elemental * tambah.elemen - (target.includes("Dusk") ? 5 : 0)), weapon };
+    return { ...nilai(-50 + weapon.physical * (tanpaFisik && target.includes(tanpaFisik) ? 0 : tambah.fisik) + weapon.elemental * tambah.elemen - (target.includes("Dusk") ? 5 : 0)), weapon };
   }));
   return next.value;
 };
-const saringan = (r: ReturnType<typeof senjata>) => ("query" in r ? (r.query.filters.equipment_filters as object) : r.reason);
+const saringan = (r: TradeSearch) => ("query" in r ? (r.query.filters.equipment_filters as object) : r.reason);
 
 test("senjata serangan: jenis DPS yang paling menaikkan nilai, bukan jumlah berbobot", () => {
   // The value has to go from -55 on the worst base to +5. The site counts physical damage at 20% quality.
@@ -112,6 +112,8 @@ test("senjata serangan: jenis DPS yang paling menaikkan nilai, bukan jumlah berb
 test("senjata yang sudah sangat bagus, atau yang tidak bisa menaikkan nilai", () => {
   assert.match(String(saringan(senjata({ fisik: 0.5, elemen: 0.2 }))), /sudah sangat bagus/); // 120 needed, 60 possible
   assert.match(String(saringan(senjata({ fisik: 0, elemen: 0 }))), /sudah sangat bagus/);
+  // One odd base with which the skill does not use this damage: the others still count.
+  assert.deepEqual(saringan(senjata({ fisik: 1, elemen: 0.4 }, {}, "Dusk")), { filters: { pdps: { min: 66 } } });
   assert.equal(jadi(ring({ category: "weapon.wand" })).query.filters.equipment_filters, undefined);
 });
 
@@ -167,6 +169,7 @@ test("tidak ada pencarian kalau hasilnya pasti kosong", () => {
   const berat = (base: string) => ({ score: 1, unmet: [{ what: "Str" as const, needs: 60, has: 33, item: base }] });
   assert.match(tidak(ring(), lama(), { bases: { "Two-Stone Ring": berat("Two-Stone Ring"), "Dusk Ring": { error: "x" } } }), /belum ada item dasar/i);
   assert.match(tidak(ring({ bases: [] })), /belum ada item dasar/i);
+  assert.equal(tidak(ring(), null, bagus), "Hampir tidak ada gabungan stat yang mencapai +5% di slot ini. Coba target yang lebih rendah atau slot lain.");
 });
 
 test("item dasar yang tidak bisa dipakai tidak ikut menentukan batasnya", () => {

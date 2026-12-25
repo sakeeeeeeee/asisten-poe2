@@ -92,7 +92,7 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
   let wanted: TradePlan["wanted"] = [];
   let weapon: TradePlan["weapon"] = null;
   const groups: object[] = [];
-  const tooGood = `Hampir tidak ada ${slot.weapon ? "senjata" : "gabungan stat"} yang mencapai +${options.target}% di slot ini, jadi gear-mu sudah sangat bagus. Coba target yang lebih rendah atau slot lain.`;
+  const tooGood = `Hampir tidak ada ${slot.weapon ? "senjata" : "gabungan stat"} yang mencapai +${options.target}% di slot ini${worn ? ", jadi gear-mu sudah sangat bagus" : ""}. Coba target yang lebih rendah atau slot lain.`;
   if (slot.weapon) {
     const trials = weaponTrials(slot);
     const tried = yield bases.flatMap(({ id }) => trials.map((add) => ({ target: id, change: { toRare: true, add } })));
@@ -174,11 +174,15 @@ function weaponSearch(bases: { start: Point; tried: Point[] }[], target: number)
     if (physical === 0 && elemental === 0) return [];
     return [{ physical: physical / SITE_QUALITY, elemental, missing: target - (start.score - physical * start.physical - elemental * start.elemental) }];
   });
-  if (lines.length === 0) return null;
-  const [{ physical, elemental }] = lines;
+  const [{ physical, elemental } = { physical: 0, elemental: 0 }] = lines;
   const kind = Math.min(physical, elemental) >= ABOUT_EQUAL * Math.max(physical, elemental) ? "total" : physical > elemental ? "physical" : "elemental";
   const onSite = (dps: WeaponDps) => (kind === "elemental" ? 0 : dps.physical * SITE_QUALITY) + (kind === "physical" ? 0 : dps.elemental);
-  const least = round1(Math.max(...lines.map((line) => line.missing / (kind === "total" ? Math.min(line.physical, line.elemental) : line[kind]))));
+  const needs = lines.flatMap((line) => {
+    const worth = kind === "total" ? Math.min(line.physical, line.elemental) : line[kind];
+    return worth > 0 ? [line.missing / worth] : []; // The skill hardly uses this base.
+  });
+  if (needs.length === 0) return null;
+  const least = round1(Math.max(...needs));
   const most = Math.max(...bases.flatMap(({ tried }) => tried.map(onSite))) * NOT_TRIED;
   return least <= most ? { kind, least } : null;
 }

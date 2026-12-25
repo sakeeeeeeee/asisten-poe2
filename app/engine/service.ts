@@ -147,7 +147,7 @@ export class EngineService {
   async close(): Promise<void> {
     this.#isClosed = true;
     clearTimeout(this.#idleTimer);
-    for (const job of this.#queue.splice(0)) job.reject(new AppError("closed", "the engine service is closed"));
+    for (const job of this.#queue.splice(0)) job.reject(closed());
     await this.#engine?.stop();
     this.#engine = null;
   }
@@ -161,7 +161,7 @@ export class EngineService {
   }
 
   #enqueue(job: Omit<Job, "resolve" | "reject">): Promise<any> {
-    if (this.#isClosed) return Promise.reject(new AppError("closed", "the engine service is closed"));
+    if (this.#isClosed) return Promise.reject(closed());
     return new Promise((resolve, reject) => {
       this.#queue.push({ ...job, resolve, reject });
       void this.#work();
@@ -218,6 +218,10 @@ export class EngineService {
     const { host, script, timeoutMs, log } = this.#options;
     log("start");
     const engine = await PobEngine.start({ host, script, pobDir: this.#pobDir, timeoutMs: Math.max(timeoutMs, START_TIMEOUT) });
+    if (this.#isClosed) {
+      await engine.stop(); // close() did not know about this one yet.
+      throw closed();
+    }
     if (this.#build) await this.#call(engine, "loadBuild", this.#build);
     if (this.#shelf.length > 0) await this.#call(engine, "craftTargets", { shelf: this.#shelf });
     this.#engine = engine;
@@ -235,6 +239,8 @@ export class EngineService {
 
 /** The first start after Windows has started reads all of PoB from the disk. */
 const START_TIMEOUT = 60_000;
+
+const closed = () => new AppError("closed", "the engine service is closed");
 
 const superseded = () => new AppError("superseded", "another build was loaded meanwhile");
 
