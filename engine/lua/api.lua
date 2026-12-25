@@ -218,16 +218,15 @@ local function slotsFor(build, item)
 end
 
 -- PoB makes a new group for a skill that a new item grants, and removes the group of the old
--- item. The main skill and the Full DPS tick would be lost, even when both items grant the same
--- skill. So a group that has one of these moves to the new item, as it is.
+-- item with all that the player chose for it: the supports, the Full DPS tick, on or off, and
+-- whether it is the main skill. So when both items grant the same skill, the group of the old
+-- item moves to the new one. Each skill takes one group, like in PoB.
 local function moveSkillGroups(build, slotName, oldItem, newItem)
-	for index, group in ipairs(build.skillsTab.socketGroupList) do
-		local isChosen = group.includeInFullDPS or index == build.mainSocketGroup
-		if isChosen and group.sourceItem == oldItem and group.slot == slotName then
-			for _, skill in ipairs(newItem.grantedSkills) do
-				if skill.skillId == group.gemList[1].skillId then
-					group.source = skill.source -- This is how PoB finds the group of an item.
-				end
+	for _, skill in ipairs(newItem.grantedSkills) do
+		for _, group in ipairs(build.skillsTab.socketGroupList) do
+			if group.sourceItem == oldItem and group.slot == slotName and group.gemList[1].skillId == skill.skillId then
+				group.source = skill.source -- This is how PoB finds the group of an item.
+				break
 			end
 		end
 	end

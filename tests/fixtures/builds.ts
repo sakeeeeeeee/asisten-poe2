@@ -39,18 +39,44 @@ export function gantiSkill(xml: string, name: string): string {
   return xml.replace(pattern, `<Gem enabled="true" level="13" quality="0" nameSpec="${name}"/>`);
 }
 
-/**
- * The build file with this skill as the main skill and as the only one that may count for Full DPS.
- * With a support, that gem is added to the skill.
- */
-export function pilihSkill(xml: string, name: string, fullDps: boolean, support?: string): string {
-  const groups = xml.match(/<Skill [^]*?<\/Skill>/g) ?? [];
-  const index = groups.findIndex((group) => group.match(/nameSpec="([^"]*)"/)?.[1] === name);
+const SKILL = /<Skill [^]*?<\/Skill>/g;
+
+/** The position in the build file of the skill group that starts with this gem. */
+function posisiSkill(xml: string, name: string): number {
+  const index = (xml.match(SKILL) ?? []).findIndex((group) => group.match(/nameSpec="([^"]*)"/)?.[1] === name);
   if (index < 0) throw new Error(`no ${name} in this build`);
-  const gem = support ? `<Gem enabled="true" level="1" quality="0" nameSpec="${support}"/>` : "";
-  const group = groups[index].replace("</Skill>", `${gem}</Skill>`);
-  const tick = (skill: string, on: boolean) => skill.replace(/includeInFullDPS="\w+"/, `includeInFullDPS="${on}"`);
-  return xml
-    .replace(/<Skill [^]*?<\/Skill>/g, (skill) => (skill === groups[index] ? tick(group, fullDps) : tick(skill, false)))
-    .replace(/mainSocketGroup="\d+"/, `mainSocketGroup="${index + 1}"`);
+  return index;
+}
+
+/** Changes the text of one skill group in the build file. */
+export function ubahSkill(xml: string, name: string, change: (group: string) => string): string {
+  const position = posisiSkill(xml, name);
+  let index = 0;
+  return xml.replace(SKILL, (group) => (index++ === position ? change(group) : group));
+}
+
+/** The build file with this skill as the main skill and as the only one that may count for Full DPS. */
+export function pilihSkill(xml: string, name: string, fullDps: boolean): string {
+  const tick = (group: string, on: boolean) => group.replace(/includeInFullDPS="\w+"/, `includeInFullDPS="${on}"`);
+  return ubahSkill(xml.replace(SKILL, (group) => tick(group, false)), name, (group) => tick(group, fullDps))
+    .replace(/mainSocketGroup="\d+"/, `mainSocketGroup="${posisiSkill(xml, name) + 1}"`);
+}
+
+/** The build file with a support gem added to this skill. */
+export function dukung(xml: string, name: string, support: string): string {
+  const gem = `<Gem enabled="true" level="1" quality="0" nameSpec="${support}"/>`;
+  return ubahSkill(xml, name, (group) => group.replace("</Skill>", `${gem}</Skill>`));
+}
+
+/** The build file with this skill turned off. */
+export function matikan(xml: string, name: string): string {
+  return ubahSkill(xml, name, (group) => group.replace('<Skill enabled="true"', '<Skill enabled="false"'));
+}
+
+/** The gear that the build file wears, with the text of each item as PoB wrote it. */
+export function terpakai(xml: string): { slot: string; text: string }[] {
+  const items = new Map([...xml.matchAll(/<Item id="(\d+)"[^>]*>([^<]*)/g)].map(([, id, text]) => [id, text.trim()]));
+  return [...xml.matchAll(/<Slot itemId="(\d+)"[^>]* name="([^"]+)"/g)]
+    .filter(([, id]) => id !== "0")
+    .map(([, id, slot]) => ({ slot, text: items.get(id)! }));
 }
