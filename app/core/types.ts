@@ -322,10 +322,10 @@ export type TradeChoices = {
   target: (typeof TRADE_TARGETS)[number];
   /** Whether it must have movement speed. */
   needsSpeed: boolean;
-  currency: TradeCurrency;
-  /** null: no limit. */
-  amount: number | null;
 };
+
+/** The most that the player wants to spend. */
+export type TradeBudget = { currency: TradeCurrency; amount: number };
 
 /** What to search for. All texts are for the player. */
 export type TradePlan = {
@@ -351,12 +351,12 @@ export type TradeAnswer =
 /** What the player can choose from on the screen "Beli". */
 export type TradeView = {
   slots: { slot: string; worn: string | null; rarity: string }[];
-  /** The slot that is easiest to improve. */
+  /** The slot that is easiest to improve, or null while that is being worked out. */
   suggestedSlot: string | null;
   /** Whether the boots have movement speed now, so that new ones should have it too. */
   hasMovementSpeed: boolean;
   /** What the player has, with how much of it one purchase may take. */
-  budgets: { currency: TradeCurrency; owned: number; amount: number }[];
+  budgets: (TradeBudget & { owned: number })[];
   share: CraftChoices["share"];
 };
 

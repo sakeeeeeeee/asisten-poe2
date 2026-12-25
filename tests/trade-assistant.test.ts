@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import type { TradeAnswer, TradeChoices, TradePlan, TradeSlot, TradeStat } from "../app/core/types.ts";
+import type { TradeAnswer, TradeBudget, TradeChoices, TradePlan, TradeSlot, TradeStat } from "../app/core/types.ts";
 import type { Assistant } from "../app/assistant.ts";
 import { isiResource, sampai, useKomputer } from "./assistant-helpers.ts";
 import { useEngine } from "./compare-helpers.ts";
@@ -15,13 +15,13 @@ const { call, load } = useEngine();
 const LEAGUE = "Conquerors of Wraeclast";
 const dari = (league: string | null, xml = kuat, realm = "PoE2") =>
   xml.replace(/<Import[^>]*\/>/, "").replace("</PathOfBuilding2>", `${league ? `<Import lastRealm="${realm}" lastLeague="${league}"/>` : ""}</PathOfBuilding2>`);
-const RING: TradeChoices = { slot: "Ring 1", target: 5, needsSpeed: false, currency: "exalted", amount: null };
+const RING: TradeChoices = { slot: "Ring 1", target: 5, needsSpeed: false };
 function rencana(answer: TradeAnswer): TradePlan {
   assert.ok(answer.ok && "wanted" in answer.plan, JSON.stringify(answer));
   return answer.plan;
 }
-async function pencarian(app: Assistant, choices: TradeChoices) {
-  const link = await app.tradeLink(choices);
+async function pencarian(app: Assistant, choices: TradeChoices, budget: TradeBudget | null = null) {
+  const link = await app.tradeLink(choices, budget);
   assert.ok(link.ok, JSON.stringify(link));
   const [, league, code] = /^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/([^/?#]+)\/([^/?#]+)$/.exec(link.url)!;
   return { league: decodeURIComponent(league), query: JSON.parse(gunzipSync(Buffer.from(code, "base64url")).toString("utf8")) };
@@ -32,7 +32,7 @@ test("league dari build dipakai, dan resource yang dicatat tanpa league ikut pin
   await isiResource(app, { Exalted: 20 });
   assert.equal(app.view.character!.league, "");
   assert.match(JSON.stringify(await app.planTrade(RING)), /"cannotOpen":"Nama league-mu belum diketahui/);
-  assert.match(JSON.stringify(await app.tradeLink(RING)), /belum diketahui/);
+  assert.match(JSON.stringify(await app.tradeLink(RING, null)), /belum diketahui/);
 
   await k.simpan("monk", dari(LEAGUE));
   await sampai(app, (v) => v.character?.league === LEAGUE && !v.busy);
@@ -67,7 +67,7 @@ test("yang tampil: slot, saran slot, dan batas belanja dari currency yang dipuny
   assert.ok(app.view.trade.slots.some((s) => s.slot === "Amulet" && s.worn === null));
   await isiResource(app, { Exalted: 21, Chaos: 2, Regal: 50 }, [], LEAGUE);
   assert.deepEqual(app.view.trade.budgets, [{ currency: "exalted", owned: 21, amount: 5 }, { currency: "chaos", owned: 2, amount: 1 }]);
-  const { query } = await pencarian(app, { ...RING, currency: "chaos", amount: 1 });
+  const { query } = await pencarian(app, RING, { currency: "chaos", amount: 1 });
   assert.deepEqual(query.filters.trade_filters, { filters: { price: { option: "chaos", max: 1 } } });
 });
 
@@ -126,12 +126,11 @@ const pesan = `${slot}: ${putusan.verdict} ${putusan.score}% untuk ${teks.join("
 
 test("pilihan yang salah dan slot yang tidak ada ditolak dengan pesan", async () => {
   const { app } = await siap(dari(LEAGUE));
-  const salah = [{ amount: 0 }, { amount: -1 }, { amount: 1.5 }, { amount: "5" }, { target: 1 }, { target: "__proto__" }, { currency: "mirror" }, { currency: "constructor" }];
-  for (const ubah of salah) {
-    const answer = await app.planTrade({ ...RING, ...ubah } as TradeChoices);
-    assert.ok(!answer.ok && /Batas belanja/.test(answer.message), JSON.stringify([ubah, answer]));
-    assert.equal((await app.tradeLink({ ...RING, ...ubah } as TradeChoices)).ok, false);
+  for (const ubah of [{ amount: 0 }, { amount: -1 }, { amount: 1.5 }, { amount: "5" }, { amount: null }, { currency: "mirror" }, { currency: "constructor" }]) {
+    const link = await app.tradeLink(RING, { currency: "exalted", amount: 5, ...ubah } as TradeBudget);
+    assert.ok(!link.ok && /Batas belanja/.test(link.message), JSON.stringify([ubah, link]));
   }
+  for (const target of [1, "5", "__proto__", null]) assert.equal((await app.planTrade({ ...RING, target } as TradeChoices)).ok, false);
   for (const slot of ["Topi", "", null]) assert.match(JSON.stringify(await app.planTrade({ ...RING, slot } as TradeChoices)), /Slot itu tidak ada/);
   assert.equal((await app.planTrade(undefined as never)).ok, false);
 });
@@ -140,7 +139,7 @@ test("karakter dari realm lain: rencananya tampil, pencariannya tidak dibuka", a
   const { app } = await siap(dari(LEAGUE, kuat, "SONY"));
   const answer = await app.planTrade(RING);
   assert.ok(answer.ok && answer.cannotOpen?.includes("bukan dari PoE2 di PC"), JSON.stringify(answer));
-  assert.equal((await app.tradeLink(RING)).ok, false);
+  assert.equal((await app.tradeLink(RING, null)).ok, false);
 });
 
 test("karakter berganti saat menghitung: jawabannya untuk karakter yang baru", async () => {
@@ -161,7 +160,7 @@ test("satu slot selesai di bawah 5 detik, dan membukanya tidak menghitung ulang"
     rencana(await app.planTrade({ ...RING, slot }));
     assert.ok(performance.now() - t < 5000, `${slot}: ${performance.now() - t} ms`);
     const u = performance.now();
-    assert.ok((await app.tradeLink({ ...RING, slot })).ok);
+    assert.ok((await app.tradeLink({ ...RING, slot }, null)).ok);
     assert.ok(performance.now() - u < 100, `${slot}: ${performance.now() - u} ms`);
   }
 });

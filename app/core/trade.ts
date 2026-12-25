@@ -11,7 +11,7 @@ import { isDone, removalTrials, uncountedMods } from "./craft.ts";
 import { round1 } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import type {
-  Attribute, BuildInfo, CraftTarget, Focus, NoTradePlan, TradeChoices, TradeCurrency, TradePlan, TradeSlot, Trial, TrialResult,
+  Attribute, BuildInfo, CraftTarget, Focus, NoTradePlan, TradeBudget, TradeChoices, TradePlan, TradeSlot, Trial, TrialResult,
 } from "./types.ts";
 import { belowCap, ELEMENTS, weigh } from "./verdict.ts";
 
@@ -25,11 +25,11 @@ export type TradeOptions = {
   focus: Focus;
   target: TradeChoices["target"];
   needsSpeed: boolean;
-  budget: { currency: TradeCurrency; amount: number } | null;
 };
 
 /** What to search for, with the search itself as the site knows it. */
-export type TradeSearch = (TradePlan & { query: object }) | NoTradePlan;
+export type TradeSearch = (TradePlan & { query: TradeQuery }) | NoTradePlan;
+export type TradeQuery = { filters: Record<string, object>; [part: string]: unknown };
 
 /** Asks for trials, and ends with what to search for. */
 export type TradePlanning = Generator<Trial[], TradeSearch, TrialResult[]>;
@@ -113,7 +113,6 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
   if (must.length > 0) groups.push({ type: "and", filters: must });
 
   const { Str, Dex, Int } = info.attributes;
-  const { budget } = options;
   return {
     slot: slot.slot,
     worn: worn?.itemName ?? null,
@@ -128,7 +127,6 @@ export function* planTrade(slot: TradeSlot, worn: CraftTarget | null, info: Buil
         type_filters: { filters: { category: { option: slot.category }, rarity: { option: "nonunique" } } },
         ...(weaponDps ? { equipment_filters: { filters: { dps: { min: weaponDps.least } } } } : {}),
         req_filters: { filters: { lvl: { max: info.level }, ...(slot.hasNeeds ? { str: { max: Str }, dex: { max: Dex }, int: { max: Int } } : {}) } },
-        ...(budget ? { trade_filters: { filters: { price: { option: budget.currency, max: budget.amount } } } } : {}),
       },
     },
   };
@@ -143,11 +141,12 @@ function describeWorn({ itemName, rarity, unread }: CraftTarget, uncounted: stri
   ];
 }
 
-/** The address of the search, like PoB makes it. */
-export function tradeUrl(league: string, query: object): string {
+/** The address of the search, like PoB makes it. budget: null for no limit. */
+export function tradeUrl(league: string, query: TradeQuery, budget: TradeBudget | null): string {
   const name = league.trim();
   // These would become another place on the site.
   if (/^\.{0,2}$/.test(name)) throw new Error(`not the name of a league: ${league}`);
-  const code = gzipSync(JSON.stringify(query)).toString("base64").replaceAll("+", "-").replaceAll("/", "_");
+  const price = budget && { trade_filters: { filters: { price: { option: budget.currency, max: budget.amount } } } };
+  const code = gzipSync(JSON.stringify({ ...query, filters: { ...query.filters, ...price } })).toString("base64").replaceAll("+", "-").replaceAll("/", "_");
   return `${SITE}${encodeURIComponent(name)}/${code}`;
 }

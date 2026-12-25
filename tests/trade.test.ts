@@ -17,7 +17,7 @@ const nilai = (score: number, unmet: Unmet[] = [], fire = [75, 75]): TrialNumber
 };
 const stat = (id: string, amount: number, text = `+${amount} to ${id}`, side: Side = "Prefix"): TradeStat => ({ modId: id, tradeId: `explicit.stat_${id}`, side, text, amount, half: null });
 const INFO = { level: 18, attributes: { Str: 33, Dex: 48, Int: 36 } } as BuildInfo;
-const PILIHAN: TradeOptions = { focus: "seimbang", target: 5, needsSpeed: false, budget: null };
+const PILIHAN: TradeOptions = { focus: "seimbang", target: 5, needsSpeed: false };
 const ring = (ubah: Partial<TradeSlot> = {}): TradeSlot => ({
   slot: "Ring 1", worn: null, category: "accessory.ring", hasNeeds: false, bases: ["Two-Stone Ring", "Dusk Ring"].map((base) => ({ id: `base:Ring 1:${base}`, slot: "Ring 1", base })),
   stats: [stat("cold", 8.5), stat("life", 39), stat("fire", 15, "+15% to Fire Resistance", "Suffix"), stat("rarity", 9)], weaponDps: null,
@@ -26,6 +26,7 @@ const ring = (ubah: Partial<TradeSlot> = {}): TradeSlot => ({
 const lama = (ubah: Partial<CraftTarget> = {}): CraftTarget => ({
   id: "worn:Ring 1", slot: "Ring 1", itemName: "Ring Lama", rarity: "MAGIC", isLocked: false, sockets: [], open: { Prefix: 0, Suffix: 0 }, mods: [], hasRanges: true, unread: [], ...ubah,
 });
+const buka = (url: string) => JSON.parse(gunzipSync(Buffer.from(url.split("/").at(-1)!.replaceAll("-", "+").replaceAll("_", "/"), "base64")).toString("utf8"));
 /** bases and stats: what each is worth. */
 type Mesin = { bases?: Record<string, number | { score: number; unmet?: Unmet[]; fire?: number[] } | { error: string }>; stats?: Record<string, number>; hilang?: number[] };
 const BIASA: Mesin = { bases: { "Two-Stone Ring": 1.1, "Dusk Ring": -1.7 }, stats: { cold: 8.8, life: 4.2, fire: 1.8, rarity: 0 } };
@@ -142,20 +143,22 @@ test("item dasar yang tidak bisa dipakai tidak ikut menentukan batasnya", () => 
 });
 
 test("batas belanja hanya kalau ada", () => {
-  assert.equal(jadi(ring()).query.filters.trade_filters, undefined);
-  assert.deepEqual(jadi(ring(), lama(), BIASA, { budget: { currency: "divine", amount: 2 } }).query.filters.trade_filters, { filters: { price: { option: "divine", max: 2 } } });
+  const { query } = jadi(ring());
+  assert.equal(buka(tradeUrl("X", query, null)).filters.trade_filters, undefined);
+  const { trade_filters, ...lain } = buka(tradeUrl("X", query, { currency: "divine", amount: 2 })).filters;
+  assert.deepEqual(lain, query.filters);
+  assert.deepEqual(trade_filters, { filters: { price: { option: "divine", max: 2 } } });
 });
 
 test("tautannya memuat seluruh pencarian, dan hanya menuju situs trade", () => {
   const { query } = jadi(ring());
-  const buka = (url: string) => JSON.parse(gunzipSync(Buffer.from(url.split("/").at(-1)!.replaceAll("-", "+").replaceAll("_", "/"), "base64")).toString("utf8"));
-  const url = tradeUrl("Conquerors of Wraeclast", query);
+  const url = tradeUrl("Conquerors of Wraeclast", query, null);
   assert.ok(url.startsWith("https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/"));
   assert.deepEqual(buka(url), query);
   for (const league of ["../../jahat", "a?b=c", "a#b", "a/b", "@x"]) {
-    const alamat = new URL(tradeUrl(league, query));
+    const alamat = new URL(tradeUrl(league, query, null));
     assert.deepEqual([alamat.origin, alamat.search, alamat.hash, alamat.pathname.split("/").length], ["https://www.pathofexile.com", "", "", 6], league);
   }
-  assert.throws(() => tradeUrl("..", query));
-  assert.throws(() => tradeUrl(" ", query));
+  assert.throws(() => tradeUrl("..", query, null));
+  assert.throws(() => tradeUrl(" ", query, null));
 });

@@ -14,7 +14,7 @@ import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeChoices, TradeCurrency, TradeView, TrialResult, View,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TrialResult, View,
 } from "./core/types.ts";
 import { CURRENCIES, INFINITE, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import { judgeItem, needsMatched } from "./core/verdict.ts";
@@ -367,21 +367,22 @@ export class Assistant {
   }
 
   /** The address of that search, for the player's browser. Not for the page. */
-  async tradeLink(choices: TradeChoices): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
+  async tradeLink(choices: TradeChoices, budget: TradeBudget | null): Promise<{ ok: true; url: string } | { ok: false; message: string }> {
     try {
+      if (budget && !(Object.hasOwn(TRADE_CURRENCIES, budget.currency) && Number.isSafeInteger(budget.amount) && budget.amount > 0))
+        throw new AppError("bad_budget", JSON.stringify(budget));
       const { plan, league, cannotOpen } = await this.#planTrade(choices);
       if ("reason" in plan) return { ok: false, message: plan.reason };
       if (cannotOpen) return { ok: false, message: cannotOpen };
-      return { ok: true, url: tradeUrl(league, plan.query) };
+      return { ok: true, url: tradeUrl(league, plan.query, budget) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }
   }
 
   async #planTrade(choices: TradeChoices): Promise<{ plan: TradeSearch; league: string; cannotOpen: string | null }> {
-    const { slot, target, needsSpeed, currency, amount } = choices;
-    if (!TRADE_TARGETS.includes(target) || !Object.hasOwn(TRADE_CURRENCIES, currency) || !(amount === null || (Number.isSafeInteger(amount) && amount > 0)))
-      throw new AppError("bad_trade_choices", JSON.stringify(choices));
+    const { slot, target, needsSpeed } = choices;
+    if (!TRADE_TARGETS.includes(target)) throw new AppError("bad_params", JSON.stringify(choices));
     for (let attempt = 1; ; attempt++) {
       const loaded = this.#loaded;
       const character = this.#active();
@@ -390,13 +391,13 @@ export class Assistant {
       if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
       const { info } = loaded;
       const { focus, league } = character;
-      const key = JSON.stringify([slot, target, needsSpeed, currency, amount, focus]);
+      const key = JSON.stringify([slot, target, needsSpeed, focus]);
       const cannotOpen = info.realm !== null && info.realm !== "PoE2" ? "Karakter ini bukan dari PoE2 di PC, jadi pencariannya tidak bisa dibuka."
         : !league ? "Nama league-mu belum diketahui. Impor lagi karaktermu dari akunmu di PoB, atau isi nama league-nya di Resource." : null;
       try {
         if (this.#trade?.info !== info || this.#trade.key !== key) {
           const tradeSlot = await this.#service.tradeSlot(slot);
-          const steps = planTrade(tradeSlot, tradeSlot.worn, info, { focus, target, needsSpeed, budget: amount === null ? null : { currency, amount } });
+          const steps = planTrade(tradeSlot, tradeSlot.worn, info, { focus, target, needsSpeed });
           let next = steps.next();
           while (!next.done) {
             const results: TrialResult[] = [];
@@ -418,14 +419,14 @@ export class Assistant {
 
   #tradeView(loaded: Loaded | null, resources: Resources): TradeView {
     const { share } = this.#craftChoices();
-    const { hint } = this.#advisor.result;
+    const { hint, isBusy } = this.#advisor.result;
     const slots = (loaded?.info.slots ?? []).map((slot) => {
       const worn = loaded!.info.gear.find((item) => item.slot === slot);
       return { slot, worn: worn?.name ?? null, rarity: worn?.rarity ?? "" };
     });
     return {
       slots, share,
-      suggestedSlot: slots.find(({ slot }) => slot === hint?.slot)?.slot ?? slots[0]?.slot ?? null,
+      suggestedSlot: slots.find(({ slot }) => slot === hint?.slot)?.slot ?? (isBusy ? null : (slots[0]?.slot ?? null)),
       hasMovementSpeed: loaded?.info.hasMovementSpeed ?? false,
       budgets: (Object.keys(TRADE_CURRENCIES) as TradeCurrency[]).flatMap((currency) => {
         const owned = resources.currency[TRADE_CURRENCIES[currency]] ?? 0;
