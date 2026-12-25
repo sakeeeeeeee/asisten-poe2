@@ -113,7 +113,7 @@ local function step(text)
 		"Tes berhenti sebelum selesai, di langkah: " .. text,
 		"",
 		"Catatan",
-		"- Jalankan tes ini lagi dan tunggu sampai muncul tulisan Selesai. "
+		'- Jalankan tes ini lagi dan tunggu sampai muncul tulisan "Tekan Enter untuk menutup jendela ini." '
 			.. "Kalau berhenti di langkah yang sama, kirim laporan ini.",
 		"",
 	}, "\n")))

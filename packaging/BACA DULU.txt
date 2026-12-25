@@ -6,23 +6,29 @@ hasil-tes.txt, yang nanti kamu kirim ke kami.
 
 
 1. PASANG PoB
-   Kalau PoB untuk PoE2 sudah terpasang, buka sekali, lalu lanjut ke
-   langkah 2.
+   Kalau PoB untuk PoE2 sudah terpasang, lanjut ke langkah 2.
    - Buka halaman resminya:
      https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
-   - Di bagian "Assets" pada rilis paling atas, unduh file pemasangnya.
-     Namanya berakhiran .exe.
-   - Jalankan file itu, lalu buka PoB dan tunggu sampai siap dipakai.
+   - Di bagian "Assets" pada rilis paling atas, unduh
+     PathOfBuildingCommunity-PoE2-Setup.exe, lalu jalankan. Kalau Windows
+     menampilkan peringatan, baca PERINGATAN WINDOWS di bawah.
+   - Buka PoB dan tunggu sampai siap dipakai.
 
 2. IMPOR KARAKTERMU DI PoB, LALU SIMPAN
-   - Kalau yang tampil daftar build, klik "New".
-   - Klik "Import/Export Build" di kiri atas.
-   - Klik "Authorize with Path of Exile". PoB membuka halaman
-     pathofexile.com di browser. Login hanya di halaman itu.
-   - Kembali ke PoB dan pilih karaktermu di bawah tulisan
+   Kalau karaktermu sudah tersimpan di PoB, langsung ke langkah 3.
+   - Login dulu di https://www.pathofexile.com lewat browser.
+   - Di PoB, kalau ada build yang terbuka, klik "<< Back" dulu supaya build
+     itu tidak tertimpa. Kalau PoB bertanya "Do you want to save them now?",
+     klik "Don't Save", kecuali kamu memang mau menyimpan perubahannya.
+   - Klik "New", lalu "Import/Export Build" di kiri atas.
+   - Klik "Authorize with Path of Exile" dan beri izin di halaman
+     pathofexile.com yang terbuka. Waktunya 60 detik. Kalau PoB menampilkan
+     "Authentication failed", klik tombol itu lagi. Kalau yang ada tombol
+     "Start", klik itu.
+   - Pilih karaktermu di bawah tulisan
      "Choose character to import data from:".
-   - Klik "Passive Tree and Jewels" dan tunggu sampai selesai.
-   - Klik "Items and Skills" dan tunggu sampai selesai.
+   - Klik "Passive Tree and Jewels", tunggu sampai selesai, lalu klik
+     "Items and Skills" dan tunggu lagi.
    - Klik "Save" di bagian atas, isi nama build, lalu klik "Save" lagi.
 
 3. EKSTRAK ZIP INI
@@ -31,30 +37,40 @@ hasil-tes.txt, yang nanti kamu kirim ke kami.
    - Jangan membuka programnya dari dalam zip.
 
 4. BUKA "Tes Mesin PoB.exe" DI FOLDER HASIL EKSTRAK
-   - Tunggu sampai muncul tulisan "Selesai". Makin banyak build yang kamu
-     simpan, makin lama tesnya.
-   - Windows mungkin menampilkan "Windows protected your PC". Peringatan
-     itu muncul karena program ini belum ditandatangani, jadi Windows
-     tidak tahu siapa pembuatnya. Kalau mau lanjut, klik "More info", lalu
-     "Run anyway". Kalau ragu, kamu boleh tidak menjalankannya.
-   - Kalau tombol "Run anyway" tidak ada, atau antivirus menahan program
-     ini, berhenti di situ dan beri tahu kami. Jangan matikan
-     pengamannya.
+   - Windows sering menyembunyikan akhiran nama file. Yang terlihat mungkin
+     hanya "Tes Mesin PoB" dan "hasil-tes".
+   - Kalau Windows menampilkan peringatan, baca PERINGATAN WINDOWS di bawah.
+   - Tunggu sampai muncul "Tekan Enter untuk menutup jendela ini." Makin
+     banyak build yang kamu simpan, makin lama tesnya.
 
 5. KIRIM hasil-tes.txt
-   File itu ada di folder yang sama dengan programnya. Isinya termasuk nama
-   build dan beberapa angka karaktermu. Silakan dibaca dulu.
+   File itu ada di folder yang sama dengan programnya. Kirim juga kalau
+   jendelanya menutup sendiri. Isinya termasuk nama build dan beberapa angka
+   karaktermu, jadi silakan dibaca dulu.
 
 
 ARTI HASILNYA
    LULUS          Mesin PoB jalan di laptopmu, dan angkanya sama dengan
                   yang disimpan PoB. Kirim hasil-tes.txt.
    BELUM LENGKAP  Tidak ada yang gagal, tapi belum ada karaktermu yang bisa
-                  dicocokkan. Ulangi langkah 2, lalu buka programnya lagi.
-                  Kalau hasilnya tetap sama, kirim hasil-tes.txt.
+                  dicocokkan. Ikuti bagian "Catatan" di hasil-tes.txt.
    GAGAL          Ada yang tidak jalan. Ikuti bagian "Catatan" di
-                  hasil-tes.txt. Kalau bagian itu tidak ada, atau hasilnya
-                  tetap GAGAL, kirim hasil-tes.txt.
+                  hasil-tes.txt.
+   Kalau tidak ada "Catatan", atau hasilnya tetap sama setelah kamu ikuti,
+   kirim hasil-tes.txt.
+
+
+PERINGATAN WINDOWS
+   Windows bisa menampilkan "Windows protected your PC" saat kamu membuka
+   pemasang PoB atau program tes ini. Untuk program tes ini, sebabnya karena
+   belum ditandatangani, jadi Windows tidak tahu siapa pembuatnya.
+   - Kalau mau lanjut, klik "More info", lalu "Run anyway". Tulisannya
+     mungkin berbahasa Indonesia: yang pertama menampilkan keterangan
+     tambahan, yang kedua tetap menjalankan program.
+   - Kalau ragu, kamu boleh tidak menjalankannya.
+   - Kalau tidak ada tombol untuk tetap menjalankan, atau antivirus menahan
+     program ini, berhenti di situ dan beri tahu kami. Jangan matikan
+     pengamannya.
 
 
 YANG DILAKUKAN PROGRAM INI

@@ -18,6 +18,8 @@
  *   host.hideHome(text)   the text with ~ for the user's home folder
  *
  * A Lua error is printed to stderr with a traceback and gives exit code 1.
+ * The script's name ends in .lua, and it is not one of PoB's own. Anything else is
+ * taken for several files that a player dropped on the program's icon.
  *
  * pobhost --selftest [pob-folder]
  *
@@ -550,7 +552,7 @@ static void begin_step(const char *start_dir, const char *step)
 {
 	char report[1000];
 	snprintf(report, sizeof report, "HASIL: GAGAL\n\nTes berhenti sebelum selesai, di langkah: %s\n\n"
-		"Catatan\n- Jalankan tes ini lagi dan tunggu sampai muncul tulisan Selesai. "
+		"Catatan\n- Jalankan tes ini lagi dan tunggu sampai muncul tulisan \"Tekan Enter untuk menutup jendela ini.\" "
 		"Kalau berhenti di langkah yang sama, kirim laporan ini.\n", step);
 	save_report(start_dir, report);
 	printf("%s...\n", step);
@@ -717,13 +719,33 @@ static int self_test(const char *argument, const char *start_dir)
 	return 2;
 }
 
-/* The self-test for a player who started the program from its icon. The window closes when the
- * program ends, so that has to wait until the player has read the result. */
-static int self_test_in_own_window(const char *argument)
+/* Whether <script.lua> can be a script of ours. PoB's own scripts, next to its Launch.lua, are
+ * never run like this: then a player has dropped several files from the PoB folder on the icon. */
+static int is_script(const char *path)
+{
+	size_t length = strlen(path);
+	if (length < 4 || strcmp(path + length - 4, ".lua"))
+		return 0;
+	char *folder = resolve_folder(path);
+	return !(folder && is_pob(folder));
+}
+
+/* For a player who started the program from its icon, maybe with something dropped on it. The
+ * window closes when the program ends, so that has to wait until the player has read the result. */
+static int run_in_own_window(int argc, char **argv)
 {
 	set_quick_edit(0);
 	/* Not the working directory: after a drop on the icon that can be any folder, even PoB's. */
-	int result = self_test(argument, folder_of(program_path()));
+	char *report_dir = folder_of(program_path());
+	int result = 2;
+	if (argc <= 2) {
+		result = self_test(argv[1], report_dir);
+	} else {
+		prepare_console();
+		fail(report_dir, "Lebih dari satu file atau folder diseret ke program ini.",
+			"- Klik dua kali program ini, tanpa menyeret apa pun. Kalau Path of Building tidak ditemukan, "
+			"program ini menjelaskan cara menunjukkannya.", "Several arguments, and no script", RUN_AGAIN);
+	}
 
 	char line[8];
 	puts("\nTekan Enter untuk menutup jendela ini.");
@@ -738,15 +760,16 @@ static int self_test_in_own_window(const char *argument)
 
 int main(int argc, char **argv)
 {
-	if (argc == 1 || (argc == 2 && resolve_folder(argv[1])))
-		return self_test_in_own_window(argv[1]);
+	int is_option = argc > 1 && !strcmp(argv[1], "--selftest");
+	if (argc == 1 || (argc == 2 && resolve_folder(argv[1])) || (argc > 2 && !is_option && !is_script(argv[2])))
+		return run_in_own_window(argc, argv);
 
 	char *start_dir = getcwd(NULL, 0);
 	if (!start_dir) {
 		fprintf(stderr, "pobhost: the working directory: %s\n", strerror(errno));
 		return 1;
 	}
-	if (argc > 1 && !strcmp(argv[1], "--selftest"))
+	if (is_option)
 		return self_test(argc > 2 ? argv[2] : NULL, start_dir);
 	if (argc < 3) {
 		fprintf(stderr, "usage: pobhost <pob-folder> <script.lua> [arguments...]\n"

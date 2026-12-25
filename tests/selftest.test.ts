@@ -16,6 +16,7 @@ const USER_FOLDER = "Path of Building (PoE2)";
 const JUMLAH_ANGKA = reference.match(/<PlayerStat /g)!.length;
 
 const TERSIMPAN = /Laporan disimpan sebagai hasil-tes\.txt di folder: \/.*\/kerja$/m;
+const TERSIMPAN_DI_PAKET = /Laporan disimpan sebagai hasil-tes\.txt di folder: \/.*\/paket$/m;
 const TIDAK_TERSIMPAN = /Laporan tidak bisa disimpan sebagai hasil-tes\.txt di folder: \/.*\/kerja$/m;
 
 /** The last line on the console: what the player has to do now. */
@@ -43,7 +44,7 @@ type Options = {
   patches?: Record<string, (text: string) => string>;
   /** Leaves out the files that come next to the program. */
   onlyProgram?: boolean;
-  argument?: string;
+  argument?: string | string[];
   /** Starts the program from its icon, so without --selftest. */
   clicked?: boolean;
   stdin?: string;
@@ -96,7 +97,7 @@ async function selftest(options: Options): Promise<Result> {
 
   const child = spawn(
     join(paket, "pobhost"),
-    [...(options.clicked ? [] : ["--selftest"]), ...(options.argument === undefined ? [] : [options.argument])],
+    [options.clicked ? [] : "--selftest", options.argument ?? []].flat(),
     { cwd: join(root, "kerja"), env: { HOME: home, ...options.env } },
   );
   let output = "";
@@ -435,7 +436,7 @@ test("dibuka dari ikonnya, program menjalankan tes dan menunggu Enter", async ()
     assert.equal(r.exitCode, 2);
     assert.match(r.report, /^Path of Building: belum pernah dibuka/m);
     assert.ok(r.report.includes(`\nFolder PoB: ${r.root}/${folder}\n`), r.report);
-    assertOrder(r.console, [/hasil-tes\.txt di folder: \/.*\/paket\n/, /Ikuti Catatan di atas/, TUTUP]);
+    assertOrder(r.console, [TERSIMPAN_DI_PAKET, /Ikuti Catatan di atas/, TUTUP]);
   }
 
   // The other endings: in C, and when selftest.lua breaks. The first Enter is the answer to the question.
@@ -460,6 +461,29 @@ test("dibuka dari ikonnya, program menjalankan tes dan menunggu Enter", async ()
   const run = spawnSync(POBHOST, ["tidak ada"], { encoding: "utf8" });
   assert.equal(run.status, 1);
   assert.match(run.stderr, /^usage: /);
+});
+
+test("beberapa file sekaligus di ikonnya: program menjelaskan dan menunggu Enter", async () => {
+  const pob = "../PoB José";
+  for (const argument of [
+    [`${pob}/lua51.dll`, `${pob}/first.run`],
+    [pob, "../kerja"],
+    // PoB's own scripts must not be run, whatever is dropped with them.
+    [`${pob}/Assets`, `${pob}/Launch.lua`],
+    [`${pob}/Launch.lua`, `${pob}/LAIN.LUA`, `${pob}/lua51.dll`],
+  ]) {
+    const r = await selftest({
+      clicked: true,
+      pobDir: null,
+      files: { ...pobBaru("PoB José"), "PoB José/Assets/a.txt": "", "PoB José/LAIN.LUA": "print('LAIN.LUA dijalankan')" },
+      argument,
+    });
+    assert.equal(r.exitCode, 2, r.console);
+    assert.ok(r.report.startsWith("HASIL: GAGAL\n\nLebih dari satu file atau folder diseret ke program ini.\n"), r.report);
+    assert.match(r.report, /^- Klik dua kali program ini/m);
+    assertOrder(r.console, [TERSIMPAN_DI_PAKET, /Ikuti Catatan di atas/, /\nTekan Enter untuk menutup jendela ini\.\n$/]);
+    assert.doesNotMatch(r.console, /dijalankan/);
+  }
 });
 
 test("PoB tanpa lua51.dll disebut tidak lengkap", async () => {

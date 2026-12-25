@@ -250,10 +250,13 @@ describe("paket Windows", { skip, concurrency: 2 }, () => {
     assert.doesNotMatch(readme, /[^\r\n -~]/, "plain ASCII looks the same in every encoding");
 
     // What Windows shows about the program.
-    const program = (await readFile(join(unpacked, PROGRAM))).toString("utf16le");
-    assert.match(program, /FileDescription\0+Tes Mesin PoB\0/);
-    assert.match(program, /ProductName\0+Tes Mesin PoB\0/);
-    assert.doesNotMatch(program, /CompanyName/);
+    const program = await readFile(join(unpacked, PROGRAM));
+    const property = (name: string) => program.toString("utf16le").match(new RegExp(`${name}\\0+([^\\0]+)\\0`))?.[1];
+    assert.deepEqual(["FileDescription", "ProductName", "FileVersion", "ProductVersion", "CompanyName"].map(property), [
+      "Tes Mesin PoB", "Tes Mesin PoB", "0.1.0", "0.1.0", undefined,
+    ]);
+    const manifest = program.toString("latin1").match(/<assemblyIdentity[^>]*>/)?.[0];
+    assert.equal(manifest?.match(/ version="([^"]*)"/)?.[1], "0.1.0.0");
   });
 
   test("paket Windows lulus di Wine", async () => {
@@ -421,6 +424,18 @@ describe("paket Windows", { skip, concurrency: 2 }, () => {
     // The report is next to the program, wherever it was started.
     assert.match(r.console, /disimpan sebagai hasil-tes\.txt di folder: C:\\users\\José Pérez\\Downloads\\tes-mesin-pob\n/);
     assert.match(r.console, ULANGI);
+  });
+
+  test("beberapa file sekaligus dijatuhkan ke ikon program", async () => {
+    const files = await pobBaru("PoB ku é");
+    const folder = `C:\\users\\${USER}\\PoB ku é`;
+    // The second one is what Windows passes for a selection that starts with a folder.
+    for (const args of [[`${folder}\\lua51.dll`, `${folder}\\first.run`], [`${folder}\\Data`, `${folder}\\Launch.lua`]]) {
+      const r = await runInWine(PROGRAM, { pob: null, files: { ...files, "PoB ku é/Data/a.txt": "" }, args, cwd: "PoB ku é" });
+      assert.equal(r.exitCode, 2, r.console);
+      assert.match(r.report, /^Lebih dari satu file atau folder diseret ke program ini\.$/m);
+      assert.match(r.console, ULANGI);
+    }
   });
 
   test("Windows yang terlalu lama disebutkan", async () => {
