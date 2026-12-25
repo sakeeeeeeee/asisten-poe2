@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Tahap 2: Pakai resource</title>
+<style>
+  :root {
+    --bg: #14171a; --panel: #1c2024; --raised: #252a2f; --line: #343a40; --tepi: #76818b;
+    --text: #e6e4df; --dim: #9aa0a6; --accent: #7fb4c9;
+    --pakai: #6fbf73; --tergantung: #d9a441; --lewati: #e27d73; --simpan: #8a9fe0;
+    --rare: #e3d36a; --magic: #8f9bf0; --unique: #c9793f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 20px 80px; background: #0d0f11; color: var(--text);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
+  .catatan { color: var(--dim); max-width: 68ch; margin: 0 0 12px; }
+  .label { margin: 44px 0 10px; font-size: 16px; font-weight: 600; }
+  .label span { color: var(--dim); font-weight: 400; }
+
+  .app { display: grid; grid-template-columns: 172px 1fr; background: var(--bg);
+         border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .app.penuh { grid-template-columns: 1fr; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 8px; }
+  nav b { display: block; padding: 0 10px 14px; font-weight: 600; }
+  nav button { width: 100%; background: none; border: 0; text-align: left; display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 5px; color: var(--dim); }
+  nav button.aktif { background: var(--raised); color: var(--text); }
+  .isi { padding: 20px 24px 24px; min-width: 0; }
+  .baris { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .ujung { margin-left: auto; }
+  h2 { font-size: 19px; font-weight: 600; margin: 0; }
+  h3 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; }
+  .dim { color: var(--dim); }
+  .kecil { font-size: 13px; }
+  .angka { font-variant-numeric: tabular-nums; }
+  button, .pilih { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--tepi);
+                   border-radius: 5px; padding: 6px 12px; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.bahaya { color: var(--lewati); border-color: var(--lewati); }
+  label.judul { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+  button.utama { background: var(--accent); border-color: var(--accent); color: #0f1a1f; font-weight: 600; }
+  button.teks { background: none; border: 0; color: var(--accent); padding: 4px 6px; margin: 0 -6px; min-height: 26px; }
+  button.teks.bahaya { color: var(--lewati); margin-left: 14px; }
+  .rare { color: var(--rare); } .magic { color: var(--magic); } .unique { color: var(--unique); }
+
+  .ringkas { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 18px 0 4px; }
+  .ringkas strong { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; }
+  .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .resist { display: grid; grid-template-columns: 74px 1fr 62px; gap: 6px 10px; align-items: center; }
+  .bar { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+  th { color: var(--dim); font-size: 13px; }
+  td.n, th.n { text-align: right; padding-right: 0; }
+
+  ol.langkah { list-style: none; margin: 18px 0 0; padding: 0; max-width: 640px; }
+  ol.langkah li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 10px 0; }
+  ol.langkah .no { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; }
+  ol.langkah .beres .no { background: var(--pakai); border-color: var(--pakai); color: #10210f; }
+  ol.langkah .beres { color: var(--dim); }
+  .skill { display: grid; gap: 6px; margin: 10px 0 14px; }
+  .skill label { display: flex; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px 12px; }
+  .skill label.terpilih { border-color: var(--accent); }
+
+  textarea { width: 100%; height: 86px; margin: 0; background: var(--panel); color: var(--dim); border: 1px solid var(--tepi);
+             border-radius: 5px; padding: 10px 12px; font: 13px/1.45 Consolas, monospace; resize: none; }
+  .hasil { margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px 18px; }
+  .putusan { font-size: 28px; font-weight: 700; line-height: 1.15; }
+  .p { color: var(--pakai); } .t { color: var(--tergantung); } .l { color: var(--lewati); } .s { color: var(--simpan); }
+  .hasil ul { margin: 10px 0 14px; padding-left: 18px; }
+  .naik { color: var(--pakai); } .turun { color: var(--lewati); }
+  td.naik::before { content: "▲ "; font-size: 11px; } td.turun::before { content: "▼ "; font-size: 11px; }
+  .tiga { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .keadaan p { margin: 6px 0 12px; }
+  .tiga .hasil { margin: 0; } .tiga .putusan { font-size: 21px; }
+  .isian { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .isian label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
+  .isian > input, .isian label input { width: 100%; font: inherit; font-size: 15px; color: var(--text); background: var(--panel); border: 1px solid var(--tepi); border-radius: 5px; padding: 6px 10px; }
+  @media (max-width: 760px) {
+    .rak tr:first-child { display: none; } .rak tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .rak td { border: 0; padding: 0; } .rak td:first-child, .rak td:nth-child(4) { width: 100%; }
+    .app { grid-template-columns: 1fr; } nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav b { display: none; } nav button { width: 100%; background: none; border: 0; text-align: left; gap: 8px; white-space: nowrap; } .dua, .tiga { grid-template-columns: 1fr; } .isian { grid-template-columns: 1fr 1fr; }
+  }
+
+  nav button { font: inherit; }
+  .langkah2 h3 { margin: 0; font-size: 15px; flex: 1 1 280px; }
+  .no2 { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--tepi); display: grid; place-items: center; font-size: 13px; flex: none; }
+  .nilai { font-weight: 600; }
+  dl.fakta { display: grid; grid-template-columns: 84px 1fr; gap: 4px 14px; margin: 12px 0 14px; }
+  dl.fakta dt { color: var(--dim); } dl.fakta dd { margin: 0; }
+  .peringatan { border-color: var(--lewati); }
+  .chip { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--tepi); border-radius: 5px; padding: 4px 10px; }
+  .chip input { width: 52px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--tepi); border-radius: 4px; padding: 2px 6px; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Mockup Tahap 2: Pakai resource</h1>
+<p class="catatan">Gambar layar untuk disetujui sebelum dibuat, jadi tombolnya belum berfungsi. Semua nilai dihitung mesin PoB pada build <b>strongest</b>. Jumlah currency di sini <b>contoh</b>, karena punyamu belum diisi. Bagian yang hanya ilustrasi diberi tanda.</p>
+
+<div class="label">1. Resource dan saran jadi satu layar <span>isi jumlahnya, sarannya langsung muncul</span></div>
+<div class="app"><nav><b>Asisten PoE2</b><button>Karakterku</button><button>Cek item</button><button>Rak <span>7</span></button><button class="aktif" aria-current="page">Resource</button></nav><div class="isi">
+  <div class="baris"><h2>Resource</h2><span class="ujung dim kecil">League</span><span class="pilih kecil">Conquerors of Wraeclast ▾</span><span class="dim kecil">Patch game</span><span class="pilih kecil">1.0.1 ▾</span></div>
+  <div class="isian"><label>Exalted<input value="3"></label><label>Divine<input value=""></label><label>Chaos<input value=""></label><label>Regal<input value=""></label><label>Alchemy<input value=""></label><label>Vaal<input value=""></label><label>Annulment<input value=""></label></div>
+  <h3>Essence dan rune</h3>
+  <div class="baris"><span class="chip"><input value="1"> Lesser Essence of the Body</span><span class="chip"><input value="1"> Lesser Body Rune</span><button>Tambah</button></div>
+
+  <h2 style="margin-top:28px">Langkah berikutnya</h2>
+  <p class="dim kecil" style="margin:4px 0 0">Paling banyak tiga. Yang hasilnya pasti didahulukan, lalu yang acak. Kerjakan satu, lalu perbarui karaktermu di PoB.</p>
+  <div class="hasil langkah2"><div class="baris"><span class="no2">1</span><h3>Pasang Lesser Body Rune di <span class="rare">Bramble Sole</span> (Boots)</h3><span class="ujung angka nilai"><span class="naik">Nilai +2,3%</span></span></div><div class="dim kecil">Hasilnya pasti</div>
+<dl class="fakta angka"><dt>Sekarang</dt><dd>Soketnya berisi Lesser Storm Rune</dd><dt>Hasil</dt><dd>Life 434 → 464, Lightning Resistance 7% → −3%</dd><dt>Biaya</dt><dd>1 dari 1 Lesser Body Rune</dd><dt>Risiko</dt><dd>Lesser Storm Rune yang lama hilang</dd><dt>Berhenti</dt><dd>Cukup sekali</dd></dl><div class="baris"><button class="utama">Sudah kulakukan</button></div></div>
+  <div class="hasil langkah2"><div class="baris"><span class="no2">2</span><h3>Pakai Lesser Essence of the Body ke <span class="magic">Glinting Lazuli Ring of the Newt</span> (Ring 1)</h3><span class="ujung angka nilai"><span class="naik">Nilai +2,0% sampai +3,0%</span></span></div><div class="dim kecil">Stat-nya pasti, angkanya dalam rentang</div>
+<dl class="fakta angka"><dt>Sekarang</dt><dd>Item magic dengan 2 efek</dd><dt>Hasil</dt><dd>Jadi rare, efek lama tetap, ditambah +20 sampai +29 maximum Life</dd><dt>Biaya</dt><dd>1 dari 1 Lesser Essence of the Body</dd><dt>Risiko</dt><dd>Tidak ada efek yang hilang</dd><dt>Berhenti</dt><dd>Cukup sekali</dd></dl><div class="baris"><button class="utama">Sudah kulakukan</button></div></div>
+  <div class="hasil langkah2"><div class="baris"><span class="no2">3</span><h3>Pakai Exalted Orb ke <span class="rare">Loath Spire</span> (Weapon 1)</h3><span class="ujung angka nilai">Nilai +0,8% sampai +16,2%</span></div><div class="dim kecil">Hasilnya acak</div>
+<dl class="fakta angka"><dt>Sekarang</dt><dd>Masih ada 1 tempat prefix kosong</dd><dt>Hasil</dt><dd>Bertambah 1 dari 6 jenis stat. 5 di antaranya menaikkan nilai minimal 1%</dd><dt>Biaya</dt><dd>1 dari 3 Exalted Orb</dd><dt>Risiko</dt><dd>Stat-nya bisa yang kurang berguna. Efek lama tidak hilang</dd><dt>Berhenti</dt><dd>Setelah 1 Exalted, karena tempatnya penuh</dd></dl><table class="angka"><tr><th>Stat yang mungkin muncul</th><th class="n">Nilai terendah</th><th class="n">Nilai tertinggi</th></tr><tr><td>34–47% increased Elemental Damage with Attacks</td><td class="n">+11,9%</td><td class="n naik">+16,2%</td></tr><tr><td>Adds Physical Damage, dari 2–5 sampai 8–14</td><td class="n">+4,9%</td><td class="n naik">+15,2%</td></tr><tr><td>40–64% increased Physical Damage</td><td class="n">+8,5%</td><td class="n naik">+13,0%</td></tr><tr><td>Adds Cold Damage, dari 2–4 sampai 8–13</td><td class="n">+3,2%</td><td class="n naik">+11,6%</td></tr><tr><td>Adds Fire Damage, dari 2–5 sampai 9–15</td><td class="n">+2,5%</td><td class="n naik">+7,9%</td></tr><tr><td>+11 sampai +60 Accuracy Rating</td><td class="n">+0,8%</td><td class="n naik">+3,2%</td></tr></table><p class="dim kecil">Peluang tiap stat tidak diketahui, karena game tidak membukanya. Jumlah jenis stat di atas bukan peluang.</p><div class="baris"><button class="utama">Sudah kulakukan</button><button class="teks">Tutup kemungkinan</button></div></div>
+  <div class="hasil"><div class="baris"><h3 style="margin:0">Sambil grinding, cari ini</h3><span class="ujung dim kecil">tidak memakai resource</span></div>
+    <p style="margin:8px 0 0">Slot yang paling mudah diperbaiki: <b>Body Armour</b>. <span class="rare">Bone Raiment</span> tanpa efek apa pun sudah lebih baik dari <span class="rare">Pain Shelter</span>-mu (nilai +3,3%). Cari yang punya <b>maximum Life</b>, <b>maximum Energy Shield</b>, atau <b>increased Energy Shield</b>.</p></div>
+  <p class="dim kecil">Tidak disarankan: Vaal Orb, karena hasilnya tidak bisa dihitung dan item tidak bisa diubah lagi. Aturan currency dari patch 1.0.1, dicek 25 Des 2026. <button class="teks kecil">Lihat sumber</button></p>
+  <label class="baris"><input type="checkbox"> <span>Tampilkan juga langkah yang bisa merusak gear yang sedang kupakai</span></label>
+</div></div>
+
+<div class="label">2. Langkah yang bisa merusak <span>untuk item di Rak, atau kalau kotak di atas dicentang (ilustrasi)</span></div>
+<div class="tiga" style="grid-template-columns:1fr 1fr">
+  <div class="hasil langkah2 peringatan"><div class="baris"><span class="no2">1</span><h3>Pakai Chaos Orb ke <span class="rare">contoh quarterstaff</span> di Rak</h3><span class="ujung angka nilai">Nilai −14% sampai +9%</span></div><div class="dim kecil"><span class="l">Bisa merusak item ini</span></div>
+<dl class="fakta angka"><dt>Sekarang</dt><dd>Kalah dari Loath Spire, nilai −4%</dd><dt>Hasil</dt><dd>1 efek acak hilang, 1 efek acak masuk</dd><dt>Biaya</dt><dd>1 dari 6 Chaos Orb. Batas belanjamu 1 (25%)</dd><dt>Risiko</dt><dd><span class="l">Efek terbaiknya bisa hilang, dan tidak bisa dikembalikan</span></dd><dt>Berhenti</dt><dd>Kalau nilainya sudah di atas +3%, atau setelah 1 Chaos</dd></dl><div class="baris"><button>Sudah kulakukan</button><button class="teks">Lihat kemungkinan</button></div></div>
+  <div class="hasil"><b>Setelah “Sudah kulakukan”</b><p>1 Lesser Body Rune dikurangi dari catatanmu.</p><p>Sekarang impor lagi karaktermu di PoB lalu Save, supaya saran berikutnya memakai gear yang baru.</p><div class="baris"><button>Batalkan</button></div></div>
+</div>
+
+<div class="label">3. Keadaan lain</div>
+<div class="tiga keadaan">
+  <div class="hasil"><b>Resource belum diisi</b><p>Tulis dulu jumlah currency, essence, atau rune yang kamu punya. Kira-kira saja boleh.</p></div>
+  <div class="hasil"><b>Belum ada langkah yang berguna</b><p>Dengan resource ini, tidak ada yang menaikkan nilai minimal 1%. Simpan dulu, dan lanjutkan grinding.</p></div>
+  <div class="hasil"><b class="t">Aturan dari patch lama</b><p>Kamu memilih patch 1.0.2, tapi aturannya dari patch 1.0.1. Cek dulu di game. Langkah yang bisa merusak item disembunyikan.</p><button>Masukkan aturan baru</button></div>
+  <div class="hasil"><b>Item di Rak tidak bisa dihitung</b><p>Tempat kosongnya tidak terbaca. Nyalakan Advanced Mod Descriptions di pengaturan game, lalu salin lagi item itu.</p></div>
+  <div class="hasil"><b>Menghitung…</b><p>Mencoba semua kemungkinan di gear dan Rak-mu. Biasanya beberapa detik.</p></div>
+  <div class="hasil"><b>Batas belanja</b><p>Bawaannya 25% dari jumlah tiap currency, paling sedikit 1. Bisa diubah.</p><span class="pilih kecil">25% ▾</span></div>
+</div>
+</main>
+</body>
+</html>
