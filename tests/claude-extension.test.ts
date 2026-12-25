@@ -56,6 +56,7 @@ test("aplikasi tertutup dulu, lalu dibuka: alat tetap terdaftar dan permintaan b
   const client = await sambungkan(k.dataDir);
   assert.deepEqual(await panggil(client, "karakter"), { teks: MESSAGES.closed, isError: true });
   await app.setClaudeAccess(true);
+  await app.setEnemy("monster"); // before that there is no advice for levelling up
   const contoh: Record<string, Record<string, unknown>> = { cek_item: { teks: ringFire30 }, cari_data: { kata: "Mageblood" }, riwayat: { jumlah: 1 } };
   for (const { name } of TOOLS) {
     const { teks, isError } = await panggil(client, name, contoh[name]);
