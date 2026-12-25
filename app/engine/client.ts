@@ -1,16 +1,9 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
+import { AppError } from "../core/errors.ts";
 
 /** An error reply from the engine, or `engine_stopped` when the process is gone. */
-export class EngineError extends Error {
-  readonly code: string;
-
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "EngineError";
-    this.code = code;
-  }
-}
+export class EngineError extends AppError {}
 
 type Reply =
   | { id: number | null; ok: true; result: unknown }

@@ -1,5 +1,8 @@
 // Types that the engine, the rules and the screens share.
 
+/** What the engine sends for infinite, because JSON has no word for it. */
+export const INFINITE = 1e308;
+
 /** Numbers under PoB's own names. What PoB does not calculate is 0, and infinite is 1e308. */
 export type Stats = Record<
   | "Life" | "EnergyShield" | "FireResist" | "ColdResist" | "LightningResist" | "ChaosResist"
@@ -75,4 +78,39 @@ export type CompareResult = {
   slots: SlotResult[];
   /** The stat lines that PoB does not fully understand. PoB leaves these out of the numbers. */
   unread: string[];
+};
+
+/** What the player cares about: balanced, tougher, or more damage. */
+export type Focus = "seimbang" | "tahan" | "sakit";
+
+export type Verdict = "PAKAI" | "SIMPAN" | "TERGANTUNG" | "LEWATI";
+
+/** The judgement for one slot. The numbers are changes in percent with one decimal. */
+export type SlotVerdict = {
+  slot: string;
+  replaces: string | null;
+  verdict: Verdict;
+  /** With SIMPAN: the level from which the item can be used. */
+  keepUntilLevel: number | null;
+  score: number;
+  durability: number;
+  /** null when DPS does not count, because PoB has no number for the skill. */
+  dpsChange: number | null;
+  /** For the player, at most three, the most important first. */
+  reasons: string[];
+  /** The largest changes in a few words, at most three, for the shelf. */
+  changes: string[];
+  /** What the player should know besides the reasons, such as lines that are not in the numbers. */
+  notes: string[];
+  /** true: LEWATI only because of the score, so quality and runes could still save the item. */
+  lostOnScore: boolean;
+};
+
+export type ItemVerdict = {
+  itemName: string;
+  rarity: string;
+  /** The best slot first. */
+  slots: SlotVerdict[];
+  /** Why there is no slot for the item, when `slots` is empty. */
+  noSlot: string | null;
 };
