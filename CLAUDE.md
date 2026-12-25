@@ -10,7 +10,8 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 4. `docs/superpowers/plans/2026-12-25-tahap-1-aplikasi.md`: rencana Tahap 1. Mockup layarnya di `docs/superpowers/mockups/2026-12-25-tahap-1.html`.
 5. `docs/superpowers/notes/2026-12-26-tahap-2-keputusan.md`: keputusan Tahap 2 dan yang belum terbukti. Berlaku di atas rencananya.
 6. `docs/superpowers/plans/2026-12-25-tahap-2-pakai-resource.md`: rencana Tahap 2. Mockupnya di `docs/superpowers/mockups/2026-12-25-tahap-2.html`.
-7. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+7. `docs/superpowers/plans/2026-12-26-tahap-3-tanya-claude.md`: rencana Tahap 3, menunggu persetujuan pemilik. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-3.html`.
+8. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 

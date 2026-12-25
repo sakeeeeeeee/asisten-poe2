@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Tahap 3: Tanya Claude</title>
+<style>
+  :root {
+    --bg: #14171a; --panel: #1c2024; --raised: #252a2f; --line: #343a40; --tepi: #76818b;
+    --text: #e6e4df; --dim: #9aa0a6; --accent: #7fb4c9;
+    --pakai: #6fbf73; --tergantung: #d9a441; --lewati: #e27d73; --simpan: #8a9fe0;
+    --rare: #e3d36a; --magic: #8f9bf0; --unique: #c9793f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 20px 80px; background: #0d0f11; color: var(--text);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
+  .catatan { color: var(--dim); max-width: 68ch; margin: 0 0 12px; }
+  .label { margin: 44px 0 10px; font-size: 16px; font-weight: 600; }
+  .label span { color: var(--dim); font-weight: 400; }
+
+  .app { display: grid; grid-template-columns: 172px 1fr; background: var(--bg);
+         border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .app.penuh { grid-template-columns: 1fr; }
+  nav { background: var(--panel); border-right: 1px solid var(--line); padding: 14px 8px; }
+  nav b { display: block; padding: 0 10px 14px; font-weight: 600; }
+  nav button { width: 100%; background: none; border: 0; text-align: left; display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 5px; color: var(--dim); }
+  nav button.aktif { background: var(--raised); color: var(--text); }
+  .isi { padding: 20px 24px 24px; min-width: 0; }
+  .baris { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .ujung { margin-left: auto; }
+  h2 { font-size: 19px; font-weight: 600; margin: 0; }
+  h3 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; }
+  .dim { color: var(--dim); }
+  .kecil { font-size: 13px; }
+  .angka { font-variant-numeric: tabular-nums; }
+  button, .pilih { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--tepi);
+                   border-radius: 5px; padding: 6px 12px; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.bahaya { color: var(--lewati); border-color: var(--lewati); }
+  label.judul { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+  button.utama { background: var(--accent); border-color: var(--accent); color: #0f1a1f; font-weight: 600; }
+  button.teks { background: none; border: 0; color: var(--accent); padding: 4px 6px; margin: 0 -6px; min-height: 26px; }
+  button.teks.bahaya { color: var(--lewati); margin-left: 14px; }
+  .rare { color: var(--rare); } .magic { color: var(--magic); } .unique { color: var(--unique); }
+
+  .ringkas { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 18px 0 4px; }
+  .ringkas strong { display: block; font-size: 26px; font-weight: 600; line-height: 1.2; }
+  .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .resist { display: grid; grid-template-columns: 74px 1fr 62px; gap: 6px 10px; align-items: center; }
+  .bar { height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+  th { color: var(--dim); font-size: 13px; }
+  td.n, th.n { text-align: right; padding-right: 0; }
+
+  ol.langkah { list-style: none; margin: 18px 0 0; padding: 0; max-width: 640px; }
+  ol.langkah li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 10px 0; }
+  ol.langkah .no { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; }
+  ol.langkah .beres .no { background: var(--pakai); border-color: var(--pakai); color: #10210f; }
+  ol.langkah .beres { color: var(--dim); }
+  .skill { display: grid; gap: 6px; margin: 10px 0 14px; }
+  .skill label { display: flex; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 8px 12px; }
+  .skill label.terpilih { border-color: var(--accent); }
+
+  textarea { width: 100%; height: 86px; margin: 0; background: var(--panel); color: var(--dim); border: 1px solid var(--tepi);
+             border-radius: 5px; padding: 10px 12px; font: 13px/1.45 Consolas, monospace; resize: none; }
+  .hasil { margin-top: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 16px 18px; }
+  .putusan { font-size: 28px; font-weight: 700; line-height: 1.15; }
+  .p { color: var(--pakai); } .t { color: var(--tergantung); } .l { color: var(--lewati); } .s { color: var(--simpan); }
+  .hasil ul { margin: 10px 0 14px; padding-left: 18px; }
+  .naik { color: var(--pakai); } .turun { color: var(--lewati); }
+  td.naik::before { content: "▲ "; font-size: 11px; } td.turun::before { content: "▼ "; font-size: 11px; }
+  .tiga { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .keadaan p { margin: 6px 0 12px; }
+  .tiga .hasil { margin: 0; } .tiga .putusan { font-size: 21px; }
+  .isian { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .isian label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
+  .isian > input, .isian label input { width: 100%; font: inherit; font-size: 15px; color: var(--text); background: var(--panel); border: 1px solid var(--tepi); border-radius: 5px; padding: 6px 10px; }
+  @media (max-width: 760px) {
+    .rak tr:first-child { display: none; } .rak tr { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .rak td { border: 0; padding: 0; } .rak td:first-child, .rak td:nth-child(4) { width: 100%; }
+    .app { grid-template-columns: 1fr; } nav { display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    nav b { display: none; } nav button { width: 100%; background: none; border: 0; text-align: left; gap: 8px; white-space: nowrap; } .dua, .tiga { grid-template-columns: 1fr; } .isian { grid-template-columns: 1fr 1fr; }
+  }
+
+  nav button { font: inherit; }
+  .langkah2 h3 { margin: 0; font-size: 15px; flex: 1 1 280px; }
+  .no2 { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--tepi); display: grid; place-items: center; font-size: 13px; flex: none; }
+  .nilai { font-weight: 600; }
+  dl.fakta { display: grid; grid-template-columns: 84px 1fr; gap: 4px 14px; margin: 12px 0 14px; }
+  dl.fakta dt { color: var(--dim); } dl.fakta dd { margin: 0; }
+  .peringatan { border-color: var(--lewati); }
+  .chip { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--tepi); border-radius: 5px; padding: 4px 10px; }
+  .chip input { width: 52px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--tepi); border-radius: 4px; padding: 2px 6px; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+  .dibaca { margin: 8px 0 0; padding-left: 18px; }
+  .saklar { display: flex; gap: 10px; align-items: flex-start; min-height: 26px; }
+  .saklar input { width: 18px; height: 18px; margin: 2px 0; flex: none; accent-color: var(--accent); }
+  ul.tanya { list-style: none; margin: 8px 0 0; padding: 0; }
+  ul.tanya li { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .obrolan { display: grid; gap: 12px; max-width: 700px; border: 1px solid var(--line); border-radius: 8px; padding: 18px; background: var(--panel); }
+  .obrolan .saya { justify-self: end; background: var(--raised); border-radius: 8px; padding: 9px 13px; max-width: 80%; }
+  .obrolan .alat { color: var(--dim); font-size: 13px; border-left: 2px solid var(--tepi); padding-left: 10px; }
+  .obrolan p { margin: 0 0 8px; }
+  @media (max-width: 760px) { ul.tanya li { align-items: flex-start; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Mockup Tahap 3: Tanya Claude</h1>
+<p class="catatan">Gambar layar untuk disetujui sebelum dibuat, jadi tombolnya belum berfungsi. Angka di contoh jawaban dihitung mesin PoB pada build <b>strongest</b>, 26 Des 2026. Kalimat jawabannya ilustrasi, karena Claude menyusunnya sendiri.</p>
+
+<div class="label">1. Sebelum izin dinyalakan <span>bawaannya mati</span></div>
+<div class="app"><nav><b>Asisten PoE2</b><button>Karakterku</button><button>Cek item</button><button>Rak <span>7</span></button><button>Resource</button><button class="aktif" aria-current="page">Tanya Claude</button></nav><div class="isi">
+  <h2>Tanya Claude</h2>
+  <p class="dim" style="margin:6px 0 0">Bertanya di aplikasi Claude tentang karaktermu, dengan angka dari aplikasi ini. Boleh dilewati: semua layar lain tetap jalan tanpa Claude.</p>
+  <div class="hasil">
+    <b>Yang bisa dibaca Claude</b>
+    <ul class="dibaca"><li>Karakter yang sedang dipakai, gear-nya, dan riwayatnya</li><li>Rak, resource, dan saran craft</li><li>Hasil cek item, dan data item atau stat dari PoB</li></ul>
+    <p>Claude hanya membaca. Ia tidak bisa mengubah apa pun di sini, di PoB, atau di game.</p>
+    <p><b>Yang dibaca Claude ikut terkirim ke Anthropic</b>, seperti isi chat lainnya, dan hanya saat kamu bertanya. Lokasi file dan nama pengguna Windows-mu tidak ikut.</p>
+    <label class="saklar"><input type="checkbox"> <span>Izinkan aplikasi Claude membaca data ini</span></label>
+  </div>
+</div></div>
+
+<div class="label">2. Setelah izin dinyalakan <span>pasang sekali saja</span></div>
+<div class="app"><nav><b>Asisten PoE2</b><button>Karakterku</button><button>Cek item</button><button>Rak <span>7</span></button><button>Resource</button><button class="aktif" aria-current="page">Tanya Claude</button></nav><div class="isi">
+  <h2>Tanya Claude</h2>
+  <div class="hasil"><label class="saklar"><input type="checkbox" checked> <span>Izinkan aplikasi Claude membaca data ini</span></label>
+    <p class="dim kecil" style="margin:6px 0 0">Terakhir dibaca: saran craft, 26 Des 2026, 01.24. Aplikasi ini harus terbuka saat kamu bertanya.</p></div>
+  <h3>Pasang ke aplikasi Claude</h3>
+  <ol class="langkah" style="margin-top:4px">
+    <li><span class="no">1</span><div>Buka aplikasi Claude di laptop ini. <button class="teks kecil">Belum punya? Unduh di claude.com</button></div></li>
+    <li><span class="no">2</span><div>Di Claude, buka <b>Settings</b>, lalu <b>Desktop app</b>, lalu <b>Manage</b> di sebelah <b>Extensions</b>.</div></li>
+    <li><span class="no">3</span><div>Seret file <b>asisten-poe2.mcpb</b> ke halaman itu, lalu klik <b>Install</b>.<div class="baris" style="margin-top:8px"><button class="utama">Tampilkan filenya</button></div></div></li>
+  </ol>
+  <h3>Contoh pertanyaan</h3>
+  <ul class="tanya">
+    <li><span>Gimana kondisi karakterku sekarang?</span><button class="teks kecil">Salin</button></li>
+    <li><span>Dari Rak-ku, mana yang paling layak dipakai, dan kenapa?</span><button class="teks kecil">Salin</button></li>
+    <li><span>Resource-ku sebaiknya dipakai buat apa?</span><button class="teks kecil">Salin</button></li>
+    <li><span>Boots bisa dapat movement speed berapa, mulai item level berapa?</span><button class="teks kecil">Salin</button></li>
+  </ul>
+  <p class="dim kecil">Claude tetap bisa salah. Kalau angkanya berbeda dari aplikasi ini, percayai aplikasi ini.</p>
+</div></div>
+
+<div class="label">3. Di aplikasi Claude <span>ilustrasi, tampilan aslinya milik Claude</span></div>
+<div class="obrolan">
+  <div class="saya">Sisa rune-ku 1 Lesser Glacial Rune, dipasang di mana?</div>
+  <div class="alat">Asisten PoE2 · Resource dan saran</div>
+  <div>
+    <p>Simpan dulu. Asisten PoE2 tidak menemukan langkah yang menaikkan nilai minimal 1% dengan rune itu.</p>
+    <p>Yang paling mudah diperbaiki sekarang Ring 1. Two-Stone Ring polos sudah 1,2% lebih baik dari Glinting Lazuli Ring of the Newt, dan dengan Adds Cold damage to Attacks jadi 8,2%.</p>
+    <p class="dim">Belum dihitung: 1.5 Life Regeneration per second di ring lamamu tidak masuk nilai.</p>
+  </div>
+  <div class="saya">Berapa peluang ring kayak gitu jatuh?</div>
+  <div>Tidak ada datanya. Game tidak membuka angka peluangnya.</div>
+</div>
+
+<div class="label">4. Keadaan lain <span>kalimat yang diteruskan Claude, atau yang tampil di layar</span></div>
+<div class="tiga keadaan">
+  <div class="hasil"><b>Asisten PoE2 tertutup</b><p>“Asisten PoE2 belum bisa dibaca. Buka aplikasinya, lalu nyalakan izinnya di Tanya Claude.”</p></div>
+  <div class="hasil"><b>Ekstensi versi lama</b><p>“Ekstensi Asisten PoE2 di Claude sudah lama. Pasang lagi dari layar Tanya Claude.”</p></div>
+  <div class="hasil"><b>Belum pernah dibaca</b><p>Belum ada yang dibaca Claude. Kalau ekstensinya sudah dipasang, coba salah satu contoh pertanyaan.</p></div>
+</div>
+</main>
+</body>
+</html>
