@@ -111,7 +111,7 @@ test("gear, batas resist, dan atribut ikut dilaporkan", async () => {
   const b = await load(reference);
   assert.deepEqual(b.resistCaps, { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 });
   assert.deepEqual(b.gear.map((g) => g.slot), ["Weapon 1", "Helmet", "Body Armour", "Ring 1", "Ring 2", "Belt"]);
-  assert.deepEqual(b.gear[3], { slot: "Ring 1", name: "Ember Loop, Ruby Ring", rarity: "RARE", unread: [] });
+  assert.deepEqual(b.gear[3], { slot: "Ring 1", name: "Ember Loop, Ruby Ring", rarity: "RARE", runes: [], unread: [] });
   assert.ok(b.attributes.Dex > 0 && b.attributes.Str > 0 && b.attributes.Int > 0);
 
   const maksFire = reference.replace(/<CustomModifierBlock [^>]*>/, "$&+3% to maximum Fire Resistance");
