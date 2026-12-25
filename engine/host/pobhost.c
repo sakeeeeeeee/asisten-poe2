@@ -5,8 +5,11 @@
  * needs. The script receives the arguments as `...` and finds what plain Lua
  * cannot do in the global table `host`:
  *
+ *   host.pobDir           the PoB folder, which is also the working directory
  *   host.scriptDir        folder of the script
- *   host.startDir         working directory the program was started in
+ *   host.startDir         working directory the program was started in, or the folder for the report
+ *   host.system           name and version of the operating system
+ *   host.systemNote       tells the player that it is too old, or nil
  *   host.listdir(path)    {{name = string, isDir = boolean}...} or nil, message
  *   host.documents()      the user's Documents folder, or nil
  *   host.appdata()        the user's application data folder, or nil
@@ -23,6 +26,11 @@
  * because on Windows Lua itself comes from the PoB folder. The result is in
  * hasil-tes.txt in the starting folder, and in the exit code: 0 passed,
  * 2 failed, 3 PoB not found, 4 nothing failed but no build of the player matched.
+ *
+ * pobhost [pob-folder or a file in it]
+ *
+ * The same for a player who double-clicks the program or drops something on its
+ * icon. The report is next to the program, and the window waits for Enter.
  */
 #include <ctype.h>
 #include <dirent.h>
@@ -64,9 +72,10 @@ static char *join(const char *folder, const char *name)
 #define LUA_FUNCTIONS(X) \
 	X(luaL_checklstring) X(luaL_loadfile) X(luaL_newstate) X(luaL_openlibs) \
 	X(luaL_traceback) X(lua_close) X(lua_createtable) X(lua_getfield) \
-	X(lua_objlen) X(lua_pcall) X(lua_pushboolean) X(lua_pushcclosure) \
-	X(lua_pushfstring) X(lua_pushnil) X(lua_pushnumber) X(lua_pushstring) \
-	X(lua_rawseti) X(lua_setfield) X(lua_settop) X(lua_tolstring)
+	X(lua_isnumber) X(lua_objlen) X(lua_pcall) X(lua_pushboolean) \
+	X(lua_pushcclosure) X(lua_pushfstring) X(lua_pushnil) X(lua_pushnumber) \
+	X(lua_pushstring) X(lua_rawseti) X(lua_setfield) X(lua_settop) \
+	X(lua_tointeger) X(lua_tolstring)
 
 #define DECLARE(name) static __typeof__(name) *p_##name;
 LUA_FUNCTIONS(DECLARE)
@@ -79,7 +88,9 @@ static const char *load_lua(void)
 	DWORD length = GetCurrentDirectoryW(MAX_PATH, path);
 	if (length == 0 || length >= MAX_PATH)
 		return "the path of the PoB folder is too long";
-	wcscat(path, L"\\lua51.dll");
+	wcscat(path, path[length - 1] == L'\\' ? L"lua51.dll" : L"\\lua51.dll");
+	/* Otherwise Windows shows its own message about a damaged file, and waits. */
+	SetErrorMode(SEM_FAILCRITICALERRORS);
 	HMODULE dll = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (!dll) {
 		sprintf(problem, "cannot load lua51.dll from the PoB folder (Windows error %lu)", GetLastError());
@@ -100,6 +111,7 @@ static const char *load_lua(void)
 #define lua_close p_lua_close
 #define lua_createtable p_lua_createtable
 #define lua_getfield p_lua_getfield
+#define lua_isnumber p_lua_isnumber
 #define lua_objlen p_lua_objlen
 #define lua_pcall p_lua_pcall
 #define lua_pushboolean p_lua_pushboolean
@@ -111,6 +123,7 @@ static const char *load_lua(void)
 #define lua_rawseti p_lua_rawseti
 #define lua_setfield p_lua_setfield
 #define lua_settop p_lua_settop
+#define lua_tointeger p_lua_tointeger
 #define lua_tolstring p_lua_tolstring
 
 static void preload_modules(lua_State *L)
@@ -161,9 +174,51 @@ static double seconds(void)
 	return GetTickCount64() / 1000.0;
 }
 
+/* GetVersionEx() would hide newer versions from programs that do not list them in their manifest. */
+NTSYSAPI LONG NTAPI RtlGetVersion(OSVERSIONINFOW *version);
+
+static OSVERSIONINFOW windows_version(void)
+{
+	OSVERSIONINFOW version = { .dwOSVersionInfoSize = sizeof version };
+	RtlGetVersion(&version);
+	return version;
+}
+
+static char *system_name(void)
+{
+	OSVERSIONINFOW version = windows_version();
+	char *name = malloc(60);
+	sprintf(name, "Windows %lu.%lu build %lu", version.dwMajorVersion, version.dwMinorVersion, version.dwBuildNumber);
+	return name;
+}
+
+/* The code page in the manifest needs Windows 10 version 1903. */
+static int is_system_too_old(void)
+{
+	return windows_version().dwBuildNumber < 18362;
+}
+
 static void prepare_console(void)
 {
 	SetConsoleOutputCP(CP_UTF8);
+}
+
+/* With QuickEdit, a click in the window stops the program until the player presses a key. It is
+ * only useful for copying text. */
+static void set_quick_edit(int on)
+{
+	HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+	DWORD mode;
+	if (GetConsoleMode(input, &mode)) {
+		mode = on ? mode | ENABLE_QUICK_EDIT_MODE : mode & ~ENABLE_QUICK_EDIT_MODE;
+		SetConsoleMode(input, mode | ENABLE_EXTENDED_FLAGS);
+	}
+}
+
+/* Forgets the keys that were pressed while nothing was asked. */
+static void clear_input(void)
+{
+	FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
 }
 
 /* fgets() loses accented letters that come from a Windows console. */
@@ -232,7 +287,26 @@ static double seconds(void)
 	return now.tv_sec + now.tv_nsec / 1e9;
 }
 
+static char *system_name(void)
+{
+	return strdup("Linux");
+}
+
+static int is_system_too_old(void)
+{
+	return 0;
+}
+
 static void prepare_console(void)
+{
+}
+
+static void set_quick_edit(int on)
+{
+	(void)on;
+}
+
+static void clear_input(void)
 {
 }
 
@@ -361,6 +435,10 @@ static int host_listdir(lua_State *L)
 
 /* ---- Running a script ---------------------------------------------------- */
 
+#define OLD_SYSTEM \
+	"Windows di laptop ini terlalu lama untuk tes ini, jadi hasilnya bisa salah. Yang dibutuhkan: " \
+	"Windows 10 versi 1903 (build 18362) atau lebih baru. Perbarui lewat Windows Update, lalu jalankan tes ini lagi."
+
 static int add_traceback(lua_State *L)
 {
 	const char *message = lua_tostring(L, 1);
@@ -381,10 +459,16 @@ static void set_module_paths(lua_State *L)
 static void set_host_table(lua_State *L, const char *script_dir, const char *start_dir)
 {
 	lua_newtable(L);
+	push_text(L, getcwd(NULL, 0));
+	lua_setfield(L, -2, "pobDir");
 	lua_pushstring(L, script_dir);
 	lua_setfield(L, -2, "scriptDir");
 	lua_pushstring(L, start_dir);
 	lua_setfield(L, -2, "startDir");
+	push_text(L, system_name());
+	lua_setfield(L, -2, "system");
+	lua_pushstring(L, is_system_too_old() ? OLD_SYSTEM : NULL);
+	lua_setfield(L, -2, "systemNote");
 	lua_pushcfunction(L, host_listdir);
 	lua_setfield(L, -2, "listdir");
 	lua_pushcfunction(L, host_documents);
@@ -400,10 +484,14 @@ static void set_host_table(lua_State *L, const char *script_dir, const char *sta
 	lua_setglobal(L, "host");
 }
 
-/* Cuts the last part off a path that realpath() or the system returned. */
+/* Cuts the last part off a path that realpath() or the system returned. A root keeps its slash,
+ * because on Windows "C:" is the current folder of that drive. */
 static char *folder_of(char *path)
 {
-	*strrchr(path, SEPARATOR) = '\0';
+	char *end = strrchr(path, SEPARATOR);
+	if (end == path || end[-1] == ':')
+		end++;
+	*end = '\0';
 	return path;
 }
 
@@ -419,8 +507,8 @@ static lua_State *start_lua(const char **problem)
 	return L;
 }
 
-/* Returns NULL, or Lua's error. */
-static char *run_script(lua_State *L, const char *script, const char *start_dir, int argc, char **argv)
+/* Returns the number that the script returned, or -1. Sets `error` to NULL or to Lua's error. */
+static int run_script(lua_State *L, const char *script, const char *start_dir, int argc, char **argv, char **error)
 {
 	luaL_openlibs(L);
 	preload_modules(L);
@@ -432,11 +520,12 @@ static char *run_script(lua_State *L, const char *script, const char *start_dir,
 	if (status == 0) {
 		for (int i = 0; i < argc; i++)
 			lua_pushstring(L, argv[i]);
-		status = lua_pcall(L, argc, 0, 1);
+		status = lua_pcall(L, argc, 1, 1);
 	}
-	char *error = status == 0 ? NULL : strdup(lua_tostring(L, -1));
+	*error = status == 0 ? NULL : strdup(lua_tostring(L, -1));
+	int result = status == 0 && lua_isnumber(L, -1) ? (int)lua_tointeger(L, -1) : -1;
 	lua_close(L);
-	return error;
+	return result;
 }
 
 /* ---- Self-test ----------------------------------------------------------- */
@@ -471,9 +560,12 @@ static void begin_step(const char *start_dir, const char *step)
 /* Reports why the test could not start or stopped. selftest.lua writes all other reports. */
 static void fail(const char *start_dir, const char *reason, const char *advice, const char *details, const char *next)
 {
-	static const char format[] = "HASIL: GAGAL\n\n%s\n\nCatatan\n%s\n\nRincian untuk pembuat program\n%s\n";
-	char *report = malloc(sizeof format + strlen(reason) + strlen(advice) + strlen(details));
-	sprintf(report, format, reason, advice, details);
+	static const char format[] =
+		"HASIL: GAGAL\n\n%s\n\nCatatan\n%s%s\n\nRincian untuk pembuat program\nSistem: %s\n%s\n";
+	const char *note = is_system_too_old() ? "- " OLD_SYSTEM "\n" : "";
+	char *system = system_name();
+	char *report = malloc(sizeof format + strlen(reason) + strlen(note) + strlen(advice) + strlen(system) + strlen(details));
+	sprintf(report, format, reason, note, advice, system, details);
 	report = hide_home(report);
 
 	printf("\n%s\n", report);
@@ -616,17 +708,39 @@ static int self_test(const char *argument, const char *start_dir)
 		return 2;
 	}
 	char *script = realpath(join(program_dir, files[0]), NULL);
-	char *error = run_script(L, script, start_dir, 1, &pob_dir);
-	/* selftest.lua ends the program itself, unless it breaks. */
+	char *error;
+	int result = run_script(L, script, start_dir, 1, &pob_dir, &error);
+	if (result >= 0)
+		return result; /* selftest.lua has written the report. */
 	fail(start_dir, "Tes berhenti karena error di program tes ini.", "- Kirim laporan ini.",
 		error ? error : "selftest.lua ended without a result", SEND);
 	return 2;
+}
+
+/* The self-test for a player who started the program from its icon. The window closes when the
+ * program ends, so that has to wait until the player has read the result. */
+static int self_test_in_own_window(const char *argument)
+{
+	set_quick_edit(0);
+	/* Not the working directory: after a drop on the icon that can be any folder, even PoB's. */
+	int result = self_test(argument, folder_of(program_path()));
+
+	char line[8];
+	puts("\nTekan Enter untuk menutup jendela ini.");
+	fflush(stdout);
+	set_quick_edit(1);
+	clear_input();
+	read_line(line, sizeof line);
+	return result;
 }
 
 /* ---- Main ---------------------------------------------------------------- */
 
 int main(int argc, char **argv)
 {
+	if (argc == 1 || (argc == 2 && resolve_folder(argv[1])))
+		return self_test_in_own_window(argv[1]);
+
 	char *start_dir = getcwd(NULL, 0);
 	if (!start_dir) {
 		fprintf(stderr, "pobhost: the working directory: %s\n", strerror(errno));
@@ -636,7 +750,8 @@ int main(int argc, char **argv)
 		return self_test(argc > 2 ? argv[2] : NULL, start_dir);
 	if (argc < 3) {
 		fprintf(stderr, "usage: pobhost <pob-folder> <script.lua> [arguments...]\n"
-			"       pobhost --selftest [pob-folder]\n");
+			"       pobhost --selftest [pob-folder]\n"
+			"       pobhost [pob-folder]\n");
 		return 1;
 	}
 
@@ -656,7 +771,8 @@ int main(int argc, char **argv)
 		fprintf(stderr, "pobhost: %s\n", problem);
 		return 1;
 	}
-	char *error = run_script(L, script, start_dir, argc - 3, argv + 3);
+	char *error;
+	run_script(L, script, start_dir, argc - 3, argv + 3, &error);
 	if (error)
 		fprintf(stderr, "pobhost: %s\n", error);
 	return error ? 1 : 0;

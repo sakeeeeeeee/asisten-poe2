@@ -44,6 +44,8 @@ type Options = {
   /** Leaves out the files that come next to the program. */
   onlyProgram?: boolean;
   argument?: string;
+  /** Starts the program from its icon, so without --selftest. */
+  clicked?: boolean;
   stdin?: string;
   /** Stops the program the hard way as soon as this is on the console. */
   killAt?: RegExp;
@@ -87,13 +89,14 @@ async function selftest(options: Options): Promise<Result> {
   for (const [path, xml] of Object.entries(options.builds ?? {})) await write(join(buildDir, path), xml);
   for (const [path, text] of Object.entries(options.files ?? {})) await write(join(root, path), text);
 
-  const reportPath = join(root, "kerja/hasil-tes.txt");
+  const reportPath = join(root, options.clicked ? "paket" : "kerja", "hasil-tes.txt");
   if (options.reportLocked) await mkdir(reportPath, { recursive: true });
   else await write(reportPath, "HASIL: LULUS\ndari tes kemarin\n");
+  await mkdir(join(root, "kerja"), { recursive: true });
 
   const child = spawn(
     join(paket, "pobhost"),
-    ["--selftest", ...(options.argument === undefined ? [] : [options.argument])],
+    [...(options.clicked ? [] : ["--selftest"]), ...(options.argument === undefined ? [] : [options.argument])],
     { cwd: join(root, "kerja"), env: { HOME: home, ...options.env } },
   );
   let output = "";
@@ -311,6 +314,19 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     assertOrder(r.console, [TERSIMPAN, KIRIM]);
   });
 
+  test("PoB versi lain: angka yang tersimpan sebagai 0 bukan bukti", async () => {
+    // Numbers that PoB does not know anymore are 0 for us, the same as the many that are saved as 0.
+    const r = await selftest({
+      pobDir: await pobVersiLain(),
+      patches: ubahApi(`
+        local diffStats = api.diffStats
+        function api.diffStats(saved) return diffStats(saved, {}) end`),
+    });
+    assert.equal(r.exitCode, 2);
+    assert.ok(r.report.startsWith("HASIL: GAGAL\n"), r.report);
+    assert.doesNotMatch(r.report, /wajar/);
+  });
+
   test("hasil cek item yang salah berarti GAGAL", async () => {
     const r = await selftest({
       builds: { "a.xml": reference },
@@ -402,6 +418,48 @@ test("folder PoB dicari berurutan", async () => {
   assert.equal(await folder({ ...dragged, stdin: "  <root>/PoB José/ \n" }), "<root>/PoB José");
   // "Buka lokasi file" shows the files in the folder, not the folder itself.
   assert.equal(await folder({ ...dragged, stdin: '"<root>/PoB José/first.run"\n' }), "<root>/PoB José");
+});
+
+test("dibuka dari ikonnya, program menjalankan tes dan menunggu Enter", async () => {
+  const TUTUP = /\nTekan Enter untuk menutup jendela ini\.\n$/;
+  const files = { ...pobBaru("PoB José"), ...pobBaru("paket") };
+  const start = (options: Options) => selftest({ clicked: true, pobDir: null, ...options });
+
+  // Double-clicked, and with a folder or a file dropped on the icon.
+  for (const [argument, folder] of [
+    [undefined, "paket"],
+    ["../PoB José", "PoB José"],
+    ["../PoB José/Launch.lua", "PoB José"],
+  ] as const) {
+    const r = await start({ argument, files });
+    assert.equal(r.exitCode, 2);
+    assert.match(r.report, /^Path of Building: belum pernah dibuka/m);
+    assert.ok(r.report.includes(`\nFolder PoB: ${r.root}/${folder}\n`), r.report);
+    assertOrder(r.console, [/hasil-tes\.txt di folder: \/.*\/paket\n/, /Ikuti Catatan di atas/, TUTUP]);
+  }
+
+  // The other endings: in C, and when selftest.lua breaks. The first Enter is the answer to the question.
+  const endings: [Options, number][] = [
+    [{ stdin: "\n\n" }, 3],
+    [{ onlyProgram: true }, 2],
+    [{ files: { "paket/Launch.lua": "" } }, 2],
+    [{ files, patches: { "engine/lua/selftest.lua": () => "rusak" } }, 2],
+  ];
+  for (const [options, exitCode] of endings) {
+    const r = await start(options);
+    assert.equal(r.exitCode, exitCode, r.console);
+    assertOrder(r.console, [/hasil-tes\.txt di folder/, TUTUP]);
+  }
+
+  // It really waits: without an answer it has to be stopped.
+  const waiting = await start({ files, killAt: TUTUP });
+  assert.equal(waiting.exitCode, null);
+  assert.match(waiting.report, /^Path of Building: belum pernah dibuka/m);
+
+  // Anything else is not a start from the icon.
+  const run = spawnSync(POBHOST, ["tidak ada"], { encoding: "utf8" });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /^usage: /);
 });
 
 test("PoB tanpa lua51.dll disebut tidak lengkap", async () => {
@@ -549,6 +607,11 @@ test("folder build dicari di tempat yang sama seperti PoB", async (t) => {
   assert.deepEqual(find(), ["/data/Build & lain", ...usual]);
   await writeFile(join(root, "Settings.xml"), settings("/portable"));
   assert.deepEqual(find(), ["/data/Build & lain", "/portable", ...usual]);
+
+  // The root of a drive keeps its slash: "D:" alone is the current folder of that drive.
+  await writeFile(join(documents, "Settings.xml"), settings("D:/"));
+  await writeFile(join(root, "Settings.xml"), settings("E:\\"));
+  assert.deepEqual(find(), ["D:/", "E:\\", ...usual]);
 
   await writeFile(join(documents, "Settings.xml"), settings(`${documents}/Builds/`));
   await writeFile(join(root, "Settings.xml"), "<rusak");

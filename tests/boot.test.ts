@@ -86,6 +86,7 @@ test("host memberi lokasi dan isi folder", async (t) => {
   assert.equal(run.status, 0, run.error?.message ?? run.stderr);
   const { entries, ...rest } = JSON.parse(run.stdout);
   assert.deepEqual(rest, {
+    pobDir: POB_DIR,
     startDir: testsDir,
     scriptDir: join(testsDir, "fixtures"),
     documents: join(home, "Documents"),

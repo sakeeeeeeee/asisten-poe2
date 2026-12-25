@@ -4,6 +4,7 @@ local folder, extra = ...
 local missing, message = host.listdir(folder .. "/tidak ada")
 
 io.stdout:write(require("dkjson").encode({
+	pobDir = host.pobDir,
 	startDir = host.startDir,
 	scriptDir = host.scriptDir,
 	documents = host.documents(),

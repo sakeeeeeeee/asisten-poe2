@@ -1,0 +1,65 @@
+TES MESIN PoB
+
+Program ini memeriksa apakah mesin hitung Path of Building (PoB) untuk
+Path of Exile 2 bisa dipakai di laptopmu. Hasilnya satu file bernama
+hasil-tes.txt, yang nanti kamu kirim ke kami.
+
+
+1. PASANG PoB
+   Kalau PoB untuk PoE2 sudah terpasang, buka sekali, lalu lanjut ke
+   langkah 2.
+   - Buka halaman resminya:
+     https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
+   - Di bagian "Assets" pada rilis paling atas, unduh file pemasangnya.
+     Namanya berakhiran .exe.
+   - Jalankan file itu, lalu buka PoB dan tunggu sampai siap dipakai.
+
+2. IMPOR KARAKTERMU DI PoB, LALU SIMPAN
+   - Kalau yang tampil daftar build, klik "New".
+   - Klik "Import/Export Build" di kiri atas.
+   - Klik "Authorize with Path of Exile". PoB membuka halaman
+     pathofexile.com di browser. Login hanya di halaman itu.
+   - Kembali ke PoB dan pilih karaktermu di bawah tulisan
+     "Choose character to import data from:".
+   - Klik "Passive Tree and Jewels" dan tunggu sampai selesai.
+   - Klik "Items and Skills" dan tunggu sampai selesai.
+   - Klik "Save" di bagian atas, isi nama build, lalu klik "Save" lagi.
+
+3. EKSTRAK ZIP INI
+   - Klik kanan tes-mesin-pob.zip, lalu pilih "Extract All"
+     ("Ekstrak Semua").
+   - Jangan membuka programnya dari dalam zip.
+
+4. BUKA "Tes Mesin PoB.exe" DI FOLDER HASIL EKSTRAK
+   - Tunggu sampai muncul tulisan "Selesai". Makin banyak build yang kamu
+     simpan, makin lama tesnya.
+   - Windows mungkin menampilkan "Windows protected your PC". Peringatan
+     itu muncul karena program ini belum ditandatangani, jadi Windows
+     tidak tahu siapa pembuatnya. Kalau mau lanjut, klik "More info", lalu
+     "Run anyway". Kalau ragu, kamu boleh tidak menjalankannya.
+   - Kalau tombol "Run anyway" tidak ada, atau antivirus menahan program
+     ini, berhenti di situ dan beri tahu kami. Jangan matikan
+     pengamannya.
+
+5. KIRIM hasil-tes.txt
+   File itu ada di folder yang sama dengan programnya. Isinya termasuk nama
+   build dan beberapa angka karaktermu. Silakan dibaca dulu.
+
+
+ARTI HASILNYA
+   LULUS          Mesin PoB jalan di laptopmu, dan angkanya sama dengan
+                  yang disimpan PoB. Kirim hasil-tes.txt.
+   BELUM LENGKAP  Tidak ada yang gagal, tapi belum ada karaktermu yang bisa
+                  dicocokkan. Ulangi langkah 2, lalu buka programnya lagi.
+                  Kalau hasilnya tetap sama, kirim hasil-tes.txt.
+   GAGAL          Ada yang tidak jalan. Ikuti bagian "Catatan" di
+                  hasil-tes.txt. Kalau bagian itu tidak ada, atau hasilnya
+                  tetap GAGAL, kirim hasil-tes.txt.
+
+
+YANG DILAKUKAN PROGRAM INI
+   - Program ini hanya membaca file PoB dan build yang kamu simpan. Yang
+     ditulis cuma hasil-tes.txt.
+   - Program ini tidak menyentuh game.
+   - Program ini tidak mengirim apa pun lewat internet. Laporannya kamu
+     kirim sendiri.

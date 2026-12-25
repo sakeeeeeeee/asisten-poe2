@@ -96,7 +96,8 @@ local function installCompression()
 		int inflate(z_stream *stream, int flush);
 		int inflateEnd(z_stream *stream);
 	]])
-	local zlib = ffi.load(ffi.os == "Windows" and "zlib1" or "z")
+	-- With only a name, Windows would prefer a zlib1.dll among its own files.
+	local zlib = ffi.load(ffi.os == "Windows" and host.pobDir .. "\\zlib1.dll" or "z")
 
 	local Z_FINISH, Z_NO_FLUSH = 4, 0
 	local Z_OK, Z_STREAM_END = 0, 1
@@ -170,6 +171,11 @@ function stubs.boot(log)
 	if __mainObject__.promptMsg then
 		error("PoB could not start: " .. StripEscapes(__mainObject__.promptMsg), 0)
 	end
+
+	-- PoB sets 400: clean up when memory has grown to four times what is in use. A hundred item checks
+	-- in a row then take 2 GB, and a check can wait 7 seconds for the clean-up. With 150 that is 1 GB
+	-- and 3 seconds, measured with PoB's lua51.dll under Wine.
+	collectgarbage("setpause", 150)
 end
 
 return stubs

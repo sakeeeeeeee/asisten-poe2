@@ -80,7 +80,7 @@ local function composeReport(pobDir)
 	add({ "", "Rincian untuk pembuat program", "Folder PoB: " .. pobDir })
 	add(buildDirs, "Folder build: ")
 	add({
-		("Sistem: %s %s, %s"):format(jit.os, jit.arch, jit.version),
+		("Sistem: %s %s, %s"):format(host.system, jit.arch, jit.version),
 		("Memori Lua: sampai %d MB"):format(peakMemory / 1024),
 		("Lama tes: %d detik"):format(host.clock() - startTime),
 	})
@@ -152,7 +152,7 @@ function selftest.findBuildDirs(pobDir)
 
 	local dirs, seen = {}, {}
 	local function add(dir)
-		dir = dir:gsub("[/\\]+$", "")
+		dir = dir:gsub("([^/\\:])[/\\]+$", "%1") -- Not of a root: "D:" is the current folder of that drive.
 		if not seen[pathKey(dir)] then
 			seen[pathKey(dir)] = true
 			table.insert(dirs, dir)
@@ -245,7 +245,8 @@ end
 
 -- Loads a build and compares it with the numbers that PoB saved in it. Adds the result to the
 -- report and returns "same", "different", "all different", "nothing" (no numbers to compare),
--- "skipped" or "crashed".
+-- "skipped" or "crashed". For "all different", numbers that are saved as 0 do not count: a number
+-- that PoB no longer calculates is 0 as well.
 local function checkBuild(api, name, path)
 	local xml, message = readFile(path)
 	if not xml then
@@ -264,9 +265,13 @@ local function checkBuild(api, name, path)
 		return "crashed"
 	end
 
-	local compared = 0
-	for _ in pairs(api.savedStats(xml)) do
+	local compared, matching = 0, 0
+	for _, value in pairs(api.savedStats(xml)) do
 		compared = compared + 1
+		matching = matching + (value ~= 0 and 1 or 0)
+	end
+	for _, mismatch in ipairs(info.mismatches) do
+		matching = matching - (mismatch.saved ~= 0 and 1 or 0)
 	end
 	if compared == 0 then
 		addResult(name, ": tidak bisa dibandingkan (tidak ada angka dari PoB di file ini)")
@@ -276,7 +281,7 @@ local function checkBuild(api, name, path)
 		if #info.mismatches > 3 then
 			addError(name, describeMismatches(info.mismatches, #info.mismatches))
 		end
-		return #info.mismatches == compared and "all different" or "different"
+		return matching == 0 and "all different" or "different"
 	end
 	addResult(name, (": cocok, %d angka dibandingkan"):format(compared))
 	return "same"
@@ -474,6 +479,9 @@ local NEXT_STEPS = {
 
 local pobDir = ...
 if pobDir then -- Nil when a test only wants the functions.
+	if host.systemNote then
+		addNote(host.systemNote)
+	end
 	local ok, err = try(runTests, pobDir)
 	if not ok then
 		fail("send")
@@ -496,7 +504,7 @@ if pobDir then -- Nil when a test only wants the functions.
 	end
 	io.stdout:write(NEXT_STEPS[nextStep or "send"], "\n")
 	io.stdout:flush()
-	os.exit(exitCode)
+	return exitCode
 end
 
 return selftest
