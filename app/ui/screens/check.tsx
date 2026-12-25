@@ -1,12 +1,11 @@
 // Cek item: judges the item that the player copied in the game.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { looksLikeItem } from "../../core/item-text.ts";
+import { FOCUS_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, CheckAnswer, CompareResult, Focus, ItemVerdict, SlotResult, SlotVerdict } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { ErrorText, useAnswer } from "../parts.tsx";
-
-export const FOCUS_NAMES: Record<Focus, string> = { seimbang: "Seimbang", tahan: "Lebih tahan", sakit: "Lebih sakit" };
 
 type Props = { character: CharacterView; text: string; setText: (text: string) => void };
 

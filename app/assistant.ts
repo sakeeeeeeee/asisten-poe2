@@ -3,13 +3,13 @@
 import { randomUUID } from "node:crypto";
 import { basename, join } from "node:path";
 import { AppError } from "./core/errors.ts";
-import { notAdvised, spend } from "./core/craft.ts";
+import { listOwned, notAdvised, spend } from "./core/craft.ts";
 import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, Focus, ItemVerdict, PobStatus, Resources, ShelfView,
+  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Focus, GearDetail, ItemVerdict, PobStatus, Resources, ShelfView,
   SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, View,
 } from "./core/types.ts";
 import { INFINITE } from "./core/types.ts";
@@ -231,13 +231,24 @@ export class Assistant {
 
   // ---- Items -------------------------------------------------------------------
 
-  async check(text: string): Promise<CheckAnswer> {
+  /** later: lets the requests of the player go first. */
+  async check(text: string, { later = false } = {}): Promise<CheckAnswer> {
     try {
-      const evaluation = await this.#evaluate(text, false);
+      const evaluation = await this.#evaluate(text, later);
       return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }
+  }
+
+  /** Everything that is on the gear. */
+  gearDetails(): Promise<GearDetail[]> {
+    return this.#service.gearDetails();
+  }
+
+  /** Looks in the data of PoB. */
+  searchData(query: DataQuery): Promise<DataAnswer> {
+    return this.#service.searchData(query);
   }
 
   /** Puts an item on the shelf, or a new version of it in the place of the old one. */
@@ -341,11 +352,12 @@ export class Assistant {
 
   #craftView(resources: Resources): CraftView {
     const { isBusy, ...result } = this.#advisor.result;
-    const hasResources = [...Object.values(resources.currency), ...resources.items.map(({ count }) => count)].some((count) => count > 0);
+    const owned = listOwned(resources);
     const choices = this.#craftChoices();
     const done = this.#done.at(-1);
     return {
-      status: !hasResources ? "empty" : isBusy ? "busy" : "ready",
+      status: owned.length === 0 ? "empty" : isBusy ? "busy" : "ready",
+      owned: Object.fromEntries(owned.map(({ name, count }) => [name, count])),
       ...result,
       notAdvised: notAdvised(resources, this.#rules),
       done: done ? {
@@ -534,7 +546,8 @@ export class Assistant {
     if (this.#loaded?.id !== character.id) this.#done = [];
     else if (this.#loaded.xml !== xml) this.#done = this.#done.filter((done) => done.itemId.startsWith("shelf:"));
     // From here on the engine has this build, so the app has to judge with it, whatever happens to the disk.
-    const loaded: Loaded = { id: character.id, xml, info, savedAt, history: [], question };
+    const history = this.#loaded?.id === character.id ? this.#loaded.history : []; // The new version is added below.
+    const loaded: Loaded = { id: character.id, xml, info, savedAt, history, question };
     this.#loaded = loaded;
     await this.#write(async () => {
       await this.#store.saveXml(character.id, xml);
@@ -650,9 +663,9 @@ export class Assistant {
   #shelfView({ id, text }: { id: string; text: string }): ShelfView {
     const evaluation = this.#evaluations.get(id);
     if (!evaluation || "note" in evaluation)
-      return { id, itemName: itemName(text), rarity: "", verdict: null, note: evaluation?.note ?? null, canDiscard: false };
+      return { id, itemName: itemName(text), rarity: "", text, verdict: null, note: evaluation?.note ?? null, canDiscard: false };
     const verdict = this.#judge(evaluation);
-    return { id, itemName: verdict.itemName, rarity: verdict.rarity, verdict, note: null, canDiscard: verdict.slots[0]?.verdict === "LEWATI" };
+    return { id, itemName: verdict.itemName, rarity: verdict.rarity, text, verdict, note: null, canDiscard: verdict.slots[0]?.verdict === "LEWATI" };
   }
 }
 

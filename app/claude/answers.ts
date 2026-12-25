@@ -1,0 +1,293 @@
+// The answers that Claude gets: what the screens show, in words and with the same numbers. Reads
+// only. Numbers are written like on the screens, so that Claude can repeat them as they are.
+import type { Assistant } from "../assistant.ts";
+import { AppError } from "../core/errors.ts";
+import { FOCUS_NAMES, formatDate, formatDay, messageFor } from "../core/messages.ts";
+import { formatNumber, percent, signed } from "../core/numbers.ts";
+import type {
+  CharacterView, CompareResult, DataEntry, DataKind, Dps, GearDetail, ItemVerdict, Outcome, SlotResult, SlotVerdict, Stats, Suggestion, View,
+} from "../core/types.ts";
+import { type Reply, RULE, type Source, TOOLS, type ToolName } from "./tools.ts";
+
+const MAX_SHELF = 30;
+/** In milliseconds. After MAX_WAIT the answer says what the app is still doing. */
+const [WAIT, MAX_WAIT] = [200, 10_000];
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const NOT_READY = "Panduan awal di Asisten PoE2 belum selesai.";
+const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
+const RESISTS = ["Fire", "Cold", "Lightning", "Chaos"] as const;
+
+type Answer = { isi: object; belumDihitung?: string[] };
+
+export class ClaudeReader {
+  readonly #assistant: Assistant;
+
+  constructor(assistant: Assistant) {
+    this.#assistant = assistant;
+  }
+
+  /** Never throws: what goes wrong is a sentence that Claude can pass on. */
+  async answer(name: string, args: unknown): Promise<Reply> {
+    const tool = TOOLS.find((tool) => tool.name === name);
+    if (!tool) return { ok: false, pesan: `Tidak ada alat bernama ${name.slice(0, 40)}.` };
+    const input = tool.input.safeParse(args);
+    if (!input.success) {
+      const [issue] = input.error.issues;
+      return { ok: false, pesan: `Masukannya salah: ${issue.path.join(".") || "masukan"} (${issue.message}).` };
+    }
+    try {
+      return await this.#answer(tool.name, input.data as any);
+    } catch (error) {
+      return { ok: false, pesan: error instanceof AppError && error.code === "bad_query" ? describeBadQuery(error) : messageFor(error) };
+    }
+  }
+
+  async #answer(name: ToolName, input: any): Promise<Reply> {
+    for (let attempt = 1; ; attempt++) {
+      // While a character is being read, what is on the screen is about to change.
+      for (let waited = 0; this.#assistant.view.busy && waited < MAX_WAIT; waited += WAIT) await sleep(WAIT);
+      const view = this.#assistant.view;
+      const { character } = view;
+      // Looking things up needs PoB, and everything else needs the character too.
+      const isReady = name === "cari_data" ? view.setup !== "pob" : view.setup === "done" && character;
+      if (!view.isReady || !isReady) return { ok: false, pesan: NOT_READY };
+      try {
+        const answer = name === "cari_data" ? await this.#search(input) : await this.#read(name, input, view, character!);
+        // While the engine was busy the character may have changed. An answer is about one version.
+        if (name === "cari_data" || this.#assistant.view.character?.info === character!.info)
+          return { ok: true, aturan: RULE, sumber: describeSource(name, view), belumDihitung: [...new Set(answer.belumDihitung)], isi: answer.isi };
+      } catch (error) {
+        if (!(error instanceof AppError && error.code === "superseded")) throw error;
+      }
+      if (attempt === 5) throw new AppError("superseded", "the character keeps changing");
+      await sleep(WAIT);
+    }
+  }
+
+  async #read(name: Exclude<ToolName, "cari_data">, input: any, view: View, character: CharacterView): Promise<Answer> {
+    const unread = character.info.gear.flatMap((item) => item.unread.map((line) => `${item.name}: ${line}`));
+    switch (name) {
+      case "karakter": {
+        const gear = await this.#assistant.gearDetails();
+        return { isi: describeCharacter(character, gear), belumDihitung: unread };
+      }
+      case "rak":
+        return describeShelf(view, unread);
+      case "resource_dan_saran":
+        return { isi: describeCrafts(view, character), belumDihitung: unread };
+      case "riwayat":
+        return { isi: describeHistory(character, input.jumlah) };
+      case "cek_item": {
+        const answer = await this.#assistant.check(input.teks, { later: true });
+        if (!answer.ok) throw new Refusal(answer.message);
+        return describeCheck(answer.verdict, answer.result);
+      }
+    }
+  }
+
+  async #search({ kata, jenis, untuk }: { kata: string; jenis?: DataKind; untuk?: string }): Promise<Answer> {
+    const { total, perKind, entries } = await this.#assistant.searchData({ text: kata, kind: jenis, itemType: untuk });
+    return {
+      isi: {
+        jumlah: total,
+        ...(total > entries.length ? { keterangan: `Hanya ${entries.length} dari ${total} hasil yang dikirim. Persempit dengan kata lain, "jenis", atau "untuk".` } : {}),
+        perJenis: perKind,
+        hasil: entries.map(describeEntry),
+      },
+    };
+  }
+}
+
+/** The app already has a sentence for the player. */
+class Refusal extends AppError {
+  constructor(message: string) {
+    super("refused", message);
+  }
+}
+
+function describeBadQuery({ message }: AppError): string {
+  const [what, names] = message.split(" must be one of: ");
+  return what === "itemType" ? `Jenis item tidak dikenal. Yang ada: ${names}.` : "Kata pencariannya kosong.";
+}
+
+function describeSource(name: ToolName, { pob, character, craft, shelf, notices, busy }: View): Source {
+  const waiting = busy ?? (name === "rak" && shelf.some(({ verdict, note }) => !verdict && !note) ? "Asisten PoE2 masih menghitung sebagian item di Rak."
+    : name === "resource_dan_saran" && craft.status === "busy" ? "Asisten PoE2 masih menghitung sarannya. Tanya lagi sebentar lagi." : null);
+  return {
+    pob: pob.kind === "ok" ? pob.version : "tidak ditemukan",
+    ...(character && name !== "cari_data" ? { karakterDisimpan: formatDate(character.savedAt), ...(character.skillLabel ? { skill: character.skillLabel } : {}) } : {}),
+    aturanCurrency: `patch ${craft.rules.patch}, dicek ${formatDay(craft.rules.checked)}`,
+    ...(waiting ? { sibuk: waiting } : {}),
+    ...(notices.length > 0 ? { peringatan: notices } : {}),
+  };
+}
+
+const describeDps = ({ value }: Dps) => (value === null ? "PoB tidak punya angkanya" : formatNumber(value));
+const resist = (value: number) => `${value < 0 ? signed(value) : value}%`;
+const byName = <K extends string>(keys: readonly K[], value: (key: K) => string) => Object.fromEntries(keys.map((key) => [key, value(key)]));
+
+function describeCharacter({ name, info, skillLabel, weakestHit, focus, league }: CharacterView, gear: GearDetail[]): object {
+  const { stats, resistCaps } = info;
+  return {
+    nama: name,
+    class: info.ascendClassName && info.ascendClassName !== "None" ? `${info.className} (${info.ascendClassName})` : info.className,
+    level: info.level,
+    skillUtama: skillLabel ?? "belum ada",
+    DPS: describeDps(info.dps),
+    life: formatNumber(stats.Life),
+    energyShield: formatNumber(stats.EnergyShield),
+    resist: byName(RESISTS, (type) => `${resist(stats[`${type}Resist`])} dari batas ${resistCaps[type]}%`),
+    maxHit: byName(HITS, (type) => formatNumber(stats[`${type}MaximumHitTaken`])),
+    pukulanTerlemah: weakestHit,
+    atribut: { Strength: info.attributes.Str, Dexterity: info.attributes.Dex, Intelligence: info.attributes.Int },
+    fokus: FOCUS_NAMES[focus],
+    ...(league ? { league } : {}),
+    gear: gear.map((item) => ({
+      slot: item.isUsed ? item.slot : `${item.slot} (tidak dipakai skill utama)`,
+      nama: item.name,
+      dasar: item.base,
+      rarity: item.rarity,
+      ...(item.quality ? { quality: `${item.quality}%` } : {}),
+      ...(item.itemLevel ? { itemLevel: item.itemLevel } : {}),
+      ...(item.isLocked ? { terkunci: "corrupted, mirrored, atau sanctified, jadi tidak bisa diubah lagi" } : {}),
+      ...(item.sockets.length ? { soket: item.sockets.map((rune) => rune ?? "kosong") } : {}),
+      efek: item.lines.map(({ text, kind, isRead }) => `${text}${kind === "explicit" ? "" : ` (${kind})`}${isRead ? "" : " (tidak dibaca PoB)"}`),
+    })),
+  };
+}
+
+const describeVerdict = (slot: SlotVerdict): object => ({
+  slot: slot.slot,
+  menggantikan: slot.replaces ?? "slot kosong",
+  putusan: slot.verdict,
+  ...(slot.keepUntilLevel !== null ? { bisaDipakaiMulaiLevel: slot.keepUntilLevel } : {}),
+  nilai: percent(slot.score),
+  ketahanan: percent(slot.durability),
+  DPS: slot.dpsChange === null ? "tidak ikut dinilai" : percent(slot.dpsChange),
+  alasan: slot.reasons,
+  ...(slot.notes.length ? { catatan: slot.notes } : {}),
+});
+
+function describeShelf({ shelf }: View, unread: string[]): Answer {
+  const best = (item: View["shelf"][number]) => item.verdict?.slots[0]?.score ?? -Infinity;
+  const sent = shelf.toSorted((a, b) => best(b) - best(a)).slice(0, MAX_SHELF);
+  return {
+    isi: {
+      jumlah: shelf.length,
+      ...(shelf.length > sent.length ? { keterangan: `Hanya ${sent.length} dari ${shelf.length} item yang dikirim, yang nilainya terbaik.` } : {}),
+      item: sent.map(({ itemName, rarity, verdict, note, canDiscard, text }) => ({
+        nama: itemName,
+        ...(rarity ? { rarity } : {}),
+        ...(verdict ? { slot: verdict.slots.map(describeVerdict) } : {}),
+        ...(verdict?.noSlot || note || !verdict ? { keterangan: verdict?.noSlot ?? note ?? "Masih dihitung." } : {}),
+        ...(canDiscard ? { bolehDibuang: true } : {}),
+        teks: text,
+      })),
+    },
+    belumDihitung: [...unread, ...sent.flatMap(({ itemName, verdict }) => (verdict?.slots ?? []).flatMap((slot) => uncounted(itemName, slot)))],
+  };
+}
+
+/** The notes of a verdict about lines that are not in the numbers. */
+const uncounted = (itemName: string, { notes }: SlotVerdict) =>
+  notes.filter((note) => /^belum dihitung(?! di item lama)/.test(note)).map((note) => `${itemName}: ${note.replace(/^belum dihitung: /, "")}`);
+
+function describeCheck(verdict: ItemVerdict, result: CompareResult): Answer {
+  return {
+    isi: {
+      nama: verdict.itemName,
+      rarity: verdict.rarity,
+      ...(verdict.noSlot ? { keterangan: verdict.noSlot } : {}),
+      slot: verdict.slots.map((slot) => ({ ...describeVerdict(slot), rincian: describeChanges(result.slots.find((other) => other.slot === slot.slot)!) })),
+    },
+    belumDihitung: [...result.unread.map((line) => `${verdict.itemName}: ${line}`), ...result.slots.flatMap((slot) => slot.unreadOld.map((line) => `${slot.replaces}: ${line}`))],
+  };
+}
+
+/** The numbers before and after, without those that stay the same. */
+function describeChanges({ before, after, dps }: SlotResult): object {
+  const rows: [name: string, before: string, after: string][] = [
+    ["DPS", describeDps(dps.before), describeDps(dps.after)],
+    ...([["Life", "Life"], ["Energy Shield", "EnergyShield"], ...HITS.map((type) => [`Max hit ${type}`, `${type}MaximumHitTaken`])] as [string, keyof Stats][])
+      .map(([name, stat]): [string, string, string] => [name, formatNumber(before[stat]), formatNumber(after[stat])]),
+    ...RESISTS.map((type): [string, string, string] => [`${type} Resistance`, resist(before[`${type}Resist`]), resist(after[`${type}Resist`])]),
+  ];
+  return Object.fromEntries(rows.filter(([, before, after]) => before !== after).map(([name, before, after]) => [name, `${before} → ${after}`]));
+}
+
+function describeCrafts({ craft }: View, { league }: CharacterView): object {
+  const { hint } = craft;
+  return {
+    ...(league ? { league } : {}),
+    resource: craft.owned,
+    ...(craft.status === "empty" ? { keterangan: "Pemain belum mengisi resource-nya di layar Resource." }
+      : craft.problem ? { keterangan: craft.problem }
+      : craft.status === "ready" && craft.suggestions.length === 0 ? { keterangan: "Tidak ada langkah yang menaikkan nilai minimal 1% dengan resource ini." } : {}),
+    langkah: craft.suggestions.map(describeSuggestion),
+    ...(craft.done ? { baruDikerjakan: `${craft.done.what} ${craft.done.next}` } : {}),
+    ...(craft.notAdvised ? { tidakDisarankan: craft.notAdvised } : {}),
+    ...(craft.unreadable.shelf.length || craft.unreadable.worn.length
+      ? { tempatKosongTidakTerbaca: [...craft.unreadable.worn, ...craft.unreadable.shelf] } : {}),
+    ...(craft.rules.isOutdated ? { aturanLama: `Pemain memakai patch ${craft.gamePatch}, tapi aturan currency-nya dari patch ${craft.rules.patch}. Langkah berisiko disembunyikan.` } : {}),
+    batasBelanja: `${craft.share}% dari jumlah tiap currency`,
+    ...(hint ? { petunjukGrinding: {
+      slot: hint.slot,
+      menggantikan: hint.worn ?? "slot kosong",
+      itemDasar: hint.base,
+      nilaiTanpaEfek: percent(hint.score),
+      [`nilaiDengan ${hint.stats[0]}`]: percent(hint.scoreWithStat),
+      cari: hint.stats,
+      ...(hint.uncounted?.length ? { tidakMasukNilaiDiItemLama: hint.uncounted } : {}),
+    } } : {}),
+  };
+}
+
+const describeRange = (low: number, high: number) => (low === high ? percent(low) : `${percent(low)} sampai ${percent(high)}`);
+
+function describeSuggestion({ title, itemName, score, subtitle, facts, outcomes }: Suggestion): object {
+  return {
+    langkah: `${title[0]}${itemName}${title[1]}`,
+    nilai: describeRange(score.low, score.high),
+    jenisHasil: subtitle,
+    sekarang: facts.now,
+    hasil: facts.result,
+    biaya: facts.cost,
+    risiko: facts.risk,
+    berhenti: facts.stop,
+    ...(outcomes.length ? { kemungkinan: outcomes.map(describeOutcome) } : {}),
+  };
+}
+
+const describeOutcome = ({ text, low, high, isCounted, blocked }: Outcome) =>
+  `${text}: ${blocked ?? (isCounted ? describeRange(low, high) : "tidak masuk nilai")}`;
+
+function describeHistory({ history }: CharacterView, most: number): object {
+  return {
+    jumlah: history.length,
+    versi: history.slice(0, most).map(({ savedAt, level, skill, dps, stats, gear }) => ({
+      disimpan: formatDate(savedAt),
+      level,
+      ...(skill ? { skill } : {}),
+      DPS: describeDps(dps),
+      life: formatNumber(stats.Life),
+      energyShield: formatNumber(stats.EnergyShield),
+      resist: byName(RESISTS, (type) => resist(stats[`${type}Resist`])),
+      gear: gear.map(({ slot, name }) => `${slot}: ${name}`),
+    })),
+  };
+}
+
+const LEVEL_NAMES: Record<DataKind, string> = { stat: "mulaiLevel", base: "butuhLevel", unique: "butuhLevel", rune: "butuhLevel", essence: "butuhLevel", gem: "butuhLevel" };
+
+function describeEntry({ kind, name, detail, level, lines, itemTypes, isChoice }: DataEntry): object {
+  const isStat = kind === "stat";
+  return {
+    jenis: isStat ? `stat ${detail}` : kind,
+    ...(name ? { nama: name } : {}),
+    ...(isStat || !detail ? {} : { keterangan: detail }),
+    ...(level === null ? {} : { [LEVEL_NAMES[kind]]: level }),
+    baris: lines,
+    ...(isStat ? { bisaMunculDi: itemTypes.length ? itemTypes : "tidak muncul secara acak di item biasa menurut data PoB" } : {}),
+    ...(isChoice ? { catatan: "Satu item hanya punya sebagian dari baris ini." } : {}),
+  };
+}

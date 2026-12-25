@@ -136,7 +136,7 @@ export function* confirm(candidate: Candidate, advice: Advice, pool: PoolEntry[]
 }
 
 /** Everything that the player has some of. */
-const listOwned = ({ currency, items }: Resources): { name: string; count: number; isOrb: boolean }[] => [
+export const listOwned = ({ currency, items }: Resources): { name: string; count: number; isOrb: boolean }[] => [
   ...Object.entries(currency).map(([key, count]) => ({ name: ITEM_NAMES[key as keyof typeof ITEM_NAMES], count, isOrb: true })),
   ...items.map((item) => ({ ...item, isOrb: false })),
 ].filter(({ count }) => count > 0);

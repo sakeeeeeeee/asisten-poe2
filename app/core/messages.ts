@@ -1,5 +1,8 @@
 // What the player reads when something does not work: the cause, and what to do next.
 import { AppError } from "./errors.ts";
+import type { Focus } from "./types.ts";
+
+export const FOCUS_NAMES: Record<Focus, string> = { seimbang: "Seimbang", tahan: "Lebih tahan", sakit: "Lebih sakit" };
 
 const MESSAGES: Record<string, string> = {
   not_an_item: "Teks ini bukan item. Tekan Ctrl+C saat kursor ada di atas item dalam game, lalu coba lagi.",
@@ -22,6 +25,8 @@ const MESSAGES: Record<string, string> = {
 };
 
 export function messageFor(error: unknown): string {
+  // Has a sentence for the player already.
+  if (error instanceof AppError && error.code === "refused") return error.message;
   if (error instanceof AppError && error.code === "bad_rules")
     return `File ini tidak bisa dipakai sebagai aturan currency (${error.message}). Aturan yang lama tetap dipakai.`;
   const known = error instanceof AppError ? MESSAGES[error.code] : undefined;

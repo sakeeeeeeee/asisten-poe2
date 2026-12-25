@@ -367,6 +367,8 @@ export type ShelfView = {
   id: string;
   itemName: string;
   rarity: string;
+  /** As the player copied it. */
+  text: string;
   /** null while it is calculated, or when that failed. */
   verdict: ItemVerdict | null;
   /** Why there is no verdict. */
@@ -381,6 +383,8 @@ export type Unreadable = { worn: string[]; shelf: string[] };
 export type CraftView = {
   /** empty: there are no resources yet. busy: what is shown is still being calculated again. */
   status: "empty" | "busy" | "ready";
+  /** What the player has some of, by its full name. */
+  owned: Record<string, number>;
   suggestions: Suggestion[];
   /** null while it is calculated, or when there is nothing worth looking for. */
   hint: GrindHint | null;
