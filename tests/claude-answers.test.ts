@@ -194,3 +194,10 @@ test("aturan tertulis di petunjuk dan di keterangan setiap alat, dan semua alat 
     assert.ok(title.length > 2);
   }
 });
+
+test("petunjuknya meminta sumber untuk harga yang diambil dari tempat lain", () => {
+  assert.match(INSTRUCTIONS, /Peluang craft dan harga tidak pernah ada di sini\./);
+  assert.match(INSTRUCTIONS, /^- Harga tidak ada di alat ini\. Kalau kamu mengambilnya dari web, sebutkan sumber dan tanggalnya, dan bahwa angkanya bukan dari Asisten PoE2\.$/m);
+  // Not every program passes the instructions on.
+  assert.match(TOOLS.find((t) => t.name === "resource_dan_saran")!.description, /Harga dari web harus disebut sumber dan tanggalnya\./);
+});
