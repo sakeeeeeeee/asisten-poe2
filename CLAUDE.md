@@ -19,8 +19,9 @@ Proyek ini disalin ke laptop tanpa folder `.git`. Riwayatnya ada di `riwayat-git
 
 ```
 git init -b tahap-0-mesin-pob
-git fetch riwayat-git.bundle main:main tahap-0-mesin-pob
+git fetch riwayat-git.bundle tahap-0-mesin-pob
 git reset FETCH_HEAD
+git fetch riwayat-git.bundle main:main
 ```
 
 `git reset` tanpa `--hard` tidak mengubah file. Kalau `git status` lalu bersih, `riwayat-git.bundle` boleh dihapus.
