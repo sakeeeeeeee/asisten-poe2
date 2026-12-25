@@ -234,9 +234,15 @@ export class Assistant {
       const character = this.#active();
       if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
       if (!ENEMY_CHOICES.includes(enemy)) throw new AppError("bad_params", String(enemy));
-      const isSame = (character.enemy ?? "pob") === enemy;
-      await this.#save(() => void (character.enemy = enemy));
-      if (!isSame) await this.#load(character, this.#loaded.xml, this.#loaded.savedAt);
+      const before = character.enemy;
+      character.enemy = enemy;
+      try {
+        if ((before ?? "pob") !== enemy) await this.#load(character, this.#loaded.xml, this.#loaded.savedAt);
+      } catch (error) {
+        character.enemy = before; // The numbers are still against that one.
+        throw error;
+      }
+      await this.#save(() => {});
     }));
   }
 

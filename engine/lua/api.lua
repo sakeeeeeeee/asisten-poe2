@@ -703,15 +703,16 @@ local MOST_SOCKETS = 3
 local function rateSocket(build, isFull, item, slotName)
 	local before = build.calcsTab.mainOutput
 	local after = build.calcsTab:GetMiscCalculator()({ repSlotName = slotName, repItem = item }, isFull)
-	local function ratio(stat)
-		local was, is = toJsonNumber(before[stat]), toJsonNumber(after[stat])
-		return was > 0 and math.min(is / was, 10) or 1
+	local function ratio(was, is)
+		return type(was) == "number" and type(is) == "number" and was > 0 and math.min(is / was, 10) or 1
 	end
 	local hits = 0
 	for _, damageType in ipairs({ "Physical", "Fire", "Cold", "Lightning", "Chaos" }) do
-		hits = hits + ratio(damageType .. "MaximumHitTaken") / 5
+		local stat = damageType .. "MaximumHitTaken"
+		hits = hits + ratio(toJsonNumber(before[stat]), toJsonNumber(after[stat])) / 5
 	end
-	return ratio(isFull and "FullDPS" or "CombinedDPS") + hits
+	local dps = pickDps(build, isFull)
+	return ratio(dps.value, core.quickDps(after, dps).value) + hits
 end
 
 -- The sockets of the passive tree that the character has, with a name for the player.

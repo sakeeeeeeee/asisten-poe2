@@ -144,7 +144,7 @@ export class EngineService {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "levelUp") });
   }
 
-  /** About 15 ms for each trial, and ten times as much for a character of a high level. */
+  /** About 5 ms for each trial, and 20 ms for a character with much on it. */
   tryLevelUp(trials: LevelUpTrial[]): Promise<(LevelUpNumbers | { error: string })[]> {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "tryLevelUp", { trials }) });
   }

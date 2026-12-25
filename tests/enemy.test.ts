@@ -59,7 +59,7 @@ test("aplikasi menawarkan musuh yang cocok, dan mengingat pilihannya", async () 
   // Staying with PoB is a choice too, and then it does not ask again.
   await app.setEnemy("pob");
   assert.deepEqual([app.view.character!.enemy, app.view.character!.isEnemyTooHard, app.view.character!.info.enemy.kind], ["pob", false, "Pinnacle"]);
-  await app.setEnemy("naga" as never);
+  assert.equal((await app.setEnemy("naga" as never)).ok, false);
   assert.equal(app.view.character!.enemy, "pob");
 });
 
