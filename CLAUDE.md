@@ -12,8 +12,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 6. `docs/superpowers/plans/2026-12-25-tahap-2-pakai-resource.md`: rencana Tahap 2. Mockupnya di `docs/superpowers/mockups/2026-12-25-tahap-2.html`.
 7. `docs/superpowers/notes/2026-12-26-tahap-3-keputusan.md`: keputusan Tahap 3 dan yang belum terbukti. Berlaku di atas rencananya.
 8. `docs/superpowers/plans/2026-12-26-tahap-3-tanya-claude.md`: rencana Tahap 3. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-3.html`.
-9. `docs/superpowers/plans/2026-12-26-tahap-4-beli.md`: rencana Tahap 4, menunggu persetujuan pemilik. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-4.html`.
-10. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+9. `docs/superpowers/notes/2026-12-26-tahap-4-keputusan.md`: keputusan Tahap 4 dan yang belum terbukti. Berlaku di atas rencananya.
+10. `docs/superpowers/plans/2026-12-26-tahap-4-beli.md`: rencana Tahap 4. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-4.html`.
+11. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -22,7 +23,8 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 1 (aplikasi) sudah dibuat** di branch `tahap-1-aplikasi`: Panduan awal, Karakterku, Cek item, Rak, dan Resource. Zip untuk pemilik ada di `dist/asisten-poe2.zip`.
 - **Pemeriksaan Tahap 1 (25 Des 2026):** ganti item di build pemilik sama dengan jendela PoB, dan sembilan build publik dari delapan class lain cocok (1.006 angka, 0 beda). Tujuh senjata yang disalin pemilik dari game juga terbaca benar. Ring dan armour dari game belum dicoba.
 - **Tahap 2 (Pakai resource) sudah dibuat** di branch `tahap-2-pakai-resource`: paling banyak tiga langkah craft, dan petunjuk apa yang dicari sambil grinding, di layar Resource. Satu craft rune di game sungguhan cocok dengan janjinya (13 angka, 0 beda); essence dan orb belum dicoba.
-- **Tahap 3 (Tanya Claude) sudah dibuat** di branch `tahap-3-tanya-claude`: ekstensi untuk aplikasi Claude yang membaca data aplikasi ini, dengan izin yang mati secara bawaan. Sudah dipasang di aplikasi Claude pemilik, dan sepuluh pertanyaan uji tidak menghasilkan angka karangan; untuk harga, Claude mencari sendiri di web. Berikutnya menurut rancangan: Beli.
+- **Tahap 3 (Tanya Claude) sudah dibuat** di branch `tahap-3-tanya-claude`: ekstensi untuk aplikasi Claude yang membaca data aplikasi ini, dengan izin yang mati secara bawaan. Sudah dipasang di aplikasi Claude pemilik, dan sepuluh pertanyaan uji tidak menghasilkan angka karangan; untuk harga, Claude mencari sendiri di web.
+- **Tahap 4 (Beli) sudah dibuat** di branch `tahap-4-beli`: menu Beli menyusun pencarian di situs trade resmi untuk satu slot, dengan panduan membeli pertama. Dari item acak yang lolos saringannya, 1.090 dari 1.092 memang PAKAI. Belum ada pembelian sungguhan. Ini tahap terakhir di rancangan.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -57,8 +59,8 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 ## Kode
 
 - `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
-- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
-- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya.
+- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
+- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade.
 - `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (salinan PoB per versi).
 - `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
 - `app/claude/`: `tools.ts` (alat dan aturan untuk Claude), `answers.ts` (jawabannya), `pipe.ts` (jalan dari aplikasi Claude ke sini), `bridge.ts` (isi ekstensinya). `tools.ts` dan `pipe.ts` ikut masuk ke ekstensi, jadi tidak boleh memuat bagian lain aplikasi.

@@ -22,6 +22,9 @@ CARA MEMAKAI
    - Di Resource, tulis currency, essence, dan rune yang kamu punya. Aplikasi
      menunjukkan paling banyak tiga langkah craft yang berguna, dan apa yang
      dicari sambil grinding.
+   - Di Beli, pilih slot yang susah diperbaiki sendiri. Aplikasi membuka
+     situs trade resmi di browsermu dengan pencarian yang sudah terisi. Kamu
+     sendiri yang membeli, dan langkahnya ada di layar itu.
    - Nyalakan "Advanced Mod Descriptions" di pengaturan game, supaya tempat
      kosong di item yang kamu salin ikut terbaca.
    - Kalau kamu memakai aplikasi Claude di laptop ini, kamu bisa bertanya di

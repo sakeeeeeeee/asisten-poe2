@@ -1,0 +1,36 @@
+# Tahap 4: keputusan dan sisa pekerjaan
+
+Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.md) kalau keduanya berbeda.
+
+## Keputusan yang mengubah rencana
+
+- **Senjata serangan dicari dengan Physical DPS, Elemental DPS, atau DPS total**, bukan selalu DPS total 10% di atas senjata sekarang. Mesin mengukur seberapa besar tiap jenis damage menaikkan nilai untuk skill pemain, di setiap item dasar, lalu memakai batas dari item dasar yang paling jelek. "Lebih baik minimal" sekarang juga berlaku untuk senjata.
+- **DPS di situs trade dianggap memakai quality 20%.** Batas damage fisiknya dikali 1,2, supaya item dengan quality 0 tetap lebih baik apa adanya. Dasarnya kode Exiled Exchange 2, yang mencari di situs yang sama. Belum dicek langsung di kartu item situsnya.
+- **Bobot tiap stat diukur di dua angka, dan yang paling kecil yang dipakai.** Resistance tidak naik lurus: di build uji level 60, +35% Cold Resistance menambah 11,5% nilai, tapi +20% hanya 2,7%.
+- **Yang ditopang gear lama jadi syarat wajib**: atribut untuk gem dan gear lain, dan resistance yang sudah penuh. Dipakai stat total milik situsnya (`pseudo_total_...`), yang menghitung semua baris item.
+- **Batas atribut dihitung tanpa gear yang diganti.** Gear itu bisa jadi yang memberi Strength untuk item lain.
+- **Batas belanja terpisah dari rencananya**, jadi mengetik angka tidak membuat aplikasi menghitung ulang.
+- **Nama league di Resource yang dipakai**, dan terisi dari build kalau masih kosong. PoB menulis `lastLeague` hanya sekali, jadi isinya bisa league lama. Resource yang dulu dicatat tanpa league ikut pindah.
+
+## Ditemukan dan diperbaiki
+
+- Kalau aplikasi ditutup saat mesin hitungnya sedang dinyalakan, proses mesin itu tertinggal. Cacat ini sudah ada sejak Tahap 1.
+
+## Terbukti
+
+- **Item yang lolos saringan memang PAKAI: 1.090 dari 1.092.** Lima build publik level 100 (Ranger, Warrior, Sorceress, Witch minion, dan satu Chaos Inoculation) dengan rare biasa di tiap slot, dan build pemilik level 18 dengan gear aslinya. Itemnya disusun acak dari stat yang sah, dan dinilai mesin PoB. Senjata serangan: 70 dari 70.
+- Dua yang meleset nilainya 2,1% dan 2,5%, bukan lebih jelek dari gear lama.
+- Satu slot selesai dalam 0,3 sampai 7 detik. Yang paling lama adalah amulet Sorceress level 100.
+
+## Belum terbukti
+
+- **Pencarian dengan `pdps`, `edps`, dan stat total belum dibuka di situsnya.** Yang sudah dibuka pemilik memakai jumlah berbobot dan `dps`.
+- Item sungguhan dari situsnya. Tidak ada tombol salin di sana, jadi teksnya harus diketik ulang atau disalin di toko penjual.
+- **Ctrl+C di toko penjual, nama tombol belinya, dan level berapa trade terbuka.** Belum ada pembelian yang dilakukan. Panduan di layar berasal dari panduan pemain.
+
+## Dibiarkan
+
+- Saringannya memilih aman, jadi ada item bagus yang tidak ikut tampil. Kalau hasilnya kosong, layarnya menyarankan menurunkan target atau menaikkan batas belanja.
+- Stat gabungan dalam satu baris modifier, rune, dan jewel tidak ikut dicari.
+- Kritikal dan tambahan level skill di senjata serangan tidak ikut dicari, walaupun ikut dihitung di gear lama.
+- Kalau syarat resistance-nya sangat tinggi, misalnya +57% di satu ring, hasilnya bisa selalu kosong.
