@@ -12,10 +12,15 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
   assert.match(await teks(page), /PoB menganggap musuhmu Pinnacle boss level 82, dengan 50% resistance\. Kamu level 18/);
   const dps = async () => Number(/([\d.]+)\s+DPS dihitung untuk skill Ice Strike/.exec(await teks(page))![1].replaceAll(".", ""));
   const semula = await dps();
+  // Against the wrong enemy the advice would be wrong too.
+  const berikutnya = page.getByRole("region", { name: "Berikutnya" });
+  assert.match(await berikutnya.innerText(), /Jawab dulu pertanyaan di atas/);
+  assert.equal(await berikutnya.getByRole("button").count(), 0);
   await page.getByRole("button", { name: "Pakai monster level 18" }).click();
   await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").waitFor({ state: "detached" });
   assert.equal(await page.getByLabel("Dihitung melawan").inputValue(), "monster");
   await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS dihitung/.exec(document.body.innerText)![1].replaceAll(".", "")) > n, semula);
+  await berikutnya.getByRole("button").first().waitFor();
   await page.getByLabel("Dihitung melawan").selectOption("pob");
   await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS dihitung/.exec(document.body.innerText)![1].replaceAll(".", "")) === n, semula);
   assert.equal(await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").count(), 0, "sudah dijawab, jadi tidak ditanya lagi");
@@ -24,6 +29,10 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
 test("Naik level: passive dan support dengan angka, jalur, dan tier", async () => {
   const { page } = await siap(rendah);
   await pilihTab(page, "Naik level");
+  await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").waitFor();
+  assert.equal(await page.getByRole("article").count(), 0);
+  await page.getByRole("button", { name: "Pakai monster level 18" }).click();
+  await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
   await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
   await page.getByRole("heading", { name: "Support gem untuk Ice Strike" }).waitFor();

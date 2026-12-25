@@ -124,6 +124,9 @@ test("riwayat: versi terakhir dulu, sebanyak yang diminta", async () => {
 
 test("naik_level: sama dengan layarnya, dan menyebut musuhnya", async () => {
   const { app } = await siap(dukung(kuat, "Ice Strike", "Rapid Attacks I"));
+  const belum = await new ClaudeReader(app).answer("naik_level", {});
+  assert.ok(!belum.ok && /belum memilih musuhnya/.test(belum.pesan), JSON.stringify(belum));
+  await app.setEnemy("pob");
   const plan = await app.planLevelUp(2);
   assert.ok(plan.ok);
   const { isi, sumber } = await tanya(app, "naik_level", { tier: 2 });

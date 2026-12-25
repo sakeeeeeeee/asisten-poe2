@@ -61,6 +61,8 @@ try {
   });
   await page.getByRole("button", { name: "Pakai Ice Strike" }).click();
   await page.getByRole("heading", { name: "Contoh" }).waitFor();
+  await page.getByRole("button", { name: /^Pakai monster/ }).click();
+  await page.getByText("Hitunganmu melawan").waitFor({ state: "detached" });
   for (const [level, life] of [[58, 40], [59, 40], [60, 90]]) {
     await page.waitForTimeout(1200);
     await save(at(level, life));

@@ -81,6 +81,8 @@ export class ClaudeReader {
       case "naik_level": {
         const answer = await this.#assistant.planLevelUp(input.tier ?? null);
         if (!answer.ok) throw new Refusal(answer.message);
+        if (character.isEnemyTooHard)
+          throw new Refusal("Pemain belum memilih musuhnya, dan bawaan PoB terlalu kuat untuk levelnya. Minta ia menjawab pertanyaan soal musuh di Karakterku dulu, supaya sarannya tepat.");
         const { passives, onePoint } = answer.plan;
         return { isi: describeLevelUp(answer.plan), belumDihitung: [...passives, ...(onePoint ? [onePoint] : [])].flatMap(({ name, uncounted }) => uncounted.map((line) => `${name}: ${line}`)) };
       }

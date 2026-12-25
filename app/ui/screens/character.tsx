@@ -109,15 +109,18 @@ function Next({ view, character, open }: Props) {
     api.planLevelUp(null).then((answer) => show(answer.ok ? answer.plan : null), () => show(null));
     return () => void (isCurrent = false);
   }, [key]);
-  const isBusy = state?.key !== key || view.craft.status === "busy";
-  const steps = nextSteps(view, state?.key === key ? state.plan : null);
+  // Against the wrong enemy the advice would be wrong too.
+  const isWaiting = character.isEnemyTooHard;
+  const isBusy = !isWaiting && (state?.key !== key || view.craft.status === "busy");
+  const steps = isWaiting ? [] : nextSteps(view, state?.key === key ? state.plan : null);
   return (
     <section class="card next" aria-labelledby="next-title">
       <div class="row">
         <h2 id="next-title">Berikutnya</h2>
         <span class="end dim small" role="status">{isBusy ? "Menghitung…" : ""}</span>
       </div>
-      {steps.length === 0 && !isBusy && <p>Belum ada yang bisa menaikkan karaktermu sekarang. Lanjutkan grinding, dan cek item yang kamu temukan.</p>}
+      {isWaiting && <p>Jawab dulu pertanyaan di atas, supaya sarannya tidak untuk musuh yang salah.</p>}
+      {steps.length === 0 && !isBusy && !isWaiting && <p>Belum ada yang bisa menaikkan karaktermu sekarang. Lanjutkan grinding, dan cek item yang kamu temukan.</p>}
       <ol class="nextsteps">
         {steps.map(({ tab, title, score, note }) => (
           <li key={title}>

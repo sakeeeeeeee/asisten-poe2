@@ -10,6 +10,7 @@ Yang diputuskan:
 
 - Musuhnya bisa dipilih: seperti di PoB, monster biasa, atau boss biasa selevel karakter.
 - **Bawaannya tetap seperti PoB.** Angka yang berubah tanpa penjelasan akan merusak kecocokan dengan jendela PoB yang sudah diperiksa pemilik. Aplikasi menawarkan gantinya kalau musuhnya 20 level atau lebih di atas karakter.
+- **Saran "Berikutnya" dan Naik level ditahan sampai pertanyaan itu dijawab**, juga untuk Claude. Di data pemilik yang asli, saran teratasnya sebelum itu adalah Elemental Penetration, dan gem-nya akan terbuang kalau diikuti.
 - Yang disarankan monster biasa, bukan boss: resistance 30% untuk boss adalah angka umum dari PoB, dan boss campaign yang sebenarnya tidak diketahui.
 - Riwayat mencatat musuhnya, dan grafik hanya menyambung versi dengan skill dan musuh yang sama.
 

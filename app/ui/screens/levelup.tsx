@@ -4,7 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, type PassiveAdvice, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { Against, ErrorText } from "../parts.tsx";
+import { Against, EnemyTooHard, ErrorText } from "../parts.tsx";
 
 export function LevelUpScreen({ character }: { character: CharacterView }) {
   const [tier, setTier] = useState<number | null>(null);
@@ -25,10 +25,11 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
         <span class="dim small" role="status">{isBusy && answer ? "Menghitung ulang…" : ""}</span>
       </div>
       <p class="dim">Yang paling menaikkan nilai dari posisimu sekarang, satu langkah saja. Untuk merencanakan pohon passive lengkap, tetap pakai PoB.</p>
-      <Against character={character} />
-      {!answer && <div class="card" role="status"><b>Menghitung…</b><p>Mencoba setiap passive di dekatmu dan setiap support gem yang cocok. Biasanya beberapa detik.</p></div>}
+      {!character.isEnemyTooHard && <Against character={character} />}
+      <EnemyTooHard character={character} />
+      {!character.isEnemyTooHard && !answer && <div class="card" role="status"><b>Menghitung…</b><p>Mencoba setiap passive di dekatmu dan setiap support gem yang cocok. Biasanya beberapa detik.</p></div>}
       {answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}
-      {answer?.ok && (
+      {!character.isEnemyTooHard && answer?.ok && (
         <>
           <Passives plan={answer.plan} />
           <Supports support={answer.plan.support} tier={tier} setTier={setTier} />

@@ -31,7 +31,7 @@ Aplikasi ini membaca karaktermu dari Path of Building (PoB). Langkahnya hanya se
 ![Karakterku](gambar/karakterku.png)
 
 - **Berikutnya** berisi paling banyak tiga hal yang bisa kamu lakukan sekarang, dari yang paling menaikkan nilai. Klik salah satu untuk membuka layarnya.
-- **Dihitung melawan** menentukan musuhnya. Bawaan PoB adalah Pinnacle boss level 82, yang terlalu kuat untuk karakter di campaign: penetration dan accuracy terlihat terlalu bagus, dan physical damage terlalu jelek. Pilih **monster biasa** kalau kamu masih naik level. DPS-nya lalu berbeda dari jendela PoB, dan itu wajar.
+- **Dihitung melawan** menentukan musuhnya. Bawaan PoB adalah Pinnacle boss level 82, yang terlalu kuat untuk karakter di campaign: penetration dan accuracy terlihat terlalu bagus, dan physical damage terlalu jelek. Pilih **monster biasa** kalau kamu masih naik level. DPS-nya lalu berbeda dari jendela PoB, dan itu wajar. Kalau musuhnya 20 level atau lebih di atasmu, aplikasi bertanya dulu, dan sarannya baru muncul setelah kamu memilih.
 - **Max hit** adalah pukulan terbesar yang masih bisa kamu tahan. Yang ditandai "paling lemah" adalah jenis damage yang paling berbahaya untukmu.
 - **Riwayat** menyebut apa yang berubah di setiap versi. Grafiknya muncul setelah ada tiga versi dengan skill dan musuh yang sama.
 

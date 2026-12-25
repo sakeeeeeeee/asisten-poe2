@@ -64,6 +64,7 @@ test("mesin berhenti setelah jendela ditutup", async () => {
 
 test("Berikutnya: yang bisa dilakukan sekarang, dan tombolnya membuka layarnya", async () => {
   const { page } = await siap(kuat);
+  await page.getByRole("button", { name: "Pakai monster level 60" }).click();
   const bagian = page.getByRole("region", { name: "Berikutnya" });
   await bagian.getByRole("button").first().waitFor();
   await page.waitForFunction(() => !document.querySelector(".next [role=status]")?.textContent);
