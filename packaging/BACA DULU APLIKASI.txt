@@ -19,6 +19,11 @@ CARA MEMAKAI
    - Setelah level naik atau ganti gear, impor lagi karaktermu di PoB, lalu
      klik Save. Aplikasi ini ikut memperbarui datanya.
    - Item yang lumayan bisa disimpan ke Rak. Nanti dihitung ulang sendiri.
+   - Di Resource, tulis currency, essence, dan rune yang kamu punya. Aplikasi
+     menunjukkan paling banyak tiga langkah craft yang berguna, dan apa yang
+     dicari sambil grinding.
+   - Nyalakan "Advanced Mod Descriptions" di pengaturan game, supaya tempat
+     kosong di item yang kamu salin ikut terbaca.
 
 
 PERINGATAN WINDOWS

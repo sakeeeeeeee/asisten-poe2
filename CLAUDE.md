@@ -8,8 +8,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 2. `docs/superpowers/notes/2026-12-25-tahap-0-keputusan.md`: keputusan Tahap 0 dan daftar pekerjaan untuk Tahap 1. Berlaku di atas rencana kalau berbeda.
 3. `docs/superpowers/notes/2026-12-25-tahap-1-keputusan.md`: keputusan Tahap 1 dan yang belum terbukti. Berlaku di atas rencananya.
 4. `docs/superpowers/plans/2026-12-25-tahap-1-aplikasi.md`: rencana Tahap 1. Mockup layarnya di `docs/superpowers/mockups/2026-12-25-tahap-1.html`.
-5. `docs/superpowers/plans/2026-12-25-tahap-2-pakai-resource.md`: rencana Tahap 2, menunggu persetujuan pemilik. Mockupnya di `docs/superpowers/mockups/2026-12-25-tahap-2.html`.
-6. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+5. `docs/superpowers/notes/2026-12-26-tahap-2-keputusan.md`: keputusan Tahap 2 dan yang belum terbukti. Berlaku di atas rencananya.
+6. `docs/superpowers/plans/2026-12-25-tahap-2-pakai-resource.md`: rencana Tahap 2. Mockupnya di `docs/superpowers/mockups/2026-12-25-tahap-2.html`.
+7. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -17,6 +18,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Terbukti di Windows asli pada 25 Des 2026.** `hasil-tes.txt` dari laptop pemilik berisi `HASIL: LULUS` dengan PoB 0.28.1: build contoh cocok (114 angka), build Monk pemilik cocok (116 angka), ganti ring cocok (26 angka). Tidak ada file PoB atau build yang berubah.
 - **Tahap 1 (aplikasi) sudah dibuat** di branch `tahap-1-aplikasi`: Panduan awal, Karakterku, Cek item, Rak, dan Resource. Zip untuk pemilik ada di `dist/asisten-poe2.zip`.
 - **Pemeriksaan Tahap 1 (25 Des 2026):** ganti item di build pemilik sama dengan jendela PoB, dan sembilan build publik dari delapan class lain cocok (1.006 angka, 0 beda). Tujuh senjata yang disalin pemilik dari game juga terbaca benar. Ring dan armour dari game belum dicoba.
+- **Tahap 2 (Pakai resource) sudah dibuat** di branch `tahap-2-pakai-resource`: paling banyak tiga langkah craft, dan petunjuk apa yang dicari sambil grinding, di layar Resource. Hasil craft di game sungguhan belum dibandingkan. Berikutnya menurut rancangan: Tanya Claude, lalu Beli.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -51,17 +53,17 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 ## Kode
 
 - `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
-- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
-- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`.
+- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
+- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya.
 - `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (salinan PoB per versi).
 - `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
-- `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact.
+- `app/crafts.ts`: menghitung saran craft di latar belakang. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact.
 
 ## Perintah di laptop ini
 
 - `npm install`, lalu `npm run setup` sekali. Setup menyalin PoB 0.28.1 yang terpasang ke `.dev/` untuk tes. Kalau PoB sudah lebih baru, simpan salinan yang ada.
-- `npm test`: semua tes, sekitar 2 menit. `npm run typecheck`: cek tipe.
-- `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`. Tutup dulu aplikasi yang dibuka dari `dist/`, karena perintah ini mengganti foldernya.
+- `npm test`: semua tes, sekitar 2 menit, atau 5 menit kalau game sedang terbuka. `npm run typecheck`: cek tipe.
+- `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`. Folder `dist/Asisten PoE2` ikut diganti hanya kalau aplikasinya tidak sedang terbuka.
 - npm memakai Node 24 dari `node_modules`, bukan Node 20 yang terpasang. Menjalankan satu berkas tes: `node_modules/node/bin/node.exe --test tests/<nama>.test.ts`.
 
 Skrip `.sh` di `scripts/` untuk Ubuntu 24.04 dan membuat paket tes Tahap 0. Di laptop ini tidak ada WSL.
