@@ -31,6 +31,8 @@ Yang diputuskan:
 - **Jewel sama dengan PoB**, dan dari lima soket yang terbaik tidak terlewat.
 - **Enam build sungguhan** (pemilik, dan lima publik level 100) tanpa galat: Naik level selesai dalam 0,8 sampai 6,1 detik, dan satu permintaan ke mesin paling lama 0,64 detik.
 - Memilih musuh tidak mengubah life dan tidak memunculkan peringatan beda angka di keenam build itu.
+- **Dipasang dan dibuka di laptop pemilik**, 26 Des 2026 pukul 04.07: karakter, tujuh item di Rak, dan DPS 54 tetap sama. Pilihan musuhnya dibiarkan untuk pemilik.
+- Tes: 385 lulus, 14 dilewati karena butuh Linux atau Wine.
 - Semua layar dibandingkan sebelum dan sesudah di 1100 px, dan layar utamanya di 480 px.
 
 ## Belum terbukti
