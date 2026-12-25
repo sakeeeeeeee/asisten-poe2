@@ -300,8 +300,6 @@ export class Assistant {
   shelve(text: string, replaceId?: string): Promise<Answer> {
     return this.#answer(async () => {
       const evaluation = await this.#evaluate(text, false);
-      if (["Jewel", "Flask", "Charm"].includes(evaluation.result.itemType))
-        throw new AppError("not_on_shelf", evaluation.result.itemType);
       const characterId = this.#loaded!.id;
       const old = this.#store.state.shelf.find((item) => item.id === replaceId);
       const id = old?.id ?? randomUUID();

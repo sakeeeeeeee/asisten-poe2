@@ -163,7 +163,7 @@ const describeVerdict = (slot: SlotVerdict): object => ({
   menggantikan: slot.replaces ?? "slot kosong",
   putusan: slot.verdict,
   ...(slot.keepUntilLevel !== null ? { bisaDipakaiMulaiLevel: slot.keepUntilLevel } : {}),
-  nilai: percent(slot.score),
+  nilai: slot.hasNoScore ? "tidak ada pembandingnya" : percent(slot.score),
   ketahanan: percent(slot.durability),
   DPS: slot.dpsChange === null ? "tidak ikut dinilai" : percent(slot.dpsChange),
   alasan: slot.reasons,

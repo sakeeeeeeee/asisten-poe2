@@ -91,11 +91,22 @@ export type CompareResult = {
   itemType: string;
   rarity: string;
   quality: number;
-  /** One entry for every slot the item fits. */
+  /** One entry for every slot the item fits. None for flasks and charms, and for a jewel without a socket. */
   slots: SlotResult[];
+  /** What a life or mana flask does, next to the one in use. */
+  flask: FlaskResult | null;
+  charm: CharmResult | null;
   /** The stat lines that PoB does not fully understand. PoB leaves these out of the numbers. */
   unread: string[];
 };
+
+/** uses: how often it can be used when it is full. others: the lines that are not in these numbers. */
+export type FlaskNumbers = { name: string; amount: number; /** What comes back in the first second. */ fast: number; uses: number; others: string[] };
+/** level: what the item needs. */
+export type FlaskResult = { kind: "Life" | "Mana"; level: number; now: FlaskNumbers | null; then: FlaskNumbers };
+export type CharmNumbers = { name: string; base: string; buff: string[]; duration: number; uses: number; others: string[] };
+/** limit: how many charms the belt lets the character use. */
+export type CharmResult = { level: number; limit: number; worn: CharmNumbers[]; then: CharmNumbers };
 
 /** What the player cares about: balanced, tougher, or more damage. */
 export type Focus = "seimbang" | "tahan" | "sakit";
@@ -119,6 +130,8 @@ export type SlotVerdict = {
   changes: string[];
   /** What the player should know besides the reasons, such as lines that are not in the numbers. */
   notes: string[];
+  /** true: there was nothing alike to compare it with, so the score says nothing. */
+  hasNoScore?: boolean;
   /** true: LEWATI only because of the score, so quality and runes could still save the item. */
   lostOnScore: boolean;
 };

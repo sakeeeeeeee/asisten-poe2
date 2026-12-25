@@ -302,15 +302,17 @@ local function reload(previous)
 end
 
 -- The stat lines that PoB does not fully understand. It leaves these out of its numbers.
+-- The text of a line. Some keep the range of the mod, and apart from it where in the range this item is.
+local function lineText(modLine)
+	return modLine.range and itemLib.applyRange(modLine.line, modLine.range, modLine.valueScalar, modLine.corruptedRange) or modLine.line
+end
+
 local function unreadLines(item)
 	local lines = {}
 	for _, modLines in ipairs({ item.enchantModLines, item.runeModLines, item.implicitModLines, item.explicitModLines }) do
 		for _, modLine in ipairs(modLines) do
 			if modLine.extra then
-				-- Some lines keep the range of the mod, and apart from it where in the range this item is.
-				table.insert(lines, modLine.range
-					and itemLib.applyRange(modLine.line, modLine.range, modLine.valueScalar, modLine.corruptedRange)
-					or modLine.line)
+				table.insert(lines, lineText(modLine))
 			end
 		end
 	end
@@ -672,13 +674,37 @@ end
 
 -- Compares an item, as text, with what the build wears in every slot it fits.
 -- isMatched: compare the item as it would be with the quality and runes of the worn one.
+-- Filled at the end of this file: what the other files share with this one.
+local core
+
+-- The sockets of the passive tree that the character has, with a name for the player.
+local function socketsFor(build, item)
+	local nodeIds = {}
+	for nodeId, slot in pairs(item.type == "Jewel" and build.itemsTab.sockets or {}) do
+		if build.spec.allocNodes[nodeId] and build.itemsTab:IsItemValidForSlot(item, slot.slotName) then
+			table.insert(nodeIds, nodeId)
+		end
+	end
+	table.sort(nodeIds)
+	local sockets = {}
+	for i, nodeId in ipairs(nodeIds) do
+		table.insert(sockets, { slotName = build.itemsTab.sockets[nodeId].slotName, label = "Jewel Socket " .. i })
+	end
+	return sockets
+end
+
 function api.compareItem(text, isMatched)
 	if not loaded then
 		error({ code = "no_build", message = "load a build first" })
 	end
 	local item = parseItem(text)
-	local slots = {}
+	local places = socketsFor(loaded.build, item)
 	for _, slotName in ipairs(slotsFor(loaded.build, item)) do
+		table.insert(places, { slotName = slotName, label = slotName })
+	end
+	local slots = {}
+	for _, place in ipairs(places) do
+		local slotName = place.slotName
 		local itemsTab = loaded.build.itemsTab
 		local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
 		local replaces, unreadOld = worn and worn.name or json.null, worn and unreadLines(worn) or {}
@@ -688,7 +714,7 @@ function api.compareItem(text, isMatched)
 			added = isMatched and matchWorn(build, candidate, worn)
 			return candidate
 		end)
-		result.slot = slotName
+		result.slot = place.label
 		result.replaces = replaces
 		result.unreadOld = unreadOld
 		result.added = added or json.null
@@ -700,6 +726,8 @@ function api.compareItem(text, isMatched)
 		rarity = item.rarity,
 		quality = item.quality or 0,
 		slots = slots,
+		flask = core.compareFlask(loaded.build, item),
+		charm = core.compareCharm(loaded.build, item),
 		unread = unreadLines(item),
 	}
 end
@@ -775,12 +803,13 @@ local function essenceType(item)
 	return ESSENCE_TYPES[item.base.type] or item.base.type
 end
 
-local core = {
+core = {
 	loaded = function()
 		return loaded
 	end,
 	parseItem = parseItem,
 	unreadLines = unreadLines,
+	lineText = lineText,
 	usedSlots = usedSlots,
 	listSlots = listSlots,
 	slotsFor = slotsFor,
@@ -797,5 +826,6 @@ dofile(directory .. "/craft.lua")(api, core)
 dofile(directory .. "/lookup.lua")(api, core)
 dofile(directory .. "/trade.lua")(api, core)
 dofile(directory .. "/levelup.lua")(api, core)
+dofile(directory .. "/flasks.lua")(api, core)
 
 return api

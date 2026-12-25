@@ -3,7 +3,7 @@
 import { formatNumber, percent, round1, signed } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import {
-  type CompareResult, type Element, type Focus, INFINITE, type ItemVerdict, type SlotResult, type SlotVerdict, type Stats, type Unmet,
+  type CharmResult, type CompareResult, type Element, type FlaskResult, type Focus, INFINITE, type ItemVerdict, type SlotResult, type SlotVerdict, type Stats, type Unmet,
   type Verdict,
 } from "./types.ts";
 
@@ -28,6 +28,8 @@ const MAX_REASONS = 3;
 const ALMOST_SAME = 1;
 
 export function judgeItem(result: CompareResult, context: Context): ItemVerdict {
+  const special = result.flask ? judgeFlask(result.flask, context) : result.charm ? judgeCharm(result.charm, context) : null;
+  if (special) return { itemName: result.itemName, rarity: result.rarity, slots: [special], noSlot: null };
   const slots = result.slots
     .map((slot, index) => judgeSlot(slot, result, context, context.matched?.slots[index]))
     .sort((a, b) => BEST_FIRST.indexOf(a.verdict) - BEST_FIRST.indexOf(b.verdict) || b.score - a.score);
@@ -38,8 +40,7 @@ export function judgeItem(result: CompareResult, context: Context): ItemVerdict 
 export const needsMatched = (verdict: ItemVerdict): boolean => verdict.slots[0]?.lostOnScore ?? false;
 
 function noSlot(itemType: string): string {
-  return ["Jewel", "Flask", "Charm"].includes(itemType)
-    ? "Jewel, flask, dan charm belum bisa dicek di versi ini."
+  return itemType === "Jewel" ? "Passive tree-mu belum punya Jewel Socket yang diambil. Menurut data PoB, jewel ini belum bisa dipasang."
     : "Item ini tidak bisa dipasang dengan senjata yang kamu pakai sekarang.";
 }
 
@@ -106,6 +107,56 @@ function judgeSlot(slot: SlotResult, item: CompareResult, context: Context, matc
     changes: differences.flatMap((d) => d.short ?? []).slice(0, MAX_REASONS),
     notes,
     lostOnScore,
+  };
+}
+
+/** The value of a flask is the average change of what it gives back, how fast, and how often. */
+function judgeFlask({ kind, level, now, then }: FlaskResult, context: Context): SlotVerdict {
+  const parts: [string, number | undefined, number][] = [
+    [`${kind} yang dipulihkan`, now?.amount, then.amount], ["Pulih di detik pertama", now?.fast, then.fast], ["Bisa dipakai saat penuh", now?.uses, then.uses],
+  ];
+  const score = now ? round1(parts.reduce((sum, [, before, after]) => sum + change(before!, after), 0) / parts.length) : 100;
+  return { ...special(`${kind} Flask`, now?.name ?? null, score, byScore(score), level, context, {
+    reasons: now ? parts.filter(([, before, after]) => before !== after).map(([name, before, after]) => `${name} ${formatNumber(before!)} → ${formatNumber(after)}${name.startsWith("Bisa") ? " kali" : ""}`)
+      : [`Belum ada ${kind} Flask yang terpasang`],
+    notes: [...describeOthers(then.others), ...(now ? describeOthers(now.others, now.name) : [])],
+  }), ...(now ? {} : { hasNoScore: true }) };
+}
+
+/** Charms are only alike when they have the same base: what the others do depends on the enemy. */
+function judgeCharm({ level, limit, worn, then }: CharmResult, context: Context): SlotVerdict {
+  const same = worn.find(({ base }) => base === then.base);
+  const buff = `${then.base}: ${then.buff.join(", ")}`;
+  if (same) {
+    const score = round1((change(same.duration, then.duration) + change(same.uses, then.uses)) / 2);
+    return special("Charm", same.name, score, byScore(score), level, context, {
+      reasons: [
+        ...(same.duration !== then.duration ? [`Lama efeknya ${same.duration} → ${then.duration} detik`.replaceAll(".", ",")] : []),
+        ...(same.uses !== then.uses ? [`Bisa dipakai saat penuh ${same.uses} → ${then.uses} kali`] : []),
+      ],
+      notes: [buff, ...describeOthers(then.others), ...describeOthers(same.others, same.name)],
+    });
+  }
+  const hasRoom = worn.length < limit;
+  return { ...special("Charm", null, 0, hasRoom ? "PAKAI" : "TERGANTUNG", level, context, {
+    reasons: [buff, hasRoom ? "Masih ada tempat charm yang kosong di belt-mu"
+      : worn.length > 0 ? `Beda jenis dengan charm-mu: ${worn.map((charm) => `${charm.base} (${charm.buff.join(", ")})`).join("; ")}. Pilih menurut musuhmu`
+      : "Belt-mu belum punya tempat charm"],
+    notes: describeOthers(then.others),
+  }), hasNoScore: true };
+}
+
+const describeOthers = (lines: string[], name?: string) => (lines.length ? [`Tidak masuk nilai${name ? ` di ${name}` : ""}: ${lines.join("; ")}`] : []);
+
+function special(
+  slot: string, replaces: string | null, score: number, verdict: Verdict, level: number, context: Context, { reasons, notes }: { reasons: string[]; notes: string[] },
+): SlotVerdict {
+  const isTooHigh = level > context.level;
+  return {
+    slot, replaces, score, notes, durability: 0, dpsChange: null, changes: reasons.slice(0, 1), lostOnScore: false,
+    verdict: isTooHigh && verdict !== "LEWATI" ? "SIMPAN" : verdict,
+    keepUntilLevel: isTooHigh && verdict !== "LEWATI" ? level : null,
+    reasons: [...(isTooHigh ? [`Hanya level yang kurang: butuh level ${level}, kamu level ${context.level}`] : []), ...(reasons.length ? reasons : ["Tidak ada angka yang berubah"])].slice(0, MAX_REASONS),
   };
 }
 

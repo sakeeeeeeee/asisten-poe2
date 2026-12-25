@@ -59,7 +59,7 @@ test("cek_item sama dengan Cek item, dan tidak menyimpan apa pun", async () => {
   assert.match(isi.slot[0].rincian["Fire Resistance"], /^−?\d+% → −?\d+%$/);
   assert.deepEqual([await simpanan(), app.view.shelf], [sebelum, []]);
   assert.match(await pesan(app, "cek_item", { teks: "halo" }), /bukan item/);
-  assert.match((await tanya(app, "cek_item", { teks: jewel })).isi.keterangan, /Jewel, flask, dan charm belum bisa dicek/);
+  assert.match((await tanya(app, "cek_item", { teks: jewel })).isi.keterangan, /belum punya Jewel Socket yang diambil/);
 });
 
 test("rak: putusan, alasan, dan teks aslinya", async () => {

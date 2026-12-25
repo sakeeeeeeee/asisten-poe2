@@ -36,7 +36,7 @@ const lebihTahan = (percent: number) =>
   Object.fromEntries(HITS.map((hit) => [hit, STATS[hit] * (1 + percent / 100)])) as Partial<Stats>;
 
 const item = (slots: SlotResult[], rest: Partial<CompareResult> = {}): CompareResult =>
-  ({ itemName: "Item Baru", itemType: "Ring", rarity: "RARE", quality: 0, unread: [], slots, ...rest });
+  ({ itemName: "Item Baru", itemType: "Ring", rarity: "RARE", quality: 0, unread: [], slots, flask: null, charm: null, ...rest });
 
 type Extra = { focus?: Focus; matched?: CompareResult; item?: Partial<CompareResult>; skillName?: string | null };
 const judge = (slots: SlotResult[], { focus = "seimbang", matched, item: rest, skillName = "Ice Strike" }: Extra = {}) =>
@@ -223,8 +223,7 @@ describe("beberapa slot dan tulisan", () => {
   });
 
   test("item yang tidak punya slot", () => {
-    for (const itemType of ["Jewel", "Flask", "Charm"])
-      assert.equal(judge([], { item: { itemType } }).noSlot, "Jewel, flask, dan charm belum bisa dicek di versi ini.");
+    assert.match(judge([], { item: { itemType: "Jewel" } }).noSlot!, /belum punya Jewel Socket yang diambil/);
     assert.equal(judge([], { item: { itemType: "Quiver" } }).noSlot, "Item ini tidak bisa dipasang dengan senjata yang kamu pakai sekarang.");
     assert.equal(judge([slot()]).noSlot, null);
   });

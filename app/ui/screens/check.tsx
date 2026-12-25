@@ -85,7 +85,9 @@ function Result({ verdict, result, character, text }: { verdict: ItemVerdict; re
       <div class="row">
         {isSaved ? <span>Tersimpan di Rak.</span>
           : <button disabled={isBusy} onClick={async () => setSaved(await run(() => api.shelve(text)))}>Simpan ke Rak</button>}
-        <button class="link" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>{isOpen ? "Tutup rincian" : "Lihat rincian"}</button>
+        {result.slots.length > 0 && (
+          <button class="link" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>{isOpen ? "Tutup rincian" : "Lihat rincian"}</button>
+        )}
       </div>
       <ErrorText>{error}</ErrorText>
       {isOpen && <Details slots={result.slots} verdicts={verdict.slots} character={character} />}
@@ -97,7 +99,7 @@ export const verdictText = ({ verdict, keepUntilLevel }: SlotVerdict) =>
   verdict === "SIMPAN" ? `SIMPAN sampai level ${keepUntilLevel}` : verdict;
 
 /** With something in the way of using the item its score says nothing. */
-export const hasScore = ({ verdict, lostOnScore }: SlotVerdict) => verdict !== "LEWATI" || lostOnScore;
+export const hasScore = ({ verdict, lostOnScore, hasNoScore }: SlotVerdict) => !hasNoScore && (verdict !== "LEWATI" || lostOnScore);
 
 type Row = { name: string; now: number | null; then: (number | null)[]; format: (value: number) => string };
 

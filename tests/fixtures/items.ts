@@ -204,3 +204,23 @@ Item Level: 40
 --------
 Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.
 `;
+
+/** A flask with more life than most characters have at the start. */
+export const flaskBagus = `Item Class: Life Flasks
+Rarity: Magic
+Saturated Greater Life Flask of the Apprentice
+--------
+Recovers 168 (augmented) Life over 3 Seconds
+Consumes 9 (augmented) of 60 Charges on use
+Currently has 60 Charges
+--------
+Requires: Level 10
+--------
+Item Level: 14
+--------
+40% increased Amount Recovered
+15% reduced Charges per use
+Grants 20% of Life Recovery to Minions
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+`;

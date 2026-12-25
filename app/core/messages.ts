@@ -6,7 +6,7 @@ export const FOCUS_NAMES: Record<Focus, string> = { seimbang: "Seimbang", tahan:
 
 const MESSAGES: Record<string, string> = {
   not_an_item: "Teks ini bukan item. Tekan Ctrl+C saat kursor ada di atas item dalam game, lalu coba lagi.",
-  unknown_base: "PoB belum mengenal jenis item ini. Yang bisa dicek: senjata, off-hand, armour, ring, amulet, dan belt. Kalau itu gear baru dari patch terakhir, perbarui PoB dulu.",
+  unknown_base: "PoB belum mengenal jenis item ini. Yang bisa dicek: senjata, off-hand, armour, ring, amulet, belt, jewel, flask, dan charm. Kalau itu gear baru dari patch terakhir, perbarui PoB dulu.",
   unidentified: "Item ini belum diidentifikasi, jadi efeknya belum diketahui. Identifikasi dulu di game, lalu tekan Ctrl+C lagi.",
   internal: "PoB gagal menghitung item ini. Item lain tetap bisa dicek.",
   engine_stopped: "Mesin hitung berhenti saat mencoba ini, lalu dinyalakan lagi. Coba sekali lagi; item lain tetap bisa dicek.",
@@ -16,7 +16,6 @@ const MESSAGES: Record<string, string> = {
   no_skill: "Pilih dulu skill utamamu di Karakterku.",
   no_pob: "Path of Building PoE2 belum siap dipakai.",
   pob_failed: "Path of Building yang terpasang tidak bisa dijalankan. Buka PoB sekali. Kalau di sana juga error, pasang ulang, lalu periksa lagi.",
-  not_on_shelf: "Jewel, flask, dan charm belum bisa disimpan di Rak.",
   bad_resources: "Jumlah harus angka bulat, 0 atau lebih.",
   old_rules: "Aturan di file ini lebih lama dari yang sedang dipakai, jadi tidak dimasukkan.",
   bad_craft_options: "Pilihan itu tidak dikenal. Patch ditulis seperti 1.0.1.",

@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { CheckAnswer } from "../app/core/types.ts";
 import { clipboardItem } from "../app/core/item-text.ts";
-import { hashFiles, useKomputer } from "./assistant-helpers.ts";
+import { hashFiles, sampai, useKomputer } from "./assistant-helpers.ts";
 import { kuat, pakai, reference, referensi, ubahPlayerStat } from "./fixtures/builds.ts";
-import { bow, helmQuality10DenganRune, helmSoketKosong, jewel, ringBaseNgawur, ringFire30 } from "./fixtures/items.ts";
+import { bow, flask, flaskBagus, helmQuality10DenganRune, helmSoketKosong, jewel, ringBaseNgawur, ringFire30 } from "./fixtures/items.ts";
 import { POB_DIR } from "./paths.ts";
 
 const { siap } = useKomputer();
@@ -59,7 +59,7 @@ test("pesan yang bisa dimengerti untuk yang tidak bisa dicek", async () => {
   const belumDikenal = ringFire30.replace("Cinder Coil\n", "").replace("+30% to Fire Resistance", "Unidentified");
   assert.match(await pesan(belumDikenal), /belum diidentifikasi/);
   assert.match(await pesan(belumDikenal.replaceAll("\n", "\r\n")), /belum diidentifikasi/);
-  assert.equal(berhasil(await app.check(jewel)).verdict.noSlot, "Jewel, flask, dan charm belum bisa dicek di versi ini.");
+  assert.equal(berhasil(await app.check(jewel)).verdict.noSlot, "Passive tree-mu belum punya Jewel Socket yang diambil. Menurut data PoB, jewel ini belum bisa dipasang.");
   assert.equal(berhasil(await app.check(bow)).verdict.slots[0].reasons[0], "Ice Strike tidak bisa dipakai dengan item ini");
 });
 
@@ -117,4 +117,18 @@ test("tidak ada file PoB dan build yang berubah", async () => {
   await app.close();
   assert.deepEqual(await hashFiles(k.documents), builds);
   assert.deepEqual(await hashFiles(POB_DIR), pob);
+});
+
+test("jewel dan flask bisa disimpan di Rak, dan dinilai lagi saat karakternya berubah", async () => {
+  const { k, app } = await siap(pakai(kuat, "Flask 1", flask));
+  berhasil(await app.check(flaskBagus));
+  assert.ok((await app.shelve(flaskBagus)).ok && (await app.shelve(jewel)).ok);
+  await app.idle();
+  const verdicts = () => app.view.shelf.map((item) => item.verdict?.slots[0]?.verdict ?? item.verdict?.noSlot);
+  assert.equal(verdicts()[0], "PAKAI");
+  assert.match(verdicts()[1]!, /Jewel Socket/);
+  await k.simpan("monk", pakai(kuat, "Flask 1", flaskBagus));
+  await sampai(app, (v) => v.shelf[0].verdict?.slots[0]?.verdict === "TERGANTUNG" && !v.busy);
+  assert.ok(app.view.craft.status !== "busy" || (await app.idle(), true));
+  assert.equal(app.view.craft.problem, null);
 });
