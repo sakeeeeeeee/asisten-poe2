@@ -115,6 +115,92 @@ export type ItemVerdict = {
   noSlot: string | null;
 };
 
+// ---- Crafting ------------------------------------------------------------------
+
+export type Side = "Prefix" | "Suffix";
+export type Rarity = "NORMAL" | "MAGIC" | "RARE" | "UNIQUE" | "RELIC";
+
+/** An item that can be changed, in one slot. */
+export type CraftTarget = {
+  /** "worn:Boots", or "shelf:<id>:Ring 1" for every slot that an item on the shelf fits. */
+  id: string;
+  slot: string;
+  itemName: string;
+  rarity: Rarity;
+  /** Corrupted, mirrored or sanctified: nothing can change it any more. */
+  isLocked: boolean;
+  /** The runes in its sockets, or null for an empty one. */
+  sockets: (string | null)[];
+  /**
+   * Free places for random modifiers. For a normal or magic item those it has once it is rare.
+   * null: the text of the item does not say which of its lines are prefixes and suffixes.
+   */
+  open: Record<Side, number> | null;
+  /** Its modifiers, when `open` is known. isFixed: fractured. */
+  mods: { text: string; side: Side; group: string; isFixed: boolean }[];
+  /** Whether PoB knows between which values its modifiers can be. */
+  hasRanges: boolean;
+};
+
+/** A kind of modifier that could still appear on an item: its lowest and its highest value. */
+export type PoolEntry = {
+  group: string;
+  side: Side;
+  low: { modId: string; text: string };
+  high: { modId: string; text: string };
+};
+
+/** What an essence puts on an item. `low` and `high` are the texts with the lowest and highest value. */
+export type EssenceMod = { modId: string; group: string; side: Side; low: string; high: string };
+
+/** What happens to an item, in the order of these fields. */
+export type Change = {
+  rune?: { socket: number; name: string };
+  /** The item becomes rare and keeps its modifiers. */
+  toRare?: boolean;
+  /** Positions in `mods`. */
+  remove?: number[];
+  /** roll 0 is the lowest value of the modifier, 1 the highest. */
+  add?: { modId: string; roll: 0 | 1 }[];
+  /** All values of the item at their lowest or highest. */
+  reroll?: 0 | 1;
+};
+
+export type Trial = { target: string; change: Change };
+export type TrialNumbers = Pick<SlotResult, "before" | "after" | "dps" | "resistCaps" | "unmet" | "skillBlocked">;
+export type TrialResult = TrialNumbers | { error: string };
+
+/** One step that the player can take with what they have. All texts are for the player. */
+export type Suggestion = {
+  id: string;
+  /** certain: the player knows what they get. risky: something of the item can be lost. */
+  kind: "certain" | "random" | "risky";
+  /** The name of what is used, how many of it, and how many the player has. */
+  resource: string;
+  uses: number;
+  owned: number;
+  itemName: string;
+  rarity: Rarity;
+  /** "Pakai Exalted Orb ke {item} (Weapon 1)": what stands before and after the name of the item. */
+  title: [before: string, after: string];
+  subtitle: string;
+  /** The value afterwards, in percent, compared with the gear in use. */
+  score: { low: number; high: number };
+  facts: { now: string; result: string; cost: string; risk: string; stop: string };
+  /** What could happen, the best first. Empty when the player knows beforehand. */
+  outcomes: Outcome[];
+};
+
+export type Outcome = {
+  text: string;
+  low: number;
+  high: number;
+  /** false: the numbers of PoB stay the same, so the value says nothing about this modifier. */
+  isCounted: boolean;
+  /** Why the item could not be used then, or null. */
+  blocked: string | null;
+};
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { EngineService } from "../app/engine/service.ts";
 import { pakai, reference, swapped } from "./fixtures/builds.ts";
-import { amulet, ringFire30 } from "./fixtures/items.ts";
+import { amulet, ringAdvanced, ringFire30, ringImpor } from "./fixtures/items.ts";
 import { fixture, POB_DIR, POBHOST } from "./paths.ts";
 
 const ITEM_MAUT = `${ringFire30}Kills the Engine\n`;
@@ -55,6 +55,34 @@ test("pilihan skill bertahan setelah mesin dimulai ulang", async () => {
   const { stats } = await service.load(reference, quarterstaffStrike);
   await assert.rejects(service.compare(ITEM_MAUT), { code: "engine_stopped" });
   assert.deepEqual((await service.compare(ringFire30)).slots[0].before, stats);
+});
+
+test("percobaan craft menunggu pemain, dan batal kalau build berganti", async () => {
+  await service.load(pakai(reference, "Ring 2", ringImpor));
+  const ring = { target: "worn:Ring 2", change: { remove: [0] } };
+  const selesai: string[] = [];
+  const craft = [1, 2].map((n) => service.tryCrafts([ring]).then(() => selesai.push(`craft ${n}`)));
+  await Promise.all([...craft, service.compare(ringFire30).then(() => selesai.push("pemain"))]);
+  assert.deepEqual(selesai, ["craft 1", "pemain", "craft 2"]);
+
+  const lama = [
+    service.tryCrafts([ring]), service.craftTargets([]), service.craftPool("worn:Ring 2"),
+    service.craftEssences("worn:Ring 2"), service.craftRunes("worn:Ring 2"),
+  ].map((p) => p.then(() => "selesai", (e) => e.code));
+  await service.load(swapped);
+  assert.deepEqual(await Promise.all(lama), Array(5).fill("superseded"));
+});
+
+test("item rak yang dicoba tetap dikenal setelah mesin dimulai ulang", async () => {
+  await service.load(reference);
+  await service.craftTargets([{ id: "a", text: ringAdvanced }]);
+  const coba = () => service.tryCrafts([{ target: "shelf:a:Ring 1", change: { remove: [0] } }], { exact: true });
+  const normal = await coba();
+  assert.ok(!("error" in normal[0]));
+  await assert.rejects(service.compare(ITEM_MAUT), { code: "engine_stopped" });
+  assert.deepEqual(await coba(), normal);
+  await service.load(reference); // the new build starts without them
+  assert.ok("error" in (await coba())[0]);
 });
 
 test("error biasa dari mesin tidak menyalakan ulang apa pun", async () => {

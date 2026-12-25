@@ -1,7 +1,9 @@
 // Keeps one engine going for the whole app: one request at a time, the player's first, and a new
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
-import type { BuildInfo, CompareResult, SkillChoice, SkillDps } from "../core/types.ts";
+import type {
+  BuildInfo, CompareResult, CraftTarget, EssenceMod, PoolEntry, SkillChoice, SkillDps, Trial, TrialResult,
+} from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
 type Options = {
@@ -15,6 +17,8 @@ type Options = {
 };
 
 type Build = { xml: string; skill?: SkillChoice };
+
+export type ShelfText = { id: string; text: string };
 
 type Job = {
   run: (engine: PobEngine) => Promise<unknown>;
@@ -34,6 +38,7 @@ export class EngineService {
   #engine: PobEngine | null = null;
   /** What the engine must have loaded, also after a restart. */
   #build: Build | null = null;
+  #shelf: ShelfText[] = [];
   #buildNumber = 0;
   #queue: Job[] = [];
   #isWorking = false;
@@ -62,6 +67,7 @@ export class EngineService {
         try {
           const info = await this.#call<BuildInfo>(engine, "loadBuild", build);
           this.#build = build;
+          this.#shelf = [];
           return info;
         } catch (error) {
           if (this.#build && !isStopped(error)) await this.#call(engine, "loadBuild", this.#build);
@@ -83,6 +89,36 @@ export class EngineService {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "skillDps") });
   }
 
+  /** The gear in use and these items, in every slot they fit. The other craft methods take the id of
+   * one of these targets. All of them wait for requests of the player. */
+  craftTargets(shelf: ShelfText[]): Promise<CraftTarget[]> {
+    return this.#later(async (engine) => {
+      const targets = await this.#call<CraftTarget[]>(engine, "craftTargets", { shelf });
+      this.#shelf = shelf;
+      return targets;
+    });
+  }
+
+  /** The kinds of modifiers that can still appear. anySide: also after one has been removed. */
+  craftPool(target: string, options: { anySide?: boolean } = {}): Promise<PoolEntry[]> {
+    return this.#later((engine) => this.#call(engine, "craftPool", { target, ...options }));
+  }
+
+  /** What each essence puts on the item, by the name of the essence. */
+  craftEssences(target: string): Promise<Record<string, EssenceMod>> {
+    return this.#later((engine) => this.#call(engine, "craftEssences", { target }));
+  }
+
+  /** What fits in a socket of the item. */
+  craftRunes(target: string): Promise<string[]> {
+    return this.#later((engine) => this.#call(engine, "craftRunes", { target }));
+  }
+
+  /** About 10 ms for each trial, or 300 ms with `exact`: then the item is really worn. */
+  tryCrafts(trials: Trial[], options: { exact?: boolean } = {}): Promise<TrialResult[]> {
+    return this.#later((engine) => this.#call(engine, "tryCrafts", { trials, ...options }));
+  }
+
   /** The names of all runes and essences that PoB knows. */
   craftNames(): Promise<{ runes: string[]; essences: string[] }> {
     return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "craftNames") });
@@ -94,6 +130,10 @@ export class EngineService {
     for (const job of this.#queue.splice(0)) job.reject(new AppError("closed", "the engine service is closed"));
     await this.#engine?.stop();
     this.#engine = null;
+  }
+
+  #later<T>(run: (engine: PobEngine) => Promise<T>): Promise<T> {
+    return this.#enqueue({ later: true, build: this.#buildNumber, run });
   }
 
   #call<T>(engine: PobEngine, method: string, params?: object): Promise<T> {
@@ -159,6 +199,7 @@ export class EngineService {
     log("start");
     const engine = await PobEngine.start({ host, script, pobDir: this.#pobDir, timeoutMs: Math.max(timeoutMs, START_TIMEOUT) });
     if (this.#build) await this.#call(engine, "loadBuild", this.#build);
+    if (this.#shelf.length > 0) await this.#call(engine, "craftTargets", { shelf: this.#shelf });
     this.#engine = engine;
     return engine;
   }

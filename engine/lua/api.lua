@@ -247,8 +247,8 @@ end
 
 -- ---- Builds -----------------------------------------------------------------
 
--- The build that items are compared with: { build, xml, skill, isFull }. `skill` is the choice that
--- replaces the one in the file, or nil.
+-- The build that items are compared with: { build, xml, skill, isFull, shelf }. `skill` is the choice
+-- that replaces the one in the file, or nil. `shelf` belongs to craft.lua.
 -- Nil after a load that failed; PoB itself always has some build open, if only an empty one.
 local loaded
 
@@ -258,7 +258,7 @@ local function reload(previous)
 	if previous.skill then
 		applySkill(build, previous.skill)
 	end
-	return { build = build, xml = previous.xml, skill = previous.skill, isFull = previous.isFull }
+	return { build = build, xml = previous.xml, skill = previous.skill, isFull = previous.isFull, shelf = previous.shelf }
 end
 
 -- The stat lines that PoB does not fully understand. It leaves these out of its numbers.
@@ -364,9 +364,9 @@ local function parseItem(text)
 	return item
 end
 
--- The names of the gear slots the item fits, chosen like PoB does for its item tooltip:
--- of the weapon slots only those of the weapon set that the main skill uses.
-local function slotsFor(build, item)
+-- The names of the gear slots that are in use: of the weapon slots only those of the weapon set that
+-- the main skill uses, like in PoB's item tooltip.
+local function usedSlots(build)
 	local slotNames = {}
 	for _, slot in ipairs(build.itemsTab.orderedSlots) do
 		local isUsed
@@ -375,9 +375,19 @@ local function slotsFor(build, item)
 		else
 			isUsed = slot.shown()
 		end
-		if isUsed and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)]
-			and build.itemsTab:IsItemValidForSlot(item, slot.slotName) then
+		if isUsed and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] then
 			table.insert(slotNames, slot.slotName)
+		end
+	end
+	return slotNames
+end
+
+-- The names of those slots that the item fits.
+local function slotsFor(build, item)
+	local slotNames = {}
+	for _, slotName in ipairs(usedSlots(build)) do
+		if build.itemsTab:IsItemValidForSlot(item, slotName) then
+			table.insert(slotNames, slotName)
 		end
 	end
 	return slotNames
@@ -415,8 +425,8 @@ end
 
 -- The attribute requirements that the character does not meet. PoB's own output only names the
 -- highest one, so this looks at every slot. `place` is the slot, or "gem".
-local function unmetAttributes(build)
-	local output = build.calcsTab.mainOutput
+-- output: of the build now, or of a calculation with other items. replaced: those items, by slot.
+local function unmetAttributes(build, output, replaced)
 	local unmet = {}
 	for _, attribute in ipairs(ATTRIBUTES) do
 		local has = toJsonNumber(output[attribute])
@@ -424,7 +434,7 @@ local function unmetAttributes(build)
 		-- Nothing counts above the highest: PoB then lets the character ignore that requirement.
 		if highest > has then
 			for _, slot in ipairs(build.itemsTab.orderedSlots) do
-				local item = build.itemsTab.items[slot.selItemId]
+				local item = replaced[slot.slotName] or build.itemsTab.items[slot.selItemId]
 				local needs = item and output[attribute .. "RequirementsOn" .. slot.slotName]
 				if needs and needs > has and needs <= highest then
 					table.insert(unmet, { what = attribute, needs = needs, has = has, item = item.name, place = slot.slotName })
@@ -440,9 +450,18 @@ local function unmetAttributes(build)
 	return unmet
 end
 
+-- The part of `describe` that only needs the numbers of PoB.
+local function describeOutput(build, output, replaced)
+	return {
+		stats = pickStats(output),
+		resistCaps = pickResistCaps(output),
+		unmet = unmetAttributes(build, output, replaced),
+		weaponSet = build.calcsTab.mainEnv.weaponSet or 1,
+	}
+end
+
 -- What a comparison reports about the build at one moment.
 local function describe(build, isFull)
-	local output = build.calcsTab.mainOutput
 	local mainSkill = build.calcsTab.mainEnv.player.mainSkill
 	local worn = {}
 	for _, slot in ipairs(build.itemsTab.orderedSlots) do
@@ -451,15 +470,11 @@ local function describe(build, isFull)
 			table.insert(worn, { slot = slot.slotName, name = item.name })
 		end
 	end
-	return {
-		stats = pickStats(output),
-		dps = pickDps(build, isFull),
-		resistCaps = pickResistCaps(output),
-		weaponSet = build.calcsTab.mainEnv.weaponSet or 1,
-		skillBlocked = mainSkill.activeEffect.statSet.skillFlags.disable and (mainSkill.disableReason or "disabled") or nil,
-		unmet = unmetAttributes(build),
-		worn = worn,
-	}
+	local now = describeOutput(build, build.calcsTab.mainOutput, {})
+	now.dps = pickDps(build, isFull)
+	now.skillBlocked = mainSkill.activeEffect.statSet.skillFlags.disable and (mainSkill.disableReason or "disabled") or nil
+	now.worn = worn
+	return now
 end
 
 -- What the character lacks for the item in this slot, and what other gear and gems lack because of it.
@@ -537,48 +552,63 @@ local function matchWorn(build, item, worn)
 	end
 end
 
+-- The difference that an item makes in one slot. before, after: from `describe` or `describeOutput`.
+local function compare(build, item, slotName, before, after)
+	return {
+		before = before.stats,
+		after = after.stats,
+		dps = { before = before.dps, after = after.dps },
+		resistCaps = { before = before.resistCaps, after = after.resistCaps },
+		unmet = setmetatable(newlyUnmet(build, item, slotName, before, after), { __jsontype = "array" }),
+		skillBlocked = after.skillBlocked or json.null,
+		weaponSet = { before = before.weaponSet, after = after.weaponSet },
+	}
+end
+
+-- Puts on the item that `makeItem(build)` returns, and opens the build again afterwards.
+-- The build is the same then, or no longer loaded when PoB cannot open it again.
+local function tryOn(slotName, makeItem)
+	local previous = loaded
+	local build = previous.build
+	loaded = nil
+	local ok, result = pcall(function()
+		local before = describe(build, previous.isFull)
+		local item = makeItem(build)
+		wear(build, item, slotName)
+		local after = describe(build, previous.isFull)
+		local result = compare(build, item, slotName, before, after)
+		result.alsoRemoves = takenOff(slotName, before, after)
+		return result
+	end)
+	loaded = reload(previous)
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 -- Compares an item, as text, with what the build wears in every slot it fits.
--- The build is the same afterwards, or no longer loaded when PoB cannot open it again.
 -- isMatched: compare the item as it would be with the quality and runes of the worn one.
 function api.compareItem(text, isMatched)
 	if not loaded then
 		error({ code = "no_build", message = "load a build first" })
 	end
 	local item = parseItem(text)
-	local before = describe(loaded.build, loaded.isFull)
 	local slots = {}
 	for _, slotName in ipairs(slotsFor(loaded.build, item)) do
-		local previous = loaded
-		local build = previous.build
-		local itemsTab = build.itemsTab
+		local itemsTab = loaded.build.itemsTab
 		local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
-		local unreadOld = worn and unreadLines(worn) or {}
-
-		loaded = nil
-		local ok, result = pcall(function()
+		local replaces, unreadOld = worn and worn.name or json.null, worn and unreadLines(worn) or {}
+		local added
+		local result = tryOn(slotName, function(build)
 			local candidate = parseItem(text)
-			local added = isMatched and matchWorn(build, candidate, worn)
-			wear(build, candidate, slotName)
-			local after = describe(build, previous.isFull)
-			return {
-				slot = slotName,
-				replaces = worn and worn.name or json.null,
-				alsoRemoves = takenOff(slotName, before, after),
-				before = before.stats,
-				after = after.stats,
-				dps = { before = before.dps, after = after.dps },
-				resistCaps = { before = before.resistCaps, after = after.resistCaps },
-				unreadOld = unreadOld,
-				unmet = newlyUnmet(build, candidate, slotName, before, after),
-				skillBlocked = after.skillBlocked or json.null,
-				weaponSet = { before = before.weaponSet, after = after.weaponSet },
-				added = added or json.null,
-			}
+			added = isMatched and matchWorn(build, candidate, worn)
+			return candidate
 		end)
-		loaded = reload(previous)
-		if not ok then
-			error(result, 0)
-		end
+		result.slot = slotName
+		result.replaces = replaces
+		result.unreadOld = unreadOld
+		result.added = added or json.null
 		table.insert(slots, result)
 	end
 	return {
@@ -640,5 +670,38 @@ function api.methods.collect()
 	collectgarbage()
 	return { memoryKB = collectgarbage("count") }
 end
+
+-- The damage in the output of PoB's fast calculator, which does not say whether the skill can be used.
+-- before: the damage without the change, for what kind it is and whether PoB has a number at all.
+-- Full DPS takes long, so it is only calculated when it is the kind that counts.
+local function quickDps(output, before)
+	local source = before.kind == "minion" and output.Minion or output
+	local value = toJsonNumber(before.kind == "full" and output.FullDPS or source.CombinedDPS)
+	return { kind = before.kind, value = value == 0 and before.value == json.null and json.null or value }
+end
+
+-- PoB's list of essences has its own names for some types of items.
+local ESSENCE_TYPES = {
+	["Quarterstaff"] = "Warstaff", ["Tower Shield"] = "TowerShield", ["Crest Shield"] = "CrestShield", ["Trap"] = "TrapTool",
+}
+
+local function essenceType(item)
+	return ESSENCE_TYPES[item.base.type] or item.base.type
+end
+
+dofile(debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/craft.lua")(api, {
+	loaded = function()
+		return loaded
+	end,
+	parseItem = parseItem,
+	usedSlots = usedSlots,
+	slotsFor = slotsFor,
+	describe = describe,
+	describeOutput = describeOutput,
+	quickDps = quickDps,
+	compare = compare,
+	tryOn = tryOn,
+	essenceType = essenceType,
+})
 
 return api

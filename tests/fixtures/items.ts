@@ -28,6 +28,27 @@ Adds 1 to 4 Physical Damage to Attacks (implicit)
 +30(26-30)% to Fire Resistance
 `;
 
+/** As PoB writes a ring that it imported from the player's account: two prefixes and two suffixes. */
+export const ringImpor = `Rarity: RARE
+Mind Whorl
+Iron Ring
+Crafted: true
+Prefix: {range:0}AddedLightningDamage2
+Prefix: {range:0.5}IncreasedMana1
+Prefix: None
+Suffix: {range:0.25}FireResist1
+Suffix: {range:0.5}LifeRegeneration1
+Suffix: None
+Item Level: 8
+LevelReq: 6
+Implicits: 1
+Adds 1 to 4 Physical Damage to Attacks
+{prefix}{range:0}Adds 1 to (10-15) Lightning damage to Attacks
+{prefix}{range:0.5}+(10-14) to maximum Mana
+{suffix}{range:0.25}+(6-10)% to Fire Resistance
+{suffix}{range:0.5}(1-2) Life Regeneration per second
+`;
+
 /** As the game copied it, with "Advanced Mod Descriptions". PoB does not count the implicit. */
 export const bowAdvanced = `Item Class: Bows
 Rarity: Rare
