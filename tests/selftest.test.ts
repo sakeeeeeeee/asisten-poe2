@@ -24,6 +24,9 @@ const KIRIM = /\nKirim laporan itu\.\n$/;
 const ULANGI = /\nIkuti Catatan di atas, lalu jalankan tes ini lagi\.\n$/;
 const KIRIM_KALAU_NORMAL = /\nIkuti Catatan di atas\. Kalau Path of Building \(PoE2\) sendiri normal, kirim laporan itu\.\n$/;
 
+/** How the player saves a build again. PoB disables "Save" for a build that has not changed. */
+const SIMPAN_LAGI = String.raw`buka build itu di PoB, simpan lagi, lalu jalankan tes ini lagi\. Kalau tombol "Save" abu-abu, ketik satu huruf di tab "Notes" dulu\.`;
+
 const tanpaAngka = reference.replace(/<PlayerStat [^>]*>/g, "");
 
 // Paths in the options count from a new temporary folder, which holds the home folder,
@@ -199,7 +202,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     // Nothing was compared here, so it must not look like a match.
     assert.match(r.report, /^kosong: tidak bisa dibandingkan/m);
     assert.match(r.report, /^nan: tidak bisa dibandingkan/m);
-    assert.match(r.report, /^- .*tidak bisa dibandingkan.*buka.*di PoB.*simpan lagi/im);
+    assert.match(r.report, new RegExp(`^- Build yang tidak bisa dibandingkan tidak ikut dinilai.*${SIMPAN_LAGI}$`, "m"));
     assert.match(r.report, /^z\/y\/Dalam: cocok/m);
     assert.doesNotMatch(r.report, /kedalaman|catatan\.txt/);
     // The item check takes the first build that matches, not the first file.
@@ -224,6 +227,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     }
     // PoB may be able to open these files, and then the fault is ours.
     assert.match(skipped.report, /^- Semua build dilewati\. Kirim laporan ini.*impor karaktermu.*simpan.*jalankan tes ini lagi/im);
+    assert.match(nothing.report, new RegExp(`^- .*tidak bisa dibandingkan.*${SIMPAN_LAGI}$`, "m"));
     assertOrder(skipped.console, [TERSIMPAN, KIRIM]);
     assertOrder(nothing.console, [TERSIMPAN, ULANGI]);
   });
@@ -236,7 +240,7 @@ describe("dengan PoB menyala", { concurrency: 2 }, () => {
     assert.ok(r.report.startsWith("HASIL: GAGAL\n"), r.report);
     const [, saved, current] = r.report.match(/^beda: .*Life PoB=(\S+) mesin=(\S+)$/m)!;
     assert.ok(Math.abs(Number(saved) / Number(current) - 1.05) < 1e-6);
-    assert.match(r.report, /^- .*versi lama.*simpan lagi/m);
+    assert.match(r.report, new RegExp(`^- .*versi lama.*${SIMPAN_LAGI} Kalau masih beda, kirim laporan ini\\.$`, "m"));
     assert.match(r.report, /^- .*belum ada karaktermu yang cocok/im);
     assertOrder(r.console, [/versi lama/, TERSIMPAN, ULANGI]);
   });

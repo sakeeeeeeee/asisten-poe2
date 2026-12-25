@@ -391,6 +391,10 @@ local function checkReference(api, reference)
 	return lines
 end
 
+-- How to save a build again in PoB, which disables its Save button while a build has no changes.
+local SAVE_AGAIN = "buka build itu di PoB, simpan lagi, lalu jalankan tes ini lagi. "
+	.. 'Kalau tombol "Save" abu-abu, ketik satu huruf di tab "Notes" dulu.'
+
 -- Tells the player what to do about builds that did not match. count: how many builds had each result.
 local function addBuildNotes(count, total)
 	if total == 0 then
@@ -401,15 +405,14 @@ local function addBuildNotes(count, total)
 	end
 	if count.different > 0 then
 		fail("again")
-		addNote("Build yang beda angka mungkin disimpan dengan PoB versi lama. Buka build itu di PoB, simpan lagi, "
-			.. "lalu jalankan tes ini lagi. Kalau masih beda, kirim laporan ini.")
+		addNote("Build yang beda angka mungkin disimpan dengan PoB versi lama. Untuk memastikannya, " .. SAVE_AGAIN
+			.. " Kalau masih beda, kirim laporan ini.")
 	end
 	if count.nothing > 0 and matched then
-		addNote("Build yang tidak bisa dibandingkan tidak ikut dinilai. Kalau mau ikut dites, buka dulu di PoB, "
-			.. "simpan lagi, lalu jalankan tes ini lagi.")
+		addNote("Build yang tidak bisa dibandingkan tidak ikut dinilai. Kalau mau ikut dites, " .. SAVE_AGAIN)
 	elseif count.nothing > 0 then
 		setNextStep("again")
-		addNote("Build yang tidak bisa dibandingkan: buka dulu di PoB, simpan lagi, lalu jalankan tes ini lagi.")
+		addNote("Untuk build yang tidak bisa dibandingkan: " .. SAVE_AGAIN)
 	end
 	if count.skipped == total then
 		addNote("Semua build dilewati. Kirim laporan ini, dan sebutkan kalau build itu sebenarnya bisa dibuka di PoB. "

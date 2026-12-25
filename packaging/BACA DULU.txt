@@ -20,13 +20,15 @@ hasil-tes.txt, yang nanti kamu kirim ke kami.
    - Di PoB, kalau ada build yang terbuka, klik "<< Back" dulu supaya build
      itu tidak tertimpa. Kalau PoB bertanya "Do you want to save them now?",
      klik "Don't Save", kecuali kamu memang mau menyimpan perubahannya.
+     Hati-hati: build yang belum pernah disimpan akan hilang seluruhnya.
    - Klik "New", lalu "Import/Export Build" di kiri atas.
    - Klik "Authorize with Path of Exile" dan beri izin di halaman
      pathofexile.com yang terbuka. Waktunya 60 detik. Kalau PoB menampilkan
      "Authentication failed", klik tombol itu lagi. Kalau yang ada tombol
      "Start", klik itu.
    - Pilih karaktermu di bawah tulisan
-     "Choose character to import data from:".
+     "Choose character to import data from:". Kalau karaktermu tidak ada
+     di daftar, pilih "All" di "League:".
    - Klik "Passive Tree and Jewels", tunggu sampai selesai, lalu klik
      "Items and Skills" dan tunggu lagi.
    - Klik "Save" di bagian atas, isi nama build, lalu klik "Save" lagi.

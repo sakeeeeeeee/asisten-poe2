@@ -33,5 +33,4 @@ fetch_pinned luautf8 https://github.com/starwing/luautf8.git "$luautf8_commit"
 
 make -C "$dev/luajit" --silent -j"$(nproc)" BUILDMODE=static >/dev/null
 gcc -O2 -w -I "$dev/luajit/src" -c -o "$dev/bin/lutf8lib.o" "$dev/luautf8/lutf8lib.c"
-gcc -std=gnu17 -O2 -Wall -Wextra -I "$dev/luajit/src" -o "$dev/bin/pobhost" \
-	"$root/engine/host/pobhost.c" "$dev/bin/lutf8lib.o" "$dev/luajit/src/libluajit.a" -lm -ldl
+"$root/scripts/build-host.sh"

@@ -60,4 +60,7 @@ manifest, stamped = re.subn(
 if stamped != 1:
     sys.exit("manifest.xml: expected exactly one <Version number=... /> element")
 (target / "manifest.xml").write_text(manifest, encoding="utf-8")
+
+# PoB takes a folder with this file for an installed copy, and one without it for a portable one.
+(target / "installed.cfg").touch()
 PY

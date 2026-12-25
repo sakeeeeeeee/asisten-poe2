@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { after, before, test } from "node:test";
@@ -19,6 +19,11 @@ before(async () => {
   engine = await PobEngine.start(POB_DIR);
 });
 after(() => engine?.stop());
+
+test("folder PoB disusun seperti hasil instalasi", async () => {
+  // With this file PoB looks for its settings in the user's folder, and not next to the program.
+  await access(join(POB_DIR, "installed.cfg"));
+});
 
 test("hello melaporkan versi PoB", async () => {
   const r = await engine.call<Hello>("hello");
