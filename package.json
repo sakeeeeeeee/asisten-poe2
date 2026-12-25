@@ -1,20 +1,28 @@
 {
   "name": "poe2-helper",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "postinstall": "npm rebuild node --ignore-scripts",
+    "postinstall": "npm rebuild node --ignore-scripts && install-electron",
     "setup": "node scripts/setup.ts",
-    "pretest": "node scripts/pretest.ts",
+    "pretest": "node scripts/pretest.ts && npm run -s build",
     "test": "node --test --test-concurrency=7 \"tests/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build-app.ts",
+    "start": "npm run -s build && electron app/dist"
   },
   "devDependencies": {
+    "@electron/packager": "20.3.1",
     "@types/node": "24.19.5",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
     "node": "24.24.0",
+    "playwright-core": "1.66.1",
+    "preact": "11.3.0",
     "typescript": "7.1.2"
   }
 }

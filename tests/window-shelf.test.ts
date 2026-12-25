@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { kuat } from "./fixtures/builds.ts";
+import { helmQuality10, helmTanpaQuality, ringFire30 } from "./fixtures/items.ts";
+import { pilihTab, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
+
+const { buka, siap } = useJendela();
+
+test("simpan ke Rak, ganti versi, hapus dengan konfirmasi", async () => {
+  const jendela = await siap(kuat);
+  const { page, k } = jendela;
+  await pilihTab(page, "Rak");
+  assert.match(await teks(page), /Rak masih kosong/);
+
+  await salinLaluBuka(jendela, helmTanpaQuality);
+  await page.getByRole("button", { name: "Simpan ke Rak" }).click();
+  await page.getByText("Tersimpan di Rak.").waitFor();
+  await pilihTab(page, "Rak");
+  const baris = page.getByTestId("rak-item");
+  await baris.getByText(/PAKAI|TERGANTUNG|LEWATI/).waitFor();
+  assert.equal(await baris.count(), 1);
+  const lama = await baris.innerText();
+  assert.match(lama, /Doom Veil, Oak Mask/);
+
+  await page.getByRole("button", { name: "Ganti versi" }).click();
+  await page.getByLabel("Teks item yang baru").fill("halo");
+  await page.getByRole("button", { name: "Simpan versi baru" }).click();
+  assert.match(await page.getByRole("alert").innerText(), /bukan item/);
+  await page.getByLabel("Teks item yang baru").fill(helmQuality10);
+  await page.getByRole("button", { name: "Simpan versi baru" }).click();
+  await page.getByLabel("Teks item yang baru").waitFor({ state: "detached" });
+  assert.equal(await baris.count(), 1);
+  assert.notEqual(await baris.innerText(), lama);
+
+  const hapus = page.getByRole("button", { name: "Hapus Doom Veil, Oak Mask dari Rak" });
+  await hapus.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Batal" }).click();
+  assert.equal(await baris.count(), 1);
+  await hapus.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Hapus" }).click();
+  await baris.waitFor({ state: "detached" });
+
+  await jendela.app.close();
+  assert.equal(await (await buka(k)).page.getByTestId("rak-item").count(), 0);
+});
+
+test("resource diisi per league dan tetap ada setelah dibuka lagi", async () => {
+  const { page, app, k } = await siap(kuat);
+  await pilihTab(page, "Resource");
+  await page.getByLabel("League").fill("Standard");
+  await page.getByLabel("League").press("Enter");
+  await page.getByText("Catatan untuk league Standard.").waitFor();
+  await page.getByLabel("Exalted").fill("3");
+  await page.getByLabel("Divine").fill("-2");
+  await page.getByLabel("Divine").press("Tab");
+  assert.match(await page.getByRole("alert").innerText(), /angka bulat, 0 atau lebih/);
+  await page.getByLabel("Divine").fill("");
+  await page.getByLabel("Divine").press("Tab");
+  await page.getByRole("alert").waitFor({ state: "detached" });
+
+  await page.getByLabel("Tambah essence atau rune").fill("Desert Rune");
+  await page.getByRole("button", { name: "Tambah", exact: true }).click();
+  await page.getByLabel("Jumlah Desert Rune").fill("4");
+  await page.getByLabel("Jumlah Desert Rune").press("Tab");
+  await page.getByLabel("Tambah essence atau rune").fill("Topi Kambing");
+  await page.getByRole("button", { name: "Tambah", exact: true }).click();
+  assert.match(await page.getByRole("alert").innerText(), /Pilih nama dari daftar/);
+  await page.waitForTimeout(300);
+  await app.close();
+
+  const { page: lagi } = await buka(k);
+  await pilihTab(lagi, "Resource");
+  assert.equal(await lagi.getByLabel("Exalted").inputValue(), "3");
+  assert.equal(await lagi.getByLabel("Divine").inputValue(), "");
+  assert.equal(await lagi.getByLabel("Jumlah Desert Rune").inputValue(), "4");
+  assert.equal(await lagi.getByLabel("League").inputValue(), "Standard");
+});
+
+test("setiap kontrol punya nama, dan tidak ada yang terpotong di jendela sempit", async () => {
+  const jendela = await siap(kuat);
+  const { page } = jendela;
+  await salinLaluBuka(jendela, ringFire30);
+  await page.getByRole("button", { name: "Simpan ke Rak" }).click();
+  await page.getByText("Tersimpan di Rak.").waitFor();
+  for (const [width, height] of [[480, 600], [1100, 800]]) {
+    await page.setViewportSize({ width, height });
+    for (const tab of ["Karakterku", "Cek item", "Rak", "Resource"]) {
+      await pilihTab(page, tab);
+      const masalah = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("button, input, select, textarea")].flatMap((el) => {
+          const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
+          const { width, height, right } = el.getBoundingClientRect();
+          return [
+            ...(nama?.trim() ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
+            ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
+            ...((el as HTMLInputElement).type !== "radio" && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
+          ];
+        }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
+      assert.deepEqual(masalah, [], `${tab} di ${width} px`);
+    }
+  }
+});

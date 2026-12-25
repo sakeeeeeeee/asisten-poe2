@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
 import { formatNumber, percent } from "../app/core/numbers.ts";
-import { decodeBuildCode, looksLikeItem } from "../app/core/text.ts";
+import { decodeBuildCode } from "../app/core/build-code.ts";
+import { looksLikeItem } from "../app/core/item-text.ts";
 import { reference } from "./fixtures/builds.ts";
 import { belumBisaDipakai, flask, ringFire30 } from "./fixtures/items.ts";
 

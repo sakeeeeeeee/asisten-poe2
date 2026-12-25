@@ -189,6 +189,8 @@ export type CharacterView = {
   name: string;
   savedAt: number;
   info: BuildInfo;
+  /** What the player confirmed, or null. */
+  skill: SkillChoice | null;
   /** The skill that the DPS is for, as the player reads it, or null when the build has no skill. */
   skillLabel: string | null;
   weakestHit: Resist | "Physical";

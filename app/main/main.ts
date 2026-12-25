@@ -1,0 +1,119 @@
+// The window around the app. Decides what the screens may ask for, reads the clipboard when the
+// player comes to the window, and keeps everything else out.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
+import { Assistant } from "../assistant.ts";
+import { AppError } from "../core/errors.ts";
+import { clipboardItem } from "../core/item-text.ts";
+import type { Hello } from "./contract.ts";
+import { LINKS, METHODS } from "./contract.ts";
+
+const HERE = import.meta.dirname;
+const ENGINE = join(HERE, "engine");
+const PAGE = join(HERE, "ui/index.html");
+
+/** The tests use another folder than the player's own. */
+const folder = (name: string, usual: string) => app.commandLine.getSwitchValue(name) || usual;
+const appData = folder("app-data", app.getPath("appData"));
+const documents = folder("documents", app.getPath("documents"));
+const dataDir = folder("data-dir", join(appData, "Asisten PoE2"));
+
+app.setName("Asisten PoE2");
+// What the browser part of Electron stores stays apart from the player's data.
+app.setPath("userData", join(dataDir, "jendela"));
+
+let assistant: Assistant | undefined;
+let window: BrowserWindow | undefined;
+/** The last item from the clipboard, so that it is offered only once. */
+let lastItem: string | null = null;
+
+if (app.requestSingleInstanceLock()) {
+  app.on("second-instance", () => {
+    if (window?.isMinimized()) window.restore();
+    window?.focus();
+  });
+  app.on("window-all-closed", () => app.quit());
+  app.on("before-quit", (event) => {
+    if (!assistant) return;
+    // First let the engine stop and the last change reach the disk.
+    event.preventDefault();
+    const closing = assistant;
+    assistant = undefined;
+    void Promise.race([closing.close(), new Promise((resolve) => setTimeout(resolve, 5000))]).finally(() => app.exit());
+  });
+  void app.whenReady().then(start);
+} else {
+  app.quit();
+}
+
+async function start(): Promise<void> {
+  Menu.setApplicationMenu(null);
+  nativeTheme.themeSource = "dark";
+  session.defaultSession.webRequest.onBeforeRequest(({ url }, reply) => reply({ cancel: !url.startsWith("file:") }));
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, reply) => reply(false));
+
+  try {
+    assistant = await Assistant.start({
+      dataDir, appData, documents,
+      programDir: dirname(process.execPath),
+      host: join(ENGINE, process.platform === "win32" ? "pobhost.exe" : "pobhost"),
+      script: join(ENGINE, "lua/bridge.lua"),
+      reference: {
+        xml: readFileSync(join(ENGINE, "reference.xml"), "utf8"),
+        item: JSON.parse(readFileSync(join(ENGINE, "reference.json"), "utf8")).item,
+      },
+    });
+  } catch (error) {
+    dialog.showErrorBox("Asisten PoE2 tidak bisa dibuka", error instanceof AppError && error.code === "newer_state"
+      ? "Data aplikasi ini dibuat oleh versi yang lebih baru. Buka versi yang lebih baru itu supaya datamu tidak rusak."
+      : `Folder data tidak bisa dibaca atau ditulis:\n${dataDir}`);
+    app.exit(1);
+    return;
+  }
+  answerScreens(assistant);
+  openWindow(assistant);
+}
+
+function openWindow(assistant: Assistant): void {
+  // The tests use a hidden window. Drawn off the screen, because Chromium draws a hidden one once a second.
+  const isHidden = app.commandLine.hasSwitch("hidden");
+  window = new BrowserWindow({
+    width: 1100, height: 800, minWidth: 480, minHeight: 600,
+    title: "Asisten PoE2", backgroundColor: "#14171a", show: !isHidden,
+    webPreferences: { preload: join(HERE, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, offscreen: isHidden },
+  });
+  const { webContents } = window;
+  webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  webContents.on("will-navigate", (event) => event.preventDefault());
+  const stop = assistant.onChange((view) => webContents.send("view", view));
+  window.on("closed", stop);
+  void window.loadFile(PAGE);
+
+  app.on("browser-window-focus", async () => {
+    const item = clipboardItem(await clipboard.readText(), lastItem);
+    if (item) {
+      lastItem = item;
+      webContents.send("item", item);
+    }
+    // The player may come back from installing PoB or saving a build.
+    if (assistant.view.isReady && assistant.view.setup !== "done" && !assistant.view.busy) void assistant.rescan();
+  });
+}
+
+/** Answers our own page only, and only the methods in the contract. */
+function answerScreens(assistant: Assistant): void {
+  const answer = (channel: string, handler: (...args: any[]) => unknown) =>
+    ipcMain.handle(channel, (event, ...args) => {
+      if (event.senderFrame?.url !== pathToFileURL(PAGE).href) throw new Error("not our page");
+      return handler(...args);
+    });
+  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem }));
+  for (const method of METHODS) answer(method, (...args) => (assistant[method] as (...args: unknown[]) => unknown)(...args));
+  answer("openLink", (name: keyof typeof LINKS) => (Object.hasOwn(LINKS, name) ? shell.openExternal(LINKS[name]) : undefined));
+  answer("choosePobFolder", async () => {
+    const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pilih folder Path of Building (PoE2)", properties: ["openDirectory"] });
+    if (filePaths[0]) await assistant.setPobDir(filePaths[0]);
+  });
+}

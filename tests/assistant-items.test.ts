@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { CheckAnswer } from "../app/core/types.ts";
-import { clipboardItem } from "../app/core/text.ts";
+import { clipboardItem } from "../app/core/item-text.ts";
 import { hashFiles, useKomputer } from "./assistant-helpers.ts";
 import { kuat, pakai, reference, referensi, ubahPlayerStat } from "./fixtures/builds.ts";
 import { bow, helmQuality10DenganRune, helmSoketKosong, jewel, ringBaseNgawur, ringFire30 } from "./fixtures/items.ts";
@@ -71,7 +71,7 @@ test("resource disimpan per league", async () => {
   assert.ok(app.view.craftNames.essences.includes("Lesser Essence of the Body"));
 
   await app.setLeague("Standard");
-  assert.deepEqual(await app.setResources({ currency: { Exalted: 3 }, items: [{ name: "Desert Rune", count: 2 }] }), { ok: true });
+  assert.deepEqual(await app.setResources("Standard", { currency: { Exalted: 3 }, items: [{ name: "Desert Rune", count: 2 }] }), { ok: true });
   const exalted = () => app.view.resources.currency.Exalted;
   await app.setLeague("Hardcore");
   assert.equal(exalted(), undefined);
@@ -79,7 +79,7 @@ test("resource disimpan per league", async () => {
   assert.equal(exalted(), 3);
   assert.deepEqual(app.view.leagues, ["Hardcore", "Standard"]);
   for (const Exalted of [-1, 1.5, Number.NaN, "3" as unknown as number])
-    assert.equal((await app.setResources({ currency: { Exalted }, items: [] })).ok, false);
+    assert.equal((await app.setResources("Standard", { currency: { Exalted }, items: [] })).ok, false);
   assert.equal(exalted(), 3);
 });
 

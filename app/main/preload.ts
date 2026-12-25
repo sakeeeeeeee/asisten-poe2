@@ -1,0 +1,15 @@
+import { contextBridge, ipcRenderer } from "electron";
+import { METHODS } from "./contract.ts";
+
+const listen = (channel: string) => (listener: (value: any) => void) => {
+  const forward = (_event: unknown, value: unknown) => listener(value);
+  ipcRenderer.on(channel, forward);
+  return () => void ipcRenderer.off(channel, forward);
+};
+const ask = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
+
+contextBridge.exposeInMainWorld("assistant", {
+  ...Object.fromEntries([...METHODS, "hello", "openLink", "choosePobFolder"].map((method) => [method, ask(method)])),
+  onView: listen("view"),
+  onItem: listen("item"),
+});

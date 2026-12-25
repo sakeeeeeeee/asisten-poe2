@@ -1,0 +1,170 @@
+// Karakterku: the character as PoB calculates it.
+import { useState } from "preact/hooks";
+import { formatDate } from "../../core/messages.ts";
+import { formatNumber } from "../../core/numbers.ts";
+import type { CharacterView, Resist, View } from "../../core/types.ts";
+import { api } from "../bridge.ts";
+import { BuildList, CodeForm, Confirm, describeSkill, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
+
+const RESISTS: Resist[] = ["Fire", "Cold", "Lightning", "Chaos"];
+const HITS = ["Physical", ...RESISTS] as const;
+const HISTORY_SHOWN = 8;
+
+export function CharacterScreen({ view, character }: { view: View; character: CharacterView }) {
+  const [isSwitching, setSwitching] = useState(false);
+  const [isChoosing, setChoosing] = useState(false);
+  const { info } = character;
+  const { stats, dps } = info;
+  return (
+    <>
+      <div class="row">
+        <h1>{character.name}</h1>
+        <span class="dim">{info.ascendClassName === "None" ? info.className : info.ascendClassName} level {info.level}</span>
+        <button class="end" aria-expanded={isSwitching} onClick={() => {
+          setSwitching(!isSwitching);
+          if (!isSwitching) void api.rescan();
+        }}>Ganti karakter</button>
+      </div>
+      <p class="dim small">Data per {formatDate(character.savedAt)}. Untuk memperbarui, impor lagi di PoB lalu Save.</p>
+      {isSwitching && <Characters view={view} active={character} />}
+      {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
+
+      <div class="totals num">
+        <div><strong>{formatNumber(stats.Life)}</strong><span class="dim">Life</span></div>
+        <div><strong>{formatNumber(stats.EnergyShield)}</strong><span class="dim">Energy Shield</span></div>
+        <div>
+          <strong>{dps.value === null ? "–" : formatNumber(dps.value)}</strong>
+          <span class="dim">
+            {character.skillLabel === null ? "Build ini belum punya skill"
+              : dps.value === null ? `PoB tidak punya angka DPS untuk ${character.skillLabel}`
+              : dps.kind === "full" ? character.skillLabel
+              : `DPS dihitung untuk skill ${character.skillLabel}`}
+          </span>{" "}
+          {info.skills.length > 1 && !isChoosing && <button class="link small" onClick={() => setChoosing(true)}>Ganti skill</button>}
+        </div>
+      </div>
+      {isChoosing && (
+        <div class="card">
+          <SkillPicker character={character} onDone={() => setChoosing(false)} onCancel={() => setChoosing(false)} />
+        </div>
+      )}
+
+      <div class="two">
+        <section>
+          <h2>Resist dibanding batasnya</h2>
+          <div class="resist num">
+            {RESISTS.map((type) => {
+              const [value, cap] = [stats[`${type}Resist`], info.resistCaps[type]];
+              return [
+                <span>{type}</span>,
+                <progress class={`bar ${type}`} max={cap} value={Math.max(0, value)} aria-label={`${type} Resistance`} />,
+                <span class="n">{value} / {cap}%</span>,
+              ];
+            })}
+          </div>
+        </section>
+        <section>
+          <h2>Pukulan terbesar yang masih bisa ditahan (max hit)</h2>
+          <table class="num">
+            <tbody>
+              {HITS.map((type) => (
+                <tr key={type}>
+                  <td>{type}{type === character.weakestHit && <span class="down"> paling lemah</span>}</td>
+                  <td class="n">{formatNumber(stats[`${type}MaximumHitTaken`])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <h2>Gear yang dipakai</h2>
+      <dl class="gear">
+        {info.gear.map((item) => (
+          <div key={item.slot}><dt>{item.slot}</dt><dd class={item.rarity}>{item.name}</dd></div>
+        ))}
+      </dl>
+      <Unread character={character} />
+      <History character={character} />
+    </>
+  );
+}
+
+function Unread({ character }: { character: CharacterView }) {
+  const lines = character.info.gear.flatMap((item) => item.unread.map((line) => `${item.name}: ${line}`));
+  if (lines.length === 0) return null;
+  return (
+    <details>
+      <summary>{lines.length} efek gear belum dihitung PoB</summary>
+      <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+    </details>
+  );
+}
+
+function SkillChanged({ character }: { character: CharacterView }) {
+  const [error, run, isBusy] = useAnswer();
+  const { skill, info: { fileSkill } } = character;
+  return (
+    <div class="notice" role="status">
+      <p>Di PoB, skill utamanya sekarang {describeSkill(fileSkill)}. Item masih dinilai untuk {describeSkill(skill)}.</p>
+      <div class="row">
+        {fileSkill && <button disabled={isBusy} onClick={() => run(() => api.confirmSkill(fileSkill))}>Pakai {describeSkill(fileSkill)}</button>}
+        <button disabled={isBusy} onClick={() => run(() => api.confirmSkill(skill!))}>Tetap {describeSkill(skill)}</button>
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
+function Characters({ view, active }: { view: View; active: CharacterView }) {
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  return (
+    <div class="card">
+      <h3>Karakter di aplikasi ini</h3>
+      {view.characters.map(({ id, name }) => (
+        <div class="row" key={id}>
+          {id === active.id ? <span>{name} <span class="dim">(aktif)</span></span> : <button class="link" onClick={() => api.activate(id)}>{name}</button>}
+          <button class="link danger end" aria-label={`Hapus ${name} dari aplikasi`} onClick={() => setRemoving({ id, name })}>Hapus</button>
+        </div>
+      ))}
+      <h2>Tambah dari build yang tersimpan di PoB</h2>
+      <BuildList builds={view.builds} />
+      <CodeForm />
+      {removing && (
+        <Confirm title={`Hapus ${removing.name} dari aplikasi?`} action="Hapus" onCancel={() => setRemoving(null)} onConfirm={() => {
+          setRemoving(null);
+          void api.removeCharacter(removing.id);
+        }}>
+          Item di Rak milik karakter ini ikut dihapus. Build di PoB tidak ikut terhapus.
+        </Confirm>
+      )}
+    </div>
+  );
+}
+
+function History({ character: { history } }: { character: CharacterView }) {
+  const [isAll, setAll] = useState(false);
+  if (history.length === 0) return null;
+  return (
+    <>
+      <h2>Riwayat</h2>
+      <div class="scroll">
+        <table class="num">
+          <thead><tr><th>Disimpan</th><th>Level</th><th>Life</th><th>DPS</th><th>Skill</th></tr></thead>
+          <tbody>
+            {(isAll ? history : history.slice(0, HISTORY_SHOWN)).map((version) => (
+              <tr key={version.savedAt}>
+                <td>{formatDate(version.savedAt)}</td>
+                <td>{version.level}</td>
+                <td>{formatNumber(version.stats.Life)}</td>
+                <td>{version.dps.value === null ? "–" : formatNumber(version.dps.value)}</td>
+                <td>{version.skill ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!isAll && history.length > HISTORY_SHOWN && <button class="link" onClick={() => setAll(true)}>Tampilkan semua {history.length} versi</button>}
+    </>
+  );
+}

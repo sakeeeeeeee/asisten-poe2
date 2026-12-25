@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { basename, join } from "node:path";
 import { AppError } from "./core/errors.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
-import { decodeBuildCode, itemName, looksLikeItem } from "./core/text.ts";
+import { decodeBuildCode } from "./core/build-code.ts";
+import { itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, Focus, ItemVerdict, PobStatus, Resources, ShelfView,
   SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, View,
@@ -200,12 +201,12 @@ export class Assistant {
     this.#emit();
   }
 
-  setResources(resources: Resources): Promise<Answer> {
+  setResources(league: string, resources: Resources): Promise<Answer> {
     return this.#answer(async () => {
       const counts = [...Object.values(resources.currency), ...resources.items.map((item) => item.count)];
       if (!counts.every((count) => Number.isInteger(count) && count >= 0))
         throw new AppError("bad_resources", "counts must be whole numbers from 0");
-      await this.#store.update((state) => void (state.resources[this.#active()?.league ?? ""] = resources));
+      await this.#store.update((state) => void (state.resources[league] = resources));
       this.#emit();
     });
   }
@@ -484,7 +485,7 @@ export class Assistant {
       builds: this.#builds,
       characters: state.characters.map(({ id, name }) => ({ id, name })),
       character: character && loaded && {
-        id: character.id, name: character.name, savedAt: loaded.savedAt, info: loaded.info, skillLabel: skillLabel(loaded.info),
+        id: character.id, name: character.name, savedAt: loaded.savedAt, info: loaded.info, skill: character.skill, skillLabel: skillLabel(loaded.info),
         weakestHit: weakestHit(loaded.info), focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
       },
       shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],

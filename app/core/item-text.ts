@@ -1,6 +1,4 @@
-// Reading what the player pastes.
-import { inflateSync } from "node:zlib";
-import { AppError } from "./errors.ts";
+// Recognizing the text of an item. The screens use this too, so nothing here may need Node.
 
 /** Whether the text is an item that the game or PoB copied. Says nothing about PoB knowing it. */
 export function looksLikeItem(text: string): boolean {
@@ -18,16 +16,4 @@ export function itemName(text: string): string {
   const start = lines.findIndex((line) => line.startsWith("Rarity: ")) + 1;
   const end = lines.findIndex((line, index) => index >= start && line.startsWith("---"));
   return lines.slice(start, end < 0 ? start + 2 : end).join(", ");
-}
-
-/** The build file in a code from "Generate" in PoB. */
-export function decodeBuildCode(code: string): string {
-  let xml = "";
-  try {
-    xml = inflateSync(Buffer.from(code.replace(/\s/g, ""), "base64url")).toString("utf8");
-  } catch {
-    // The check below reports it.
-  }
-  if (!xml.includes("<PathOfBuilding2")) throw new AppError("not_a_build_code", "the text is not a build code of PoB for PoE2");
-  return xml;
 }

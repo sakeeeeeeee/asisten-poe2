@@ -1,0 +1,58 @@
+import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import type { View } from "../core/types.ts";
+import { api } from "./bridge.ts";
+import { Notices } from "./parts.tsx";
+import { CharacterScreen } from "./screens/character.tsx";
+import { CheckScreen } from "./screens/check.tsx";
+import { ResourceScreen } from "./screens/resources.tsx";
+import { SetupScreen } from "./screens/setup.tsx";
+import { ShelfScreen } from "./screens/shelf.tsx";
+
+const TABS = { character: "Karakterku", check: "Cek item", shelf: "Rak", resources: "Resource" };
+type Tab = keyof typeof TABS;
+
+function App() {
+  const [view, setView] = useState<View | null>(null);
+  const [tab, setTab] = useState<Tab>("character");
+  const [itemText, setItemText] = useState("");
+
+  useEffect(() => {
+    const showItem = (text: string) => {
+      setItemText(text.replaceAll("\r\n", "\n"));
+      setTab("check");
+    };
+    const stops = [api.onView(setView), api.onItem(showItem)];
+    void api.hello().then(({ view, item }) => {
+      setView((newer) => newer ?? view);
+      if (item) showItem(item);
+    });
+    return () => stops.forEach((stop) => stop());
+  }, []);
+
+  if (!view?.isReady) return <main class="wizard"><h1>Asisten PoE2</h1><p role="status">{view?.busy ?? "Membuka…"}</p></main>;
+  const { character } = view;
+  if (view.setup !== "done" || !character) return <SetupScreen view={view} />;
+  return (
+    <div class="shell">
+      <nav aria-label="Menu">
+        <b>Asisten PoE2</b>
+        {Object.entries(TABS).map(([key, name]) => (
+          <button key={key} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>
+            {name}{key === "shelf" && view.shelf.length > 0 && <span class="num">{view.shelf.length}</span>}
+          </button>
+        ))}
+        <p class="dim small busy" role="status">{view.busy}</p>
+      </nav>
+      <main data-ready={view.isReady}>
+        <Notices view={view} />
+        {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} />}
+        {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
+        {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
+        {tab === "resources" && <ResourceScreen view={view} />}
+      </main>
+    </div>
+  );
+}
+
+render(<App />, document.body);
