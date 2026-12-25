@@ -15,15 +15,25 @@ const MESSAGES: Record<string, string> = {
   pob_failed: "Path of Building yang terpasang tidak bisa dijalankan. Buka PoB sekali. Kalau di sana juga error, pasang ulang, lalu periksa lagi.",
   not_on_shelf: "Jewel, flask, dan charm belum bisa disimpan di Rak.",
   bad_resources: "Jumlah harus angka bulat, 0 atau lebih.",
+  old_rules: "Aturan di file ini lebih lama dari yang sedang dipakai, jadi tidak dimasukkan.",
+  bad_craft_options: "Pilihan itu tidak dikenal. Patch ditulis seperti 1.0.1.",
+  old_suggestion: "Saran itu sudah berubah. Lihat lagi langkah yang tampil sekarang.",
   superseded: "Karaktermu baru saja berubah. Coba sekali lagi.",
 };
 
 export function messageFor(error: unknown): string {
+  if (error instanceof AppError && error.code === "bad_rules")
+    return `File ini tidak bisa dipakai sebagai aturan currency (${error.message}). Aturan yang lama tetap dipakai.`;
   const known = error instanceof AppError ? MESSAGES[error.code] : undefined;
   return known ?? "Ada yang tidak beres di aplikasi ini. Coba lagi, atau tutup lalu buka lagi aplikasinya.";
 }
 
 const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+const day = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** From "2026-12-25" to "25 Des 2026". */
+export const formatDay = (date: string): string => day.format(new Date(date));
 
 /** For example "25 Des 2026, 21.11". */
 export const formatDate = (time: number): string => date.format(time);

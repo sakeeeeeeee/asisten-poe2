@@ -3,15 +3,18 @@
 import { randomUUID } from "node:crypto";
 import { basename, join } from "node:path";
 import { AppError } from "./core/errors.ts";
+import { notAdvised, spend } from "./core/craft.ts";
+import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, Focus, ItemVerdict, PobStatus, Resources, ShelfView,
+  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, Focus, ItemVerdict, PobStatus, Resources, ShelfView,
   SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, View,
 } from "./core/types.ts";
 import { INFINITE } from "./core/types.ts";
 import { judgeItem, needsMatched } from "./core/verdict.ts";
+import { CraftAdvisor, type CraftInput } from "./crafts.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
 import { choosePob, completeTrees, removeOldCopies } from "./engine/guard.ts";
@@ -38,7 +41,13 @@ type Loaded = { id: string; xml: string; info: BuildInfo; savedAt: number; histo
 /** What the engine said about an item, or why it could not. */
 type Evaluation = { result: CompareResult; matched?: CompareResult } | { note: string };
 
+/** A step that the player has done. The app does not know the new item until it is imported or copied again. */
+type Done = { itemId: string; resource: string; uses: number; league: string };
+
 type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers";
+
+const CRAFT_CHOICES: CraftChoices = { share: 25, allowRiskyWorn: false, gamePatch: null };
+const SHARES = [10, 25, 50, 100];
 
 const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
 
@@ -48,6 +57,7 @@ export class Assistant {
   readonly #options: Options & { copiesDir: string };
   readonly #store: Store;
   readonly #service: EngineService;
+  readonly #advisor: CraftAdvisor;
   readonly #listeners = new Set<(view: View) => void>();
   #view: View;
 
@@ -64,6 +74,10 @@ export class Assistant {
   #loaded: Loaded | null = null;
   #stopWatching = () => {};
   readonly #evaluations = new Map<string, Evaluation>();
+  #rules: CraftRules;
+  #done: Done[] = [];
+  /** The engine is opening another build, so what it says now is not about `#loaded`. */
+  #isLoading = false;
   #shelfRun = 0;
   #shelfWork: Promise<void> = Promise.resolve();
   /** Everything that changes the character in the engine, one after the other. */
@@ -71,13 +85,16 @@ export class Assistant {
 
   /** Throws `newer_state` when the data is of a newer version of the app. */
   static async start(options: Options): Promise<Assistant> {
-    return new Assistant(options, await Store.open(options.dataDir));
+    const store = await Store.open(options.dataDir);
+    return new Assistant(options, store, await store.loadRules());
   }
 
-  private constructor(options: Options, store: Store) {
+  private constructor(options: Options, store: Store, importedRules: string | null) {
     this.#options = { ...options, copiesDir: join(options.dataDir, "pob") };
     this.#store = store;
     this.#service = new EngineService({ host: options.host, script: options.script });
+    this.#advisor = new CraftAdvisor(this.#service, () => this.#emit());
+    this.#rules = newestRules(bundledRules, readRules(importedRules));
     if (store.notice) this.#notices.set("data", store.notice);
     this.#busy = "Memeriksa Path of Building…";
     this.#view = this.#buildView();
@@ -103,6 +120,7 @@ export class Assistant {
     do {
       work = [this.#changes, this.#shelfWork, this.#cleaningUp];
       await Promise.all(work);
+      await this.#advisor.idle();
     } while (work[0] !== this.#changes || work[1] !== this.#shelfWork || work[2] !== this.#cleaningUp);
   }
 
@@ -110,6 +128,7 @@ export class Assistant {
     if (this.#isClosed) return;
     this.#isClosed = true;
     this.#stopWatching();
+    this.#advisor.update(null);
     await this.#service.close();
     await this.idle();
     await this.#save(() => {});
@@ -232,6 +251,7 @@ export class Assistant {
       const id = old?.id ?? randomUUID();
       this.#evaluations.set(id, evaluation);
       await this.#save((state) => {
+        this.#done = this.#done.filter((done) => done.itemId !== `shelf:${id}`);
         if (old) Object.assign(old, { text, addedAt: Date.now() });
         else state.shelf.push({ id, characterId, text, addedAt: Date.now() });
       });
@@ -241,11 +261,106 @@ export class Assistant {
 
   async discard(id: string): Promise<void> {
     this.#evaluations.delete(id);
+    this.#done = this.#done.filter((done) => done.itemId !== `shelf:${id}`);
     await this.#save((state) => void (state.shelf = state.shelf.filter((item) => item.id !== id)));
     this.#emit();
   }
 
+  // ---- Crafting ----------------------------------------------------------------
+
+  /** Takes what the step costs from the resources. */
+  markDone(suggestionId: string): Promise<Answer> {
+    return this.#answer(async () => {
+      const suggestion = this.#view.craft.suggestions.find(({ id }) => id === suggestionId);
+      if (!suggestion) throw new AppError("old_suggestion", suggestionId);
+      const { itemId, resource, uses } = suggestion;
+      const done: Done = { itemId, resource, uses, league: this.#active()?.league ?? "" };
+      this.#done.push(done);
+      await this.#spend(done, uses);
+    });
+  }
+
+  /** Gives back what the last step has cost. */
+  async undoDone(): Promise<void> {
+    const done = this.#done.pop();
+    if (done) await this.#spend(done, -done.uses);
+  }
+
+  setCraftOptions(options: Partial<CraftChoices>): Promise<Answer> {
+    return this.#answer(async () => {
+      const { share, allowRiskyWorn, gamePatch } = options;
+      const isGood = (share === undefined || SHARES.includes(share)) && (allowRiskyWorn === undefined || typeof allowRiskyWorn === "boolean")
+        && (gamePatch === undefined || gamePatch === null || isPatch(gamePatch));
+      if (!isGood) throw new AppError("bad_craft_options", JSON.stringify(options));
+      await this.#save((state) => void (state.craft = { ...CRAFT_CHOICES, ...state.craft, ...options }));
+      this.#emit();
+    });
+  }
+
+  /** Uses the rules of this file from now on, if they are not older than those in use. */
+  importRules(json: string): Promise<Answer> {
+    return this.#answer(async () => {
+      const rules = parseRules(json);
+      if (newestRules(this.#rules, rules) !== rules) throw new AppError("old_rules", rules.checked);
+      this.#rules = rules;
+      await this.#write(() => this.#store.saveRules(json));
+      this.#emit();
+    });
+  }
+
   // ---- Inside ------------------------------------------------------------------
+
+  async #spend({ league, resource }: Done, amount: number): Promise<void> {
+    await this.#save((state) => {
+      if (state.resources[league]) state.resources[league] = spend(state.resources[league], resource, amount);
+    });
+    this.#emit();
+  }
+
+  #craftChoices(): CraftChoices & { gamePatch: string } {
+    const choices = { ...CRAFT_CHOICES, ...this.#store.state.craft };
+    return { ...choices, gamePatch: choices.gamePatch ?? this.#rules.patch };
+  }
+
+  /** What the advice is for, or null when there is nothing to give advice about. */
+  #craftInput(): CraftInput {
+    const { state } = this.#store;
+    const character = this.#active();
+    const loaded = this.#loaded;
+    if (!character || loaded?.id !== character.id || this.#setupStep(loaded) !== "done") return null;
+    const { share, allowRiskyWorn, gamePatch } = this.#craftChoices();
+    return {
+      build: loaded.info,
+      shelf: state.shelf.filter((item) => item.characterId === loaded.id).map(({ id, text }) => ({ id, text })),
+      skip: this.#done.map((done) => done.itemId),
+      resources: state.resources[character.league] ?? { currency: {}, items: [] },
+      rules: this.#rules,
+      options: { focus: character.focus, share, allowRiskyWorn, isOutdated: isOutdated(this.#rules, gamePatch) },
+    };
+  }
+
+  #craftView(resources: Resources): CraftView {
+    const { suggestions, hint, unreadable, problem, isBusy } = this.#advisor.result;
+    const hasResources = [...Object.values(resources.currency), ...resources.items.map(({ count }) => count)].some((count) => count > 0);
+    const choices = this.#craftChoices();
+    const done = this.#done.at(-1);
+    return {
+      status: !hasResources ? "empty" : isBusy ? "busy" : "ready",
+      suggestions, hint, unreadable, problem,
+      notAdvised: notAdvised(resources, this.#rules),
+      done: done ? {
+        what: `${done.uses} ${done.resource} dikurangi dari catatanmu.`,
+        next: done.itemId.startsWith("shelf:")
+          ? "Sekarang salin lagi item itu dari game, lalu pakai Ganti versi di Rak, supaya dinilai ulang."
+          : "Sekarang impor lagi karaktermu di PoB lalu Save, supaya saran berikutnya memakai gear yang baru.",
+      } : null,
+      rules: {
+        patch: this.#rules.patch, checked: this.#rules.checked, isOutdated: isOutdated(this.#rules, choices.gamePatch),
+        sources: this.#rules.rules.map(({ resource, text, source }) => ({ resource, text, url: source })),
+      },
+      ...choices,
+    };
+  }
 
   #active(): Character | null {
     return this.#store.state.characters.find((c) => c.id === this.#store.state.activeId) ?? null;
@@ -412,8 +527,12 @@ export class Assistant {
   async #load(character: Character, xml: string, savedAt: number): Promise<void> {
     this.#setBusy("Membaca karakter…");
     if (this.#engineFor) await completeTrees(xml, this.#engineFor.pobDir, this.#engineFor.dir).catch(() => {}); // PoB then refuses the build.
-    const info = await this.#service.load(xml, character.skill ?? undefined);
+    this.#isLoading = true;
+    const info = await this.#service.load(xml, character.skill ?? undefined).finally(() => (this.#isLoading = false));
     const question = askForSkill(character, info);
+    // The new build has the gear that the player changed. What they did to the shelf is still to come.
+    if (this.#loaded?.id !== character.id) this.#done = [];
+    else if (this.#loaded.xml !== xml) this.#done = this.#done.filter((done) => done.itemId.startsWith("shelf:"));
     // From here on the engine has this build, so the app has to judge with it, whatever happens to the disk.
     const loaded: Loaded = { id: character.id, xml, info, savedAt, history: [], question };
     this.#loaded = loaded;
@@ -491,6 +610,7 @@ export class Assistant {
 
   #emit(): void {
     if (this.#isClosed) return;
+    if (!this.#isLoading) this.#advisor.update(this.#craftInput());
     this.#view = this.#buildView();
     for (const listener of this.#listeners) listener(this.#view);
   }
@@ -500,6 +620,7 @@ export class Assistant {
     const character = this.#active();
     const loaded = this.#loaded && this.#loaded.id === character?.id ? this.#loaded : null;
     const league = character?.league ?? "";
+    const resources = state.resources[league] ?? { currency: {}, items: [] };
     return {
       isReady: this.#isReady,
       setup: this.#setupStep(loaded),
@@ -514,7 +635,8 @@ export class Assistant {
       },
       shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],
       leagues: Object.keys(state.resources).filter(Boolean).sort(),
-      resources: state.resources[league] ?? { currency: {}, items: [] },
+      resources,
+      craft: this.#craftView(resources),
       craftNames: this.#craftNames,
     };
   }
@@ -531,6 +653,15 @@ export class Assistant {
       return { id, itemName: itemName(text), rarity: "", verdict: null, note: evaluation?.note ?? null, canDiscard: false };
     const verdict = this.#judge(evaluation);
     return { id, itemName: verdict.itemName, rarity: verdict.rarity, verdict, note: null, canDiscard: verdict.slots[0]?.verdict === "LEWATI" };
+  }
+}
+
+/** The rules that the player imported before, or null when that file is gone or broken. */
+function readRules(json: string | null): CraftRules | null {
+  try {
+    return json === null ? null : parseRules(json);
+  } catch {
+    return null;
   }
 }
 

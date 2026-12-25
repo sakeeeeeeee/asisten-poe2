@@ -34,6 +34,13 @@ test("data tetap ada setelah dibuka lagi", async () => {
   assert.equal(lagi.notice, null);
 });
 
+test("aturan currency yang diimpor tetap ada, di luar state.json", async () => {
+  const s = await Store.open(dir);
+  assert.equal(await s.loadRules(), null);
+  await s.saveRules('{"patch":"1.0.2"}');
+  assert.equal(await (await Store.open(dir)).loadRules(), '{"patch":"1.0.2"}');
+});
+
 test("state.json rusak: cadangan dipakai dan file rusak disimpan", async () => {
   const s = await Store.open(dir);
   await s.update((state) => void state.characters.push(monk));

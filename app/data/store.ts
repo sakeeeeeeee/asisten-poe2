@@ -2,6 +2,7 @@
 //   state.json, state.bak.json   everything the player entered, and the version before
 //   history/<character>.jsonl    one line for every saved version of the character
 //   builds/<character>.xml       the last build that could be read
+//   craft-rules.json             newer rules for currency, when the player imported them
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AppError } from "../core/errors.ts";
@@ -71,6 +72,15 @@ export class Store {
 
   loadXml(characterId: string): Promise<string | null> {
     return readFile(join(this.#dir, "builds", `${characterId}.xml`), "utf8").catch(() => null);
+  }
+
+  /** The rules for currency that the player imported. */
+  loadRules(): Promise<string | null> {
+    return readFile(join(this.#dir, "craft-rules.json"), "utf8").catch(() => null);
+  }
+
+  async saveRules(json: string): Promise<void> {
+    await writeFile(join(this.#dir, "craft-rules.json"), json);
   }
 
   #historyFile(characterId: string): string {

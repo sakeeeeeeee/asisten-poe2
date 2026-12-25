@@ -51,8 +51,6 @@ type Plan = {
 
 export type Advice = {
   suggestion: Suggestion;
-  /** Without the slot, because an item on the shelf can fit in two. */
-  itemId: string;
   slot: string;
   /** To put the best first within its kind: compared one by one, higher is better. */
   order: number[];
@@ -117,7 +115,7 @@ export function choose(advice: Advice[]): Advice[] {
   const chosen: Advice[] = [];
   for (const next of advice.toSorted(compareAdvice)) {
     const { resource, uses } = next.suggestion;
-    const isTaken = chosen.some((other) => other.itemId === next.itemId || other.slot === next.slot);
+    const isTaken = chosen.some((other) => other.suggestion.itemId === next.suggestion.itemId || other.slot === next.slot);
     const spent = chosen.reduce((sum, { suggestion }) => sum + (suggestion.resource === resource ? suggestion.uses : 0), 0);
     if (!isTaken && spent + uses <= next.limit) chosen.push(next);
     if (chosen.length === MAX_STEPS) break;
@@ -138,6 +136,25 @@ export function* confirm(candidate: Candidate, advice: Advice, pool: PoolEntry[]
     if (results.every((result, i) => isUsable(result) && weigh(result, candidate.focus).score === advice.proof[i].score)) return advice;
   }
   return yield* candidate.evaluate(pool);
+}
+
+/** The names of the items for which a resource of the player needs to know what is on them, and that is not known. */
+export function listUnreadable(targets: CraftTarget[], resources: Resources, rules: CraftRules): string[] {
+  const names = [
+    ...Object.entries(resources.currency).map(([key, count]) => ({ name: ITEM_NAMES[key as keyof typeof ITEM_NAMES], count })), ...resources.items,
+  ];
+  const isNeeded = names.some(({ name, count }) => count > 0 && !["socket", "corrupt"].includes(ruleFor(rules, name)?.action ?? "socket"));
+  return isNeeded ? [...new Set(targets.filter(({ open, isLocked }) => !open && !isLocked).map(({ itemName }) => itemName))] : [];
+}
+
+/** The resources after a step. A negative amount gives them back. */
+export function spend(resources: Resources, resource: string, amount: number): Resources {
+  const left = (count: number) => Math.max(0, count - amount);
+  return {
+    currency: Object.fromEntries(Object.entries(resources.currency).map(([key, count]) =>
+      [key, ITEM_NAMES[key as keyof typeof ITEM_NAMES] === resource ? left(count) : count])),
+    items: resources.items.map((item) => (item.name === resource ? { ...item, count: left(item.count) } : item)),
+  };
 }
 
 /** What the player has and should not use, with the reason. */
@@ -415,7 +432,8 @@ type Row = Outcome & { entry: PoolEntry; proof: [low: Proof, high: Proof] };
 type Rolls = { text: string; entry: PoolEntry; trials: Trial[]; without: TrialNumbers };
 
 const isOnShelf = (target: CraftTarget) => target.id.startsWith("shelf:");
-const itemId = (target: CraftTarget) => (isOnShelf(target) ? target.id.slice(0, -target.slot.length - 1) : target.id);
+/** See Suggestion.itemId. */
+export const itemId = (target: CraftTarget) => (isOnShelf(target) ? target.id.slice(0, -target.slot.length - 1) : target.id);
 const room = ({ open }: CraftTarget) => (open ? open.Prefix + open.Suffix : 0);
 const removable = ({ mods }: CraftTarget) => mods.flatMap((mod, index) => (mod.isFixed ? [] : [index]));
 const tryOut = ({ target }: Step, change: Change): Trial => ({ target: target.id, change });
@@ -541,13 +559,13 @@ function advise(step: Step, details: Details): Advice | null {
     ...(details.now ? [details.now] : isOnShelf(target) && isRiskyStep ? [] : [describeItem(target)]),
   ];
   return {
-    itemId: itemId(target),
     slot: target.slot,
     order,
     limit,
     proof,
     suggestion: {
       id: `${name} > ${target.id}`,
+      itemId: itemId(target),
       kind,
       resource: name,
       uses,

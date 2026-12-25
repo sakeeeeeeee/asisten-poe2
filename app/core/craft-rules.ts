@@ -28,15 +28,18 @@ export type CraftRule = {
 /** checked: the day that somebody compared the rules with their sources, as YYYY-MM-DD. */
 export type CraftRules = { patch: string; checked: string; rules: CraftRule[] };
 
+/** Whether the app may open this address. */
+export const isSource = (url: string): boolean => SOURCES.some((site) => url.startsWith(site));
+
 export const isPatch = (text: string): boolean => PATCH.test(text);
 
-/** Reads a file with rules. Fails with `bad_rules`; the message says which field is wrong. */
+/** Reads a file with rules. Fails with `bad_rules`; the message names the wrong field, for the player too. */
 export function parseRules(json: string): CraftRules {
   let file: any;
   try {
     file = JSON.parse(json.replace(/^\uFEFF/, ""));
   } catch {
-    return bad("not JSON");
+    return bad("bukan JSON");
   }
   if (typeof file?.patch !== "string" || !isPatch(file.patch)) bad("patch");
   if (typeof file.checked !== "string" || !isDate(file.checked)) bad("checked");
@@ -53,14 +56,14 @@ export function parseRules(json: string): CraftRules {
     if (!Number.isInteger(adds) || adds < 0 || adds > 6) bad(field("adds"));
     if (typeof isGuaranteed !== "boolean") bad(field("isGuaranteed"));
     if (!isText(text)) bad(field("text"));
-    if (!isText(source) || !SOURCES.some((site) => source.startsWith(site))) bad(field("source"));
+    if (!isText(source) || !isSource(source)) bad(field("source"));
     return { resource, action, rarities, adds, isGuaranteed, text, source };
   });
   return { patch: file.patch, checked: file.checked, rules };
 }
 
 function bad(what: string): never {
-  throw new AppError("bad_rules", `wrong in the file with rules: ${what}`);
+  throw new AppError("bad_rules", `yang salah: ${what}`);
 }
 
 const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";

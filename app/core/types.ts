@@ -189,6 +189,8 @@ export type GrindHint = {
 /** One step that the player can take with what they have. All texts are for the player. */
 export type Suggestion = {
   id: string;
+  /** "worn:Boots" or "shelf:<id>": the slot does not matter for an item on the shelf. */
+  itemId: string;
   /** certain: the player knows what they get. risky: something of the item can be lost. */
   kind: "certain" | "random" | "risky";
   /** The name of what is used, how many of it, and how many the player has. */
@@ -251,6 +253,18 @@ export type State = {
   shelf: ShelfItem[];
   /** By league. */
   resources: Record<string, Resources>;
+  /** Since stage 2, so older data does not have it. */
+  craft?: CraftChoices;
+};
+
+/** What the player chose for the suggestions. */
+export type CraftChoices = {
+  /** How many percent of a currency one step may take. */
+  share: 10 | 25 | 50 | 100;
+  /** Whether steps that can ruin gear in use are shown. */
+  allowRiskyWorn: boolean;
+  /** The patch that the player plays, or null for the one that the rules were checked for. */
+  gamePatch: string | null;
 };
 
 /** One saved version of a character. */
@@ -313,6 +327,27 @@ export type ShelfView = {
   canDiscard: boolean;
 };
 
+/** What the player could do with their resources. */
+export type CraftView = {
+  /** empty: there are no resources yet. busy: what is shown is still being calculated again. */
+  status: "empty" | "busy" | "ready";
+  suggestions: Suggestion[];
+  /** null while it is calculated, or when there is nothing worth looking for. */
+  hint: GrindHint | null;
+  /** What the player has but should not use, with the reason. */
+  notAdvised: string | null;
+  /** The names of items of which it is not known where they have room. */
+  unreadable: string[];
+  /** Why nothing could be calculated, or null. */
+  problem: string | null;
+  /** The last step that the player has done, until the app knows the new item. */
+  done: { what: string; next: string } | null;
+  rules: { patch: string; checked: string; isOutdated: boolean; sources: { resource: string; text: string; url: string }[] };
+  gamePatch: string;
+  share: CraftChoices["share"];
+  allowRiskyWorn: boolean;
+};
+
 export type View = {
   /** false until the app has looked for PoB and the character for the first time. */
   isReady: boolean;
@@ -328,6 +363,7 @@ export type View = {
   shelf: ShelfView[];
   leagues: string[];
   resources: Resources;
+  craft: CraftView;
   craftNames: { runes: string[]; essences: string[] };
 };
 

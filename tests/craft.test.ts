@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bundledRules } from "../app/core/craft-rules.ts";
 import {
-  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, notAdvised, pickHint, pickItems,
+  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, listUnreadable, notAdvised, pickHint, pickItems, spend,
 } from "../app/core/craft.ts";
 import type { CraftTarget, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult } from "../app/core/types.ts";
 
@@ -288,7 +288,7 @@ test("item di Rak hanya disarankan kalau hasilnya mengalahkan gear yang dipakai"
 
 test("urutan: pasti, acak, berisiko; satu per item dan per slot; paling banyak tiga", () => {
   const advice = (id: string, kind: Suggestion["kind"], slot: string, order: number[], resource = id): Advice =>
-    ({ itemId: slot, slot, order, limit: 1, suggestion: { id, kind, resource, uses: 1 } as Suggestion, proof: [] });
+    ({ slot, order, limit: 1, suggestion: { id, itemId: slot, kind, resource, uses: 1 } as Suggestion, proof: [] });
   const ids = (list: Advice[]) => choose(list).map((a) => a.suggestion.id);
   assert.deepEqual(ids([advice("risky", "risky", "Belt", [1, 30]), advice("acak", "random", "Boots", [0.5, 16]), advice("pasti", "certain", "Ring 1", [1.2])]), ["pasti", "acak", "risky"]);
   assert.deepEqual(ids([advice("a", "certain", "Belt", [2]), advice("b", "certain", "Belt", [3]), advice("c", "certain", "Boots", [1]), advice("d", "certain", "Ring 1", [1.5]), advice("e", "random", "Ring 2", [1, 9])]), ["b", "d", "c"]);
@@ -313,6 +313,21 @@ test("Vaal tidak pernah jadi saran, dengan alasannya", () => {
   assert.deepEqual(listCandidates([rak, boots, ringMagic], punya({ Vaal: 5 }), bundledRules, { ...PILIHAN, allowRiskyWorn: true }), []);
   assert.equal(notAdvised(punya({ Vaal: 5 }), bundledRules), "Vaal Orb, karena hasilnya tidak bisa dihitung dan item tidak bisa diubah lagi");
   assert.equal(notAdvised(punya({ Chaos: 5, Vaal: 0 }), bundledRules), null);
+});
+
+test("resource dikurangi dan dikembalikan", () => {
+  const awal = punya({ Exalted: 3 }, ["Desert Rune", 1]);
+  assert.deepEqual(spend(awal, "Exalted Orb", 2), punya({ Exalted: 1 }, ["Desert Rune", 1]));
+  assert.deepEqual(spend(awal, "Desert Rune", 1), punya({ Exalted: 3 }, ["Desert Rune", 0]));
+  assert.deepEqual(spend(spend(awal, "Exalted Orb", 2), "Exalted Orb", -2), awal);
+  assert.deepEqual(spend(awal, "Exalted Orb", 9), punya({ Exalted: 0 }, ["Desert Rune", 1])); // the player changed the number meanwhile
+  assert.deepEqual(awal, punya({ Exalted: 3 }, ["Desert Rune", 1]));
+});
+
+test("item yang tempat kosongnya tidak terbaca disebut kalau ada gunanya", () => {
+  const targets = [item({ open: null, itemName: "Cinder Coil" }), item({ open: null, itemName: "Cinder Coil" }), item({ open: null, isLocked: true, itemName: "Terkunci" }), item()].map((i) => i.target);
+  assert.deepEqual(listUnreadable(targets, punya({ Exalted: 1 }), bundledRules), ["Cinder Coil"]);
+  assert.deepEqual(listUnreadable(targets, punya({ Exalted: 0, Vaal: 3 }, ["Desert Rune", 1]), bundledRules), []); // a rune does not need it
 });
 
 test("resource kosong tidak menghasilkan apa pun", () => {
