@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, GearDetail, PoolEntry, SkillChoice, SkillDps, Trial, TrialResult,
+  BaseTarget, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, GearDetail, PoolEntry, SkillChoice, SkillDps, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -132,6 +132,11 @@ export class EngineService {
   /** Looks in PoB's data. Fails with `bad_query`, and says what it can be. */
   searchData(query: DataQuery): Promise<DataAnswer> {
     return this.#enqueue({ later: true, run: (engine) => this.#call(engine, "searchData", query) });
+  }
+
+  /** What the trade site needs to know to search for this slot. Fails with `bad_slot`. */
+  tradeSlot(slot: string): Promise<TradeSlot> {
+    return this.#later((engine) => this.#call(engine, "tradeSlot", { slot }));
   }
 
   /** The names of all runes and essences that PoB knows. */

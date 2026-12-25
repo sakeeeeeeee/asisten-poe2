@@ -298,6 +298,36 @@ local function listGear(build)
 	return gear
 end
 
+-- The names of the gear slots that are in use: of the weapon slots only those of the weapon set that
+-- the main skill uses, like in PoB's item tooltip.
+local function usedSlots(build)
+	local slotNames = {}
+	for _, slot in ipairs(build.itemsTab.orderedSlots) do
+		local isUsed
+		if slot.weaponSet then
+			isUsed = slot.weaponSet == build.calcsTab.mainEnv.weaponSet
+		else
+			isUsed = slot.shown()
+		end
+		if isUsed and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] then
+			table.insert(slotNames, slot.slotName)
+		end
+	end
+	return slotNames
+end
+
+-- Where the character can wear something. An empty weapon slot is left out: what fits there depends on
+-- the other hand and on the skill.
+local function listSlots(build)
+	local slotNames = setmetatable({}, { __jsontype = "array" })
+	for _, slotName in ipairs(usedSlots(build)) do
+		if not slotName:match("^Weapon") or build.itemsTab.items[build.itemsTab.slots[slotName].selItemId] then
+			table.insert(slotNames, slotName)
+		end
+	end
+	return slotNames
+end
+
 -- choice: the skill to calculate for, or nil for the one in the file.
 function api.loadBuild(xml, choice)
 	loaded = nil
@@ -332,6 +362,9 @@ function api.loadBuild(xml, choice)
 		resistCaps = pickResistCaps(output),
 		attributes = { Str = toJsonNumber(output.Str), Dex = toJsonNumber(output.Dex), Int = toJsonNumber(output.Int) },
 		gear = listGear(build),
+		slots = listSlots(build),
+		league = build.importTab and build.importTab.lastLeague or json.null,
+		realm = build.importTab and build.importTab.lastRealm or json.null,
 		mismatches = mismatches,
 	}
 	loaded = { build = build, xml = xml, skill = choice, isFull = isFull }
@@ -371,24 +404,6 @@ local function parseItem(text)
 		error({ code = "unknown_base", message = "PoB does not know the base of this item: " .. item.name })
 	end
 	return item
-end
-
--- The names of the gear slots that are in use: of the weapon slots only those of the weapon set that
--- the main skill uses, like in PoB's item tooltip.
-local function usedSlots(build)
-	local slotNames = {}
-	for _, slot in ipairs(build.itemsTab.orderedSlots) do
-		local isUsed
-		if slot.weaponSet then
-			isUsed = slot.weaponSet == build.calcsTab.mainEnv.weaponSet
-		else
-			isUsed = slot.shown()
-		end
-		if isUsed and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] then
-			table.insert(slotNames, slot.slotName)
-		end
-	end
-	return slotNames
 end
 
 -- The names of those slots that the item fits.
@@ -705,6 +720,7 @@ local core = {
 	parseItem = parseItem,
 	unreadLines = unreadLines,
 	usedSlots = usedSlots,
+	listSlots = listSlots,
 	slotsFor = slotsFor,
 	describe = describe,
 	describeOutput = describeOutput,
@@ -717,5 +733,6 @@ local core = {
 local directory = debug.getinfo(1, "S").source:match("^@(.*)[/\\]")
 dofile(directory .. "/craft.lua")(api, core)
 dofile(directory .. "/lookup.lua")(api, core)
+dofile(directory .. "/trade.lua")(api, core)
 
 return api

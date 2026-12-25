@@ -180,6 +180,8 @@ return function(api, core)
 		return loaded.bases[name] or error("no such base: " .. name, 0)
 	end
 
+	core.normalItem = normalItem
+
 	-- What the character could wear in each slot instead: only the kind of weapon and off-hand that it has now.
 	function api.methods.craftBases()
 		local loaded = core.loaded()

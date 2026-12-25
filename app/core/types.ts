@@ -39,6 +39,11 @@ export type BuildInfo = {
   resistCaps: Record<Resist, number>;
   attributes: Record<Attribute, number>;
   gear: GearItem[];
+  /** Where gear can go: of the weapon slots only those that the main skill uses, and not when they are empty. */
+  slots: string[];
+  /** Of the character that was imported from the player's account, or null. */
+  league: string | null;
+  realm: string | null;
   /** Saved numbers that the engine calculates differently, for the skill of the file. */
   mismatches: { stat: string; saved: number; current: number }[];
 };
@@ -265,6 +270,36 @@ export type DataEntry = {
 
 /** At most 20 entries, the best matches first. */
 export type DataAnswer = { total: number; perKind: Partial<Record<DataKind, number>>; entries: DataEntry[] };
+
+// ---- Buying --------------------------------------------------------------------
+
+/** A stat that an item for the slot can have, as the trade site knows it. */
+export type TradeStat = {
+  modId: string;
+  /** For example "explicit.stat_3299347043". */
+  tradeId: string;
+  side: Side;
+  /** The highest value that this character can come across, and the number in it: of "Adds 5 to 9" the
+   * average, like on the trade site. */
+  text: string;
+  amount: number;
+};
+
+export type TradeSlot = {
+  slot: string;
+  /** The category on the trade site, for example "accessory.ring". */
+  category: string;
+  /** Whether such items can need attributes. The site finds no rings at all with a limit for those. */
+  hasNeeds: boolean;
+  /** Targets for trials: items without modifiers that the character could wear here. */
+  bases: BaseTarget[];
+  stats: TradeStat[];
+  /** Of the weapon in use, when the main skill attacks with it. */
+  weaponDps: number | null;
+  /** The stats for attributes and movement speed, when an item for this slot can have them. */
+  attributes: Partial<Record<Attribute, string>>;
+  movementSpeed: string | null;
+};
 
 // ---- What the app keeps -------------------------------------------------------
 
