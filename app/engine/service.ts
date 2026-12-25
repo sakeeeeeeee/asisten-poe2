@@ -22,6 +22,8 @@ type Job = {
   later: boolean;
   /** The number of the build that the answer is for. undefined: it does not depend on the build. */
   build?: number;
+  /** Needs an engine of this PoB, in place of the one that runs. */
+  pobDir?: string;
   resolve: (result: any) => void;
   reject: (error: unknown) => void;
 };
@@ -43,16 +45,8 @@ export class EngineService {
   }
 
   /** Starts PoB from this folder, in place of the one that runs now. */
-  async open(pobDir: string): Promise<{ pobVersion: string }> {
-    this.#pobDir = pobDir;
-    return this.#enqueue({
-      later: false,
-      run: async () => {
-        await this.#engine?.stop();
-        this.#engine = null;
-        return (await this.#ready()).call("hello");
-      },
-    });
+  open(pobDir: string): Promise<{ pobVersion: string }> {
+    return this.#enqueue({ later: false, pobDir, run: (engine) => this.#call(engine, "hello") });
   }
 
   /** Compares wait for the old build no longer: they fail with `superseded`. After a build that
@@ -135,6 +129,11 @@ export class EngineService {
 
   /** Tries once more in a new engine when the engine stops: that can have another cause than this request. */
   async #run(job: Job): Promise<unknown> {
+    if (job.pobDir !== undefined) {
+      await this.#engine?.stop();
+      this.#engine = null;
+      this.#pobDir = job.pobDir;
+    }
     try {
       return await job.run(await this.#ready());
     } catch (error) {

@@ -1,0 +1,47 @@
+ASISTEN PoE2
+
+Aplikasi ini membantu memilih upgrade untuk karakter Path of Exile 2.
+Angkanya berasal dari hitungan Path of Building (PoB) di laptopmu.
+
+
+CARA MEMBUKA
+   1. Klik kanan zip-nya, lalu pilih "Extract All" ("Ekstrak Semua").
+      Jangan membuka aplikasinya dari dalam zip.
+   2. Buka "Asisten PoE2" di folder hasil ekstrak.
+   3. Ikuti langkah di layar. Kalau PoB belum ada, aplikasi menunjukkan cara
+      memasangnya.
+
+
+CARA MEMAKAI
+   - Di game, arahkan kursor ke item, tekan Ctrl+C, lalu buka aplikasi ini.
+     Itemnya langsung dinilai: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai
+     level tertentu.
+   - Setelah level naik atau ganti gear, impor lagi karaktermu di PoB, lalu
+     klik Save. Aplikasi ini ikut memperbarui datanya.
+   - Item yang lumayan bisa disimpan ke Rak. Nanti dihitung ulang sendiri.
+
+
+PERINGATAN WINDOWS
+   Windows bisa menampilkan "Windows protected your PC", karena aplikasi ini
+   belum ditandatangani.
+   - Kalau mau lanjut, klik "More info", lalu "Run anyway".
+   - Kalau ragu, kamu boleh tidak menjalankannya.
+   - Kalau antivirus menahan aplikasi ini, berhenti di situ dan beri tahu
+     pembuatnya. Jangan matikan pengamannya.
+
+
+YANG DILAKUKAN APLIKASI INI
+   - Hanya membaca file PoB dan build yang kamu simpan, tidak mengubahnya.
+   - Tidak menyentuh game.
+   - Tidak memakai internet. Tautan di aplikasi dibuka di browsermu sendiri.
+   - Clipboard hanya dibaca saat jendela aplikasi ini kamu buka, dan yang
+     bukan item langsung dibuang.
+   - Datamu disimpan di laptop ini, di folder:
+     %APPDATA%\Asisten PoE2
+     Isinya juga salinan PoB sekitar 190 MB, untuk cadangan kalau versi PoB
+     berikutnya bermasalah.
+
+
+MENGGANTI KE VERSI BARU
+   Tutup aplikasinya, hapus folder yang lama, lalu ekstrak zip yang baru.
+   Datamu tidak hilang, karena disimpan di folder lain.

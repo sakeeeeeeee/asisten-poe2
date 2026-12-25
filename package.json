@@ -13,7 +13,8 @@
     "test": "node --test --test-concurrency=7 \"tests/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build-app.ts",
-    "start": "npm run -s build && electron app/dist"
+    "start": "npm run -s build && electron app/dist",
+    "package": "node scripts/package-app.ts"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
