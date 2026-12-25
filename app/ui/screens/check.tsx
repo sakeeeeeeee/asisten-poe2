@@ -5,7 +5,7 @@ import { FOCUS_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, CheckAnswer, CompareResult, Focus, ItemVerdict, SlotResult, SlotVerdict } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { ErrorText, useAnswer } from "../parts.tsx";
+import { Against, ErrorText, useAnswer } from "../parts.tsx";
 
 type Props = { character: CharacterView; text: string; setText: (text: string) => void };
 
@@ -33,7 +33,7 @@ export function CheckScreen({ character, text, setText }: Props) {
       setAnswer(null);
     }
     return () => void ticket.current++;
-  }, [text, character.id, character.savedAt, character.focus, JSON.stringify(character.skill), character.skillQuestion]);
+  }, [text, character.id, character.savedAt, character.focus, character.enemy, JSON.stringify(character.skill), character.skillQuestion]);
 
   return (
     <>
@@ -45,6 +45,7 @@ export function CheckScreen({ character, text, setText }: Props) {
           </select>
         </label>
       </div>
+      <Against character={character} />
       <label class="title" for="item-text">Teks item</label>
       <textarea id="item-text" value={text} spellcheck={false} onInput={(e) => setText(e.currentTarget.value)} />
       <div class="row" style={{ marginTop: "8px" }}>

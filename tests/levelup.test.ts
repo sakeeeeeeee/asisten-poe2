@@ -22,7 +22,7 @@ function rencana(data: LevelUp, mesin: Mesin, tier?: number) {
   while (!next.done) next = langkah.next(next.value.map(mesin));
   return next.value;
 }
-const KOSONG: LevelUp = { passives: [], skill: null };
+const KOSONG: LevelUp = { passives: [], refunds: [], skill: null };
 
 test("passive diurutkan menurut nilai per poin, paling banyak lima", () => {
   const passives = [passive(1, 1), passive(2, 2), passive(3, 5), passive(4, 3), passive(5, 1), passive(6, 4), passive(7, 2), passive(8, 1, { kind: "Normal" })];
@@ -52,7 +52,7 @@ const mesinGem: Mesin = ({ remove, add }) => {
 };
 
 test("support: nilai yang terpasang, pengganti yang paling lemah, dan tambahan untuk soket kosong", () => {
-  const { support: s } = rencana({ passives: [], skill: SKILL }, mesinGem);
+  const { support: s } = rencana({ passives: [], refunds: [], skill: SKILL }, mesinGem);
   assert.deepEqual([s!.skill, s!.tier, s!.gems], ["Ice Strike", 1, [{ name: "Lama I", worth: 3 }, { name: "Kuat I", worth: 15 }]]);
   // Not what the character lacks the attributes for, and not a higher tier than it uses.
   assert.deepEqual(s!.swaps.map((a) => [a.name, a.replaces, a.score]), [["Baru I", "Lama I", 9], ["Biasa I", "Lama I", 1]]);
@@ -61,7 +61,7 @@ test("support: nilai yang terpasang, pengganti yang paling lemah, dan tambahan u
 });
 
 test("support: tier lebih tinggi, dan versi lebih tinggi mengganti versi lamanya", () => {
-  const { support: s } = rencana({ passives: [], skill: { ...SKILL, gems: [...SKILL.gems].reverse() } }, mesinGem, 2);
+  const { support: s } = rencana({ passives: [], refunds: [], skill: { ...SKILL, gems: [...SKILL.gems].reverse() } }, mesinGem, 2);
   assert.equal(s!.tier, 2);
   assert.ok(s!.swaps.some((a) => a.name === "Lama II" && a.replaces === "Lama I" && a.score === 6));
   // It cannot be next to its own older version.
@@ -69,6 +69,17 @@ test("support: tier lebih tinggi, dan versi lebih tinggi mengganti versi lamanya
 });
 
 test("support: skill tanpa support hanya mendapat tambahan", () => {
-  const { support: s } = rencana({ passives: [], skill: { ...SKILL, gems: [] } }, mesinGem);
+  const { support: s } = rencana({ passives: [], refunds: [], skill: { ...SKILL, gems: [] } }, mesinGem);
   assert.deepEqual([s!.gems, s!.swaps, s!.additions.map((a) => a.name)], [[], [], ["Baru I", "Biasa I"]]);
+});
+
+test("poin yang bisa dipindah: yang gunanya jauh di bawah passive berikutnya, tanpa tumpang tindih", () => {
+  const node = (id: number) => ({ id, name: `N${id}`, stats: [`stat ${id}`] });
+  const refunds = [{ id: 1, nodes: [node(1)] }, { id: 2, nodes: [node(2), node(1)] }, { id: 3, nodes: [node(3)] }, { id: 4, nodes: [node(4)] }, { id: 5, nodes: [node(5)] }];
+  const hilang: Record<number, number> = { 1: 0, 2: 0, 3: 5, 4: 0.4, 5: 0 };
+  const mesin: Mesin = ({ passive, refund }) => (passive ? nilai(8) : nilai(-hilang[refund!], refund === 5 ? { unmet: [BUTUH] } : {}));
+  const r = rencana({ ...KOSONG, passives: [passive(9, 2)], refunds }, mesin); // 4 per point
+  assert.deepEqual(r.refunds, [{ names: ["N2", "N1"], stats: ["stat 2", "stat 1"], lost: 0 }, { names: ["N4"], stats: ["stat 4"], lost: 0.4 }]);
+  // Nothing better to spend the points on.
+  assert.deepEqual(rencana({ ...KOSONG, refunds }, mesin).refunds, []);
 });

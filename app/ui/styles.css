@@ -140,7 +140,7 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .verdict { font-size: 24px; font-weight: 700; line-height: 1.2; border-radius: 8px; padding: 5px 14px; background: color-mix(in srgb, currentColor 13%, transparent); }
 .result .name { margin-top: 10px; font-size: 16px; font-weight: 600; }
 .card ul:not([class]) { margin: 10px 0 14px; padding-left: 18px; }
-.card .num:is(ul) { margin: 10px 0 14px; padding-left: 18px; }
+.card ul.num:not(.ways) { margin: 10px 0 14px; padding-left: 18px; }
 .result .scroll { margin-top: 20px; }
 .notes { margin: 0 0 14px; color: var(--dim); }
 .shelf { margin: 12px 0; }

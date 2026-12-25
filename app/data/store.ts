@@ -3,7 +3,7 @@
 //   history/<character>.jsonl    one line for every saved version of the character
 //   builds/<character>.xml       the last build that could be read
 //   craft-rules.json             newer rules for currency, when the player imported them
-import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AppError } from "../core/errors.ts";
 import type { Snapshot, State } from "../core/types.ts";
@@ -68,6 +68,11 @@ export class Store {
 
   async saveXml(characterId: string, xml: string): Promise<void> {
     await writeFile(join(this.#dir, "builds", `${characterId}.xml`), xml);
+  }
+
+  /** After the player has removed a character. */
+  async forget(characterId: string): Promise<void> {
+    await Promise.all([this.#historyFile(characterId), join(this.#dir, "builds", `${characterId}.xml`)].map((path) => rm(path, { force: true })));
   }
 
   loadXml(characterId: string): Promise<string | null> {

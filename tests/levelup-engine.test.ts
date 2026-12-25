@@ -100,3 +100,21 @@ test("spell, dan skill dari build contoh", async () => {
   await load(reference);
   assert.ok((await daftar()).passives.length > 0);
 });
+
+test("poin yang dikembalikan: angkanya sama dengan mengembalikannya di PoB", async () => {
+  const xml = await berpohon();
+  await load(xml);
+  const { refunds } = await daftar();
+  assert.ok(refunds.length >= 3 && refunds.every(({ nodes }) => nodes.length >= 1 && nodes.length <= 5), String(refunds.length));
+  const pilihan = refunds.slice(0, 4);
+  const hasil = await coba(...pilihan.map(({ id }) => ({ refund: id })));
+  for (const [i, { id, nodes }] of pilihan.entries()) {
+    const r = hasil[i];
+    assert.ok("after" in r, JSON.stringify(r));
+    const semula = await load(xml);
+    const sesudah = await load(await call<string>("refund", { id }));
+    assert.equal(semula.passivePoints - sesudah.passivePoints, nodes.length);
+    for (const nama of ["Life", "CombinedDPS", "FireMaximumHitTaken"] as const)
+      assert.ok(Math.abs(r.after[nama] - sesudah.stats[nama]) <= Math.abs(sesudah.stats[nama]) * 1e-6 + 1e-6, `${nodes[0].name}, ${nama}: ${r.after[nama]} dan ${sesudah.stats[nama]}`);
+  }
+});

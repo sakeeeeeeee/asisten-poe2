@@ -290,7 +290,7 @@ function describeHistory({ history }: CharacterView, most: number): object {
 const describeWorth = ({ score, durability, dpsChange }: Worth) =>
   ({ nilai: percent(score), ...(dpsChange === null ? {} : { DPS: percent(dpsChange) }), ketahanan: percent(durability) });
 
-function describeLevelUp({ passives, onePoint, tried, support }: LevelUpPlan): object {
+function describeLevelUp({ passives, onePoint, refunds, tried, support }: LevelUpPlan): object {
   const passive = ({ name, points, path, stats, perPoint, hasAttributes, ...worth }: PassiveAdvice) => ({
     nama: name, poin: points, jalur: path, efek: stats, ...describeWorth(worth), nilaiPerPoin: percent(perPoint),
     ...(hasAttributes ? { keterangan: "Passive Attribute di jalurnya belum masuk nilai." } : {}),
@@ -300,7 +300,8 @@ function describeLevelUp({ passives, onePoint, tried, support }: LevelUpPlan): o
     ...(mana ? { manaPerPakai: `${formatNumber(mana.before)} → ${formatNumber(mana.after)}` } : {}),
   });
   return {
-    passive: { dicoba: tried, terbaikPerPoin: passives.map(passive), untukSatuPoin: onePoint ? passive(onePoint) : null },
+    passive: { dicoba: tried, terbaikPerPoin: passives.map(passive), untukSatuPoin: onePoint ? passive(onePoint) : null,
+      bisaDipindah: refunds.map(({ names, stats, lost }) => ({ nama: names, poin: names.length, efek: stats, nilaiYangHilang: percent(-lost) })) },
     support: support && {
       skill: support.skill, sampaiTier: support.tier,
       terpasang: support.gems.map(({ name, worth }) => ({ nama: name, nilai: worth === null ? "tidak terbaca" : worth === 0 ? "tidak terlihat di hitungan PoB" : percent(worth) })),

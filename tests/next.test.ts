@@ -11,6 +11,7 @@ const rak = (itemName: string, verdict: string, score: number, slot = "Ring 1") 
   ({ id: itemName, itemName, rarity: "RARE", canDiscard: false, note: null, verdict: { itemName, rarity: "RARE", noSlot: null, slots: [{ slot, verdict, score, replaces: "Ring Lama", reasons: [], changes: [], notes: [], keepUntilLevel: null, durability: 0, dpsChange: null, lostOnScore: false }] } });
 const view = (shelf: object[] = [], suggestions: object[] = [], hint: object | null = null) => ({ shelf, craft: { suggestions, hint, status: "ready" } }) as unknown as View;
 const PLAN: LevelUpPlan = {
+  refunds: [],
   tried: 5, onePoint: null,
   passives: [{ name: "Finesse", kind: "Notable", points: 3, path: ["a", "b", "Finesse"], hasAttributes: false, stats: [], uncounted: [], perPoint: 2, ...worth(6) }],
   support: {

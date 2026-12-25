@@ -33,6 +33,7 @@ export function judgeItem(result: CompareResult, context: Context): ItemVerdict 
   const slots = result.slots
     .map((slot, index) => judgeSlot(slot, result, context, context.matched?.slots[index]))
     .sort((a, b) => BEST_FIRST.indexOf(a.verdict) - BEST_FIRST.indexOf(b.verdict) || b.score - a.score);
+  if (result.skippedSockets > 0) slots[0].notes.push(`${result.skippedSockets} Jewel Socket lain hasilnya lebih rendah.`);
   return { itemName: result.itemName, rarity: result.rarity, slots, noSlot: slots.length ? null : noSlot(result.itemType) };
 }
 

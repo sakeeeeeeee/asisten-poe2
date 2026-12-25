@@ -38,6 +38,18 @@ function App() {
     return () => stops.forEach((stop) => stop());
   }, []);
 
+  // Ctrl+1 to Ctrl+7, in the order of the menu.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const tab = event.ctrlKey && !event.altKey && !event.shiftKey ? (Object.keys(TABS) as Tab[])[Number(event.key) - 1] : undefined;
+      if (!tab) return;
+      event.preventDefault();
+      setTab(tab);
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
   if (!view?.isReady) return <main class="wizard"><h1>Asisten PoE2</h1><p role="status">{view?.busy ?? "Membuka…"}</p></main>;
   const { character } = view;
   if (view.setup !== "done" || !character) return <SetupScreen view={view} />;
@@ -45,8 +57,8 @@ function App() {
     <div class="shell">
       <nav aria-label="Menu">
         <b class="brand"><Mark />Asisten PoE2</b>
-        {Object.entries(TABS).map(([key, name]) => (
-          <button key={key} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>
+        {Object.entries(TABS).map(([key, name], index) => (
+          <button key={key} title={`Ctrl+${index + 1}`} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>
             {ICONS[key as Tab]}<span>{name}</span>{key === "shelf" && view.shelf.length > 0 && <span class="num count">{view.shelf.length}</span>}
           </button>
         ))}

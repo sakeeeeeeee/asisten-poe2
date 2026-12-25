@@ -71,6 +71,34 @@ return function(api, core)
 		return passives
 	end
 
+	-- What the character could give back: a passive with everything behind it, that few points are in.
+	local function canRefund(node)
+		if not node.alloc or node.ascendancyName or node.isFreeAllocate or node.isQuestReward or (node.allocMode or 0) ~= 0
+			or not (node.type == "Notable" or node.type == "Normal") or #node.depends > MOST_POINTS then
+			return false
+		end
+		for _, other in ipairs(node.depends) do
+			if other.type ~= "Notable" and other.type ~= "Normal" or (other.allocMode or 0) ~= 0 then
+				return false
+			end
+		end
+		return true
+	end
+
+	local function listRefunds(build)
+		local refunds = setmetatable({}, { __jsontype = "array" })
+		for id, node in pairsSortByKey(build.spec.nodes) do
+			if canRefund(node) then
+				local nodes = setmetatable({}, { __jsontype = "array" })
+				for _, other in ipairs(node.depends) do
+					table.insert(nodes, { id = other.id, name = other.dn, stats = (describeNode(other)) })
+				end
+				table.insert(refunds, { id = id, nodes = nodes })
+			end
+		end
+		return refunds
+	end
+
 	-- ---- Support gems ---------------------------------------------------------------
 
 	local function mainGroup(build)
@@ -114,7 +142,7 @@ return function(api, core)
 
 	function api.methods.levelUp()
 		local _, build = loadedBuild()
-		return { passives = listPassives(build), skill = describeSkill(build) }
+		return { passives = listPassives(build), refunds = listRefunds(build), skill = describeSkill(build) }
 	end
 
 	-- ---- Trying ---------------------------------------------------------------------
@@ -143,6 +171,18 @@ return function(api, core)
 			nodes[other] = true
 		end
 		return build.calcsTab:GetMiscCalculator()({ addNodes = nodes }, isFull)
+	end
+
+	local function outputWithout(build, isFull, id)
+		local node = build.spec.nodes[id]
+		if not node or not canRefund(node) then
+			error("no such passive: " .. tostring(id), 0)
+		end
+		local nodes = {}
+		for _, other in ipairs(node.depends) do
+			nodes[other] = true
+		end
+		return build.calcsTab:GetMiscCalculator()({ removeNodes = nodes }, isFull)
 	end
 
 	local function outputWithGems(build, isFull, remove, add)
@@ -188,6 +228,8 @@ return function(api, core)
 		local output
 		if trial.passive then
 			output = outputWithPassive(build, loaded.isFull, trial.passive)
+		elseif trial.refund then
+			output = outputWithout(build, loaded.isFull, trial.refund)
 		else
 			output = outputWithGems(build, loaded.isFull, trial.remove, trial.add)
 		end

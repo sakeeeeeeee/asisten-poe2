@@ -96,6 +96,8 @@ export type CompareResult = {
   quality: number;
   /** One entry for every slot the item fits. None for flasks and charms, and for a jewel without a socket. */
   slots: SlotResult[];
+  /** Jewel sockets that turned out worse in a quick calculation, so that they are not in `slots`. */
+  skippedSockets: number;
   /** What a life or mana flask does, next to the one in use. */
   flask: FlaskResult | null;
   charm: CharmResult | null;
@@ -423,14 +425,19 @@ export type Support = {
   text: string;
 };
 
+/** Passives that the character has and can give back together. */
+export type Refund = { id: number; nodes: { id: number; name: string; stats: string[] }[] };
+
 export type LevelUp = {
   passives: Passive[];
+  refunds: Refund[];
   /** The main skill, or null when the build has none. */
   skill: { name: string; /** The highest tier of support gem on any skill. */ tier: number; gems: { index: number; name: string; tier: number; family: string }[]; supports: Support[] } | null;
 };
 
-/** With a passive and those on the way to it, or with other support gems for the main skill. */
-export type LevelUpTrial = { passive?: number; remove?: number; add?: string };
+/** With a passive and those on the way to it, without one and those behind it, or with other support gems for
+ * the main skill. */
+export type LevelUpTrial = { passive?: number; refund?: number; remove?: number; add?: string };
 export const SUPPORT_TIERS = [1, 2, 3, 4, 5] as const;
 
 /** What one step is worth, in percent like for an item. */
@@ -449,6 +456,8 @@ export type LevelUpPlan = {
   passives: PassiveAdvice[];
   /** The best for a single point, also when it is not a notable. */
   onePoint: PassiveAdvice | null;
+  /** What the character has now and hardly adds anything, with how much goes away without it. */
+  refunds: { names: string[]; stats: string[]; lost: number }[];
   /** How many passives were tried. */
   tried: number;
   support: {

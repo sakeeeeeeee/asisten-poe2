@@ -209,6 +209,7 @@ export class Assistant {
     });
     await this.#change(async () => {
       if (this.#loaded?.id !== this.#store.state.activeId) await this.#loadActive();
+      await this.#store.forget(id).catch(() => {}); // Nothing reads those files any more.
     });
   }
 

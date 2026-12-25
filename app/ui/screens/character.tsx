@@ -178,7 +178,7 @@ function Characters({ view, active }: { view: View; active: CharacterView }) {
           setRemoving(null);
           void api.removeCharacter(removing.id);
         }}>
-          Item di Rak milik karakter ini ikut dihapus. Build di PoB tidak ikut terhapus.
+          Riwayat dan item di Rak milik karakter ini ikut dihapus dari aplikasi. Build di PoB tidak ikut terhapus.
         </Confirm>
       )}
     </div>

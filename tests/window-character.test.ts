@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import { denganMod, kuat, pilihSkill, reference, tambahSkill } from "./fixtures/builds.ts";
 import { teks, useJendela } from "./window-helpers.ts";
@@ -45,6 +46,9 @@ test("ganti, tambah, dan hapus karakter", async () => {
   await page.getByRole("dialog").getByRole("button", { name: "Hapus" }).click();
   await page.getByRole("heading", { name: "monk" }).waitFor();
   assert.equal(await readFile(k.buildPath("kedua"), "utf8"), reference);
+  // What the app kept about it is gone too.
+  await page.waitForFunction(() => !document.querySelector("nav [role=status]")?.textContent);
+  assert.deepEqual([(await readdir(join(k.dataDir, "history"))).length, (await readdir(join(k.dataDir, "builds"))).length], [1, 1]);
 });
 
 test("mesin berhenti setelah jendela ditutup", async () => {
@@ -80,4 +84,15 @@ test("Riwayat: grafik setelah tiga versi, dan apa yang berubah", async () => {
   await page.getByRole("img", { name: /^Life dari [\d.]+ menjadi [\d.]+$/ }).waitFor();
   assert.equal(await page.getByRole("img", { name: /^DPS dari/ }).count(), 1);
   assert.equal(await page.locator(".trend circle").count(), 6);
+});
+
+test("Ctrl dan angka membuka menu sesuai urutannya", async () => {
+  const { page } = await siap(kuat);
+  for (const [angka, judul] of [["3", "Cek item"], ["5", "Resource"], ["2", "Naik level"], ["7", "Tanya Claude"]] as const) {
+    await page.keyboard.press(`Control+${angka}`);
+    await page.getByRole("heading", { name: judul, exact: true, level: 1 }).waitFor();
+  }
+  await page.keyboard.press("Control+9");
+  await page.keyboard.press("4");
+  assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Tanya Claude");
 });

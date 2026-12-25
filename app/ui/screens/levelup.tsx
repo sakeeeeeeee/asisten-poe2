@@ -41,7 +41,7 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
 const describeWorth = ({ dpsChange, durability }: Worth) =>
   [...(dpsChange ? [`DPS ${percent(dpsChange)}`] : []), ...(durability ? [`${dpsChange ? "ketahanan" : "Ketahanan"} ${percent(durability)}`] : [])].join(", ");
 
-function Passives({ plan: { passives, onePoint, tried } }: { plan: LevelUpPlan }) {
+function Passives({ plan: { passives, onePoint, refunds, tried } }: { plan: LevelUpPlan }) {
   const isListed = passives.some((passive) => passive.points === 1 && passive.name === onePoint?.name);
   return (
     <section>
@@ -58,6 +58,20 @@ function Passives({ plan: { passives, onePoint, tried } }: { plan: LevelUpPlan }
         <>
           <h3 class="sub">Kalau cuma punya 1 poin</h3>
           <PassiveCard passive={onePoint} />
+        </>
+      )}
+      {refunds.length > 0 && (
+        <>
+          <h3 class="sub">Poin yang bisa dipindah</h3>
+          <p class="dim small">Menurut hitungan, tanpa passive ini DPS dan ketahananmu hampir sama. Tapi mana, stun, area, dan Movement Speed tidak masuk nilai, jadi baca dulu efeknya. Mengembalikan passive di game memakai gold.</p>
+          <div class="stack">
+            {refunds.map(({ names, stats, lost }) => (
+              <article class="card tight" key={names.join()}>
+                <div class="row"><h3>{names.join(", ")}</h3><span class="chip">{names.length} poin</span><span class="end dim num">{lost === 0 ? "nilainya tidak berubah" : `nilai turun ${percent(lost).slice(1)}`}</span></div>
+                <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
+              </article>
+            ))}
+          </div>
         </>
       )}
     </section>
@@ -102,7 +116,7 @@ function Supports({ support, tier, setTier }: SupportsProps) {
           </select>
         </label>
       </div>
-      <p class="dim small">Tier sama dengan level Uncut Support Gem yang kamu butuhkan. Yang kurang atributnya tidak ditampilkan.</p>
+      <p class="dim small">Tier sama dengan level Uncut Support Gem yang kamu butuhkan. Yang kurang atributnya tidak ditampilkan. Support yang bersyarat, misalnya saat kamu bergerak, bisa dihitung PoB seolah-olah syaratnya selalu terpenuhi.</p>
       {gems.length > 0 && (
         <ul class="chips" aria-label={`Support yang terpasang di ${skill}`}>
           {gems.map(({ name, worth }) => (

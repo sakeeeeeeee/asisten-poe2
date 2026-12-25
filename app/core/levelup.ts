@@ -12,7 +12,7 @@ type Result = LevelUpNumbers | { error: string };
 export type LevelUpPlanning = Generator<LevelUpTrial[], LevelUpPlan, Result[]>;
 
 /** tier: the highest tier of support gem to look at, or null for what the character uses already. */
-export function* planLevelUp({ passives, skill }: LevelUp, focus: Focus, tier: number | null): LevelUpPlanning {
+export function* planLevelUp({ passives, refunds, skill }: LevelUp, focus: Focus, tier: number | null): LevelUpPlanning {
   const worthOf = (result: Result): Worth | null => ("error" in result ? null : weigh(result, focus));
 
   const results = passives.length ? yield passives.map(({ id }) => ({ passive: id })) : [];
@@ -22,7 +22,25 @@ export function* planLevelUp({ passives, skill }: LevelUp, focus: Focus, tier: n
     return worth && perPoint >= LIMITS.perPoint ? [{ ...passive, ...worth, perPoint }] : [];
   }).sort((a, b) => b.perPoint - a.perPoint || a.points - b.points);
 
+  // Only what could do at least twice as much elsewhere is worth moving.
+  const best = advice[0]?.perPoint ?? 0;
+  const given = best && refunds.length ? yield refunds.map(({ id }) => ({ refund: id })) : [];
+  const taken = new Set<number>();
+  const movable = !best ? [] : refunds.flatMap(({ nodes }, i) => {
+    const result = given[i];
+    const worth = worthOf(result);
+    // Without the attributes that other things need it is no refund but a loss.
+    return worth && !("error" in result) && result.unmet.length === 0 ? [{ nodes, lost: round1(Math.max(0, -worth.score)) }] : [];
+  }).filter(({ nodes, lost }) => (lost / nodes.length) * 2 < best)
+    .sort((a, b) => a.lost / a.nodes.length - b.lost / b.nodes.length || b.nodes.length - a.nodes.length)
+    .filter(({ nodes }) => {
+      if (nodes.some(({ id }) => taken.has(id))) return false;
+      nodes.forEach(({ id }) => taken.add(id));
+      return true;
+    }).slice(0, LIMITS.refunds);
+
   return {
+    refunds: movable.map(({ nodes, lost }) => ({ names: nodes.map(({ name }) => name), stats: [...new Set(nodes.flatMap(({ stats }) => stats))], lost })),
     passives: advice.filter(({ kind }) => kind === "Notable").slice(0, LIMITS.passives),
     onePoint: advice.find(({ points }) => points === 1) ?? null,
     tried: passives.length,

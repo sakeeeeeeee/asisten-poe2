@@ -32,6 +32,13 @@ function methods.allocate(params)
 	return save(build)
 end
 
+-- Gives back a passive and everything behind it, and returns the build file.
+function methods.refund(params)
+	local build = main.modes["BUILD"]
+	build.spec:DeallocNode(build.spec.nodes[params.id])
+	return save(build)
+end
+
 -- Takes the closest jewel socket of the tree, and returns the build file and the socket.
 function methods.allocateSocket()
 	local build, best = main.modes["BUILD"], nil

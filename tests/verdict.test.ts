@@ -36,7 +36,7 @@ const lebihTahan = (percent: number) =>
   Object.fromEntries(HITS.map((hit) => [hit, STATS[hit] * (1 + percent / 100)])) as Partial<Stats>;
 
 const item = (slots: SlotResult[], rest: Partial<CompareResult> = {}): CompareResult =>
-  ({ itemName: "Item Baru", itemType: "Ring", rarity: "RARE", quality: 0, unread: [], slots, flask: null, charm: null, ...rest });
+  ({ itemName: "Item Baru", itemType: "Ring", rarity: "RARE", quality: 0, unread: [], slots, skippedSockets: 0, flask: null, charm: null, ...rest });
 
 type Extra = { focus?: Focus; matched?: CompareResult; item?: Partial<CompareResult>; skillName?: string | null };
 const judge = (slots: SlotResult[], { focus = "seimbang", matched, item: rest, skillName = "Ice Strike" }: Extra = {}) =>

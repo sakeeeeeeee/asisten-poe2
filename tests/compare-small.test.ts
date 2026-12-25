@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CompareResult } from "../app/core/types.ts";
-import { judgeItem } from "../app/core/verdict.ts";
+import { judgeItem, weigh } from "../app/core/verdict.ts";
 import { useEngine } from "./compare-helpers.ts";
 import { kuat, pakai } from "./fixtures/builds.ts";
 import { charm, flask, flaskBagus, jewel, ringFire30 } from "./fixtures/items.ts";
@@ -36,6 +36,32 @@ test("jewel dinilai di soket yang sudah diambil, sama dengan memasangnya di PoB"
   assert.ok(v.dpsChange! > 5 && v.verdict === "PAKAI", JSON.stringify(v));
   await load(xml);
   assert.deepEqual((await compare(ringFire30)).slots.map((s) => s.slot).sort(), ["Ring 1", "Ring 2"]);
+});
+
+test("banyak soket: hanya tiga yang terbaik, dan yang paling baik tidak terlewat", async () => {
+  await load(kuat);
+  let xml = kuat;
+  const nodes: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    await load(xml);
+    const soket = await call<{ xml: string; node: number }>("allocateSocket");
+    nodes.push(soket.node);
+    // Something in some of them, so that they are not all the same.
+    await load(soket.xml);
+    xml = i < 3 ? await call<string>("wear", { slot: `Jewel ${soket.node}`, text: jewel.replace("12% increased Fire", `${10 + 4 * i}% increased Cold`) }) : soket.xml;
+  }
+  const { stats: before, dps } = await load(xml);
+  const r = await compare(jewelBagus);
+  assert.deepEqual([r.slots.length, r.skippedSockets], [3, 2]);
+  const semua: number[] = [];
+  for (const node of nodes) {
+    await load(xml);
+    const sesudah = await load(await call<string>("wear", { slot: `Jewel ${node}`, text: jewelBagus }));
+    semua.push(weigh({ before, after: sesudah.stats, dps: { before: dps, after: sesudah.dps } }, "seimbang").score);
+  }
+  const [terbaik] = nilai(r).slots;
+  assert.equal(terbaik.score, Math.max(...semua), JSON.stringify(semua));
+  assert.match(terbaik.notes.join(), /2 Jewel Socket lain hasilnya lebih rendah\./);
 });
 
 test("flask: jumlah, kecepatan, dan berapa kali bisa dipakai", async () => {

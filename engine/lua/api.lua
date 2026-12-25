@@ -696,6 +696,24 @@ end
 -- Filled at the end of this file: what the other files share with this one.
 local core
 
+-- To put an item on takes a second for a character with much on it, and it can have a dozen sockets.
+local MOST_SOCKETS = 3
+
+-- How good the character is with this jewel in the socket, to find the best sockets: only the order counts.
+local function rateSocket(build, isFull, item, slotName)
+	local before = build.calcsTab.mainOutput
+	local after = build.calcsTab:GetMiscCalculator()({ repSlotName = slotName, repItem = item }, isFull)
+	local function ratio(stat)
+		local was, is = toJsonNumber(before[stat]), toJsonNumber(after[stat])
+		return was > 0 and math.min(is / was, 10) or 1
+	end
+	local hits = 0
+	for _, damageType in ipairs({ "Physical", "Fire", "Cold", "Lightning", "Chaos" }) do
+		hits = hits + ratio(damageType .. "MaximumHitTaken") / 5
+	end
+	return ratio(isFull and "FullDPS" or "CombinedDPS") + hits
+end
+
 -- The sockets of the passive tree that the character has, with a name for the player.
 local function socketsFor(build, item)
 	local nodeIds = {}
@@ -709,7 +727,16 @@ local function socketsFor(build, item)
 	for i, nodeId in ipairs(nodeIds) do
 		table.insert(sockets, { slotName = build.itemsTab.sockets[nodeId].slotName, label = "Jewel Socket " .. i })
 	end
-	return sockets
+	if #sockets > MOST_SOCKETS then
+		for _, socket in ipairs(sockets) do
+			local ok, rating = pcall(rateSocket, build, loaded.isFull, item, socket.slotName)
+			socket.rating = ok and rating or 0
+		end
+		table.sort(sockets, function(a, b)
+			return a.rating > b.rating
+		end)
+	end
+	return { unpack(sockets, 1, MOST_SOCKETS) }, math.max(0, #sockets - MOST_SOCKETS)
 end
 
 function api.compareItem(text, isMatched)
@@ -717,7 +744,7 @@ function api.compareItem(text, isMatched)
 		error({ code = "no_build", message = "load a build first" })
 	end
 	local item = parseItem(text)
-	local places = socketsFor(loaded.build, item)
+	local places, skipped = socketsFor(loaded.build, item)
 	for _, slotName in ipairs(slotsFor(loaded.build, item)) do
 		table.insert(places, { slotName = slotName, label = slotName })
 	end
@@ -745,6 +772,7 @@ function api.compareItem(text, isMatched)
 		rarity = item.rarity,
 		quality = item.quality or 0,
 		slots = slots,
+		skippedSockets = skipped,
 		flask = core.compareFlask(loaded.build, item),
 		charm = core.compareCharm(loaded.build, item),
 		unread = unreadLines(item),
