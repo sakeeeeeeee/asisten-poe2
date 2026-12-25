@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Change, CraftTarget, EssenceMod, PoolEntry, TrialNumbers, TrialResult } from "../app/core/types.ts";
+import type { BaseTarget, Change, CraftTarget, EssenceMod, PoolEntry, TrialNumbers, TrialResult } from "../app/core/types.ts";
 import { useEngine } from "./compare-helpers.ts";
 import { denganMod, gantiSkill, kuat, pakai, reference } from "./fixtures/builds.ts";
 import {
@@ -191,6 +191,37 @@ test("Full DPS dan minion", async () => {
   assert.equal(cepat.dps.after.kind, "full");
   assert.ok(Math.abs(cepat.dps.after.value! / pasti.dps.after.value! - 1) < 1e-6);
   assert.ok(cepat.dps.after.value! < cepat.dps.before.value!);
+});
+
+test("dasar yang ditawarkan bisa dipakai karakter, dan sesuai slotnya", async () => {
+  await load(denganRing); // level 60 with a quarterstaff
+  const bases = await call<BaseTarget[]>("craftBases");
+  const slots = [...new Set(bases.map((b) => b.slot))].sort();
+  assert.deepEqual(slots, ["Amulet", "Belt", "Body Armour", "Boots", "Gloves", "Helmet", "Ring 1", "Ring 2", "Weapon 1"]);
+  assert.ok(bases.length > 30 && bases.length < 300, String(bases.length));
+  assert.equal(bases.filter((b) => /^Runeforged/.test(b.base)).length, 0);
+  const r = await call<TrialResult[]>("tryCrafts", { trials: bases.map((b) => ({ target: b.id, change: {} })) });
+  for (const [i, result] of r.entries()) {
+    assert.ok(!("error" in result), `${bases[i].base}: ${JSON.stringify(result)}`);
+    assert.deepEqual(result.unmet.filter((u) => u.what === "level"), [], bases[i].base);
+  }
+  // Ice Strike needs a quarterstaff, so no other weapon is offered.
+  const staves = bases.filter((b) => b.slot === "Weapon 1");
+  assert.ok(staves.length > 2);
+  for (const b of staves) assert.match(b.base, /staff|Quarterstaff|Pole|Stake/i);
+  // The numbers are those of the item without modifiers.
+  const ring = bases.find((b) => b.slot === "Ring 2" && b.base === "Iron Ring")!;
+  const polos = (await compare("Rarity: NORMAL\nIron Ring\nImplicits: 1\nAdds 1 to 4 Physical Damage to Attacks\n")).slots.find((s) => s.slot === "Ring 2")!;
+  assert.deepEqual(angka(await coba(ring.id, {})), angka(polos));
+  const p = await pool(ring.id);
+  assert.ok(p.find((e) => e.group === "IncreasedLife") && p.some((e) => e.side === "Suffix"));
+});
+
+test("dasar untuk level rendah tidak melebihi level karakter", async () => {
+  await load(reference.replace('level="60"', 'level="12"'));
+  const bases = await call<BaseTarget[]>("craftBases");
+  const r = await call<TrialResult[]>("tryCrafts", { trials: bases.filter((b) => b.slot === "Helmet").map((b) => ({ target: b.id, change: {} })) });
+  assert.ok(r.length > 0 && r.every((x) => !("error" in x) && !x.unmet.some((u) => u.what === "level")));
 });
 
 test("tanpa build, dan target dari build sebelumnya, ditolak", async () => {

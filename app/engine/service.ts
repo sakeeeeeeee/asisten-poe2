@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BuildInfo, CompareResult, CraftTarget, EssenceMod, PoolEntry, SkillChoice, SkillDps, Trial, TrialResult,
+  BaseTarget, BuildInfo, CompareResult, CraftTarget, EssenceMod, PoolEntry, SkillChoice, SkillDps, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -97,6 +97,11 @@ export class EngineService {
       this.#shelf = shelf;
       return targets;
     });
+  }
+
+  /** Items without modifiers that the character could wear, for every slot. These are targets too. */
+  craftBases(): Promise<BaseTarget[]> {
+    return this.#later((engine) => this.#call(engine, "craftBases"));
   }
 
   /** The kinds of modifiers that can still appear. anySide: also after one has been removed. */

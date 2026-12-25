@@ -170,6 +170,22 @@ export type Trial = { target: string; change: Change };
 export type TrialNumbers = Pick<SlotResult, "before" | "after" | "dps" | "resistCaps" | "unmet" | "skillBlocked">;
 export type TrialResult = TrialNumbers | { error: string };
 
+/** An item without any modifiers that the character could find for a slot. Also a target for trials. */
+export type BaseTarget = { id: string; slot: string; base: string };
+
+/** What to look for while playing, in the slot that is easiest to improve. */
+export type GrindHint = {
+  slot: string;
+  /** null for an empty slot. */
+  worn: string | null;
+  base: string;
+  /** The value of the base without modifiers, and with the first of `stats`. */
+  score: number;
+  scoreWithStat: number;
+  /** Kinds of modifiers, the best first, at most three. */
+  stats: string[];
+};
+
 /** One step that the player can take with what they have. All texts are for the player. */
 export type Suggestion = {
   id: string;

@@ -247,8 +247,8 @@ end
 
 -- ---- Builds -----------------------------------------------------------------
 
--- The build that items are compared with: { build, xml, skill, isFull, shelf }. `skill` is the choice
--- that replaces the one in the file, or nil. `shelf` belongs to craft.lua.
+-- The build that items are compared with: { build, xml, skill, isFull, shelf, bases }. `skill` is
+-- the choice that replaces the one in the file, or nil. `shelf` and `bases` belong to craft.lua.
 -- Nil after a load that failed; PoB itself always has some build open, if only an empty one.
 local loaded
 
@@ -258,7 +258,8 @@ local function reload(previous)
 	if previous.skill then
 		applySkill(build, previous.skill)
 	end
-	return { build = build, xml = previous.xml, skill = previous.skill, isFull = previous.isFull, shelf = previous.shelf }
+	return { build = build, xml = previous.xml, skill = previous.skill, isFull = previous.isFull,
+		shelf = previous.shelf, bases = previous.bases }
 end
 
 -- The stat lines that PoB does not fully understand. It leaves these out of its numbers.

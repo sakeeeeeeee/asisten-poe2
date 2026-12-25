@@ -7,7 +7,7 @@ import { type CraftRule, type CraftRules, isRisky, ruleFor } from "./craft-rules
 import { percent, round1 } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import type {
-  Change, CraftTarget, EssenceMod, Focus, Outcome, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult,
+  BaseTarget, Change, CraftTarget, EssenceMod, Focus, GrindHint, Outcome, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult,
 } from "./types.ts";
 import { listDifferences, weigh } from "./verdict.ts";
 
@@ -146,6 +146,47 @@ export function notAdvised(resources: Resources, rules: CraftRules): string | nu
   const name = names.find((name) => ruleFor(rules, name)?.action === "corrupt");
   return name ? `${name}, karena hasilnya tidak bisa dihitung dan item tidak bisa diubah lagi` : null;
 }
+
+// ---- What to look for ------------------------------------------------------------
+
+/** Trying modifiers on a base in every slot would take too long. */
+const MAX_HINT_SLOTS = 4;
+const HINT_STATS = 3;
+
+/** The best base for each slot, the slot with the best one first. results: of every base as it is. */
+export function bestBases(bases: BaseTarget[], results: TrialResult[], focus: Focus): { base: BaseTarget; score: number }[] {
+  const usable = bases.flatMap((base, i) => {
+    const result = results[i];
+    return isUsable(result) ? [{ base, score: weigh(result, focus).score }] : [];
+  }).sort((a, b) => b.score - a.score);
+  return usable.filter(({ base }, i) => i === usable.findIndex((other) => other.base.slot === base.slot)).slice(0, MAX_HINT_SLOTS);
+}
+
+/** The trials for `pickHint`: the base with one modifier, of the highest tier but with its lowest value. */
+export const hintTrials = (base: BaseTarget, pool: PoolEntry[]): Trial[] =>
+  pool.map(({ high }) => ({ target: base.id, change: { toRare: true, add: [{ modId: high.modId, roll: 0 }] } }));
+
+type HintSlot = { base: BaseTarget; score: number; worn: string | null; pool: PoolEntry[]; results: TrialResult[] };
+
+/** The slot where a base with only one good modifier already wins the most, or null when none does. */
+export function pickHint(slots: HintSlot[], focus: Focus): GrindHint | null {
+  const hints = slots.flatMap(({ base, score, worn, pool, results }): GrindHint[] => {
+    const good = pool.flatMap(({ high }, i) => {
+      const result = results[i];
+      const value = isUsable(result) ? weigh(result, focus).score : score;
+      return value > score ? [{ stat: withoutNumbers(high.text), value }] : [];
+    }).sort((a, b) => b.value - a.value);
+    if (!good[0] || good[0].value < USEFUL) return [];
+    const stats = [...new Set(good.map(({ stat }) => stat))].slice(0, HINT_STATS);
+    return [{ slot: base.slot, worn, base: base.base, score, scoreWithStat: good[0].value, stats }];
+  });
+  return hints.sort((a, b) => b.scoreWithStat - a.scoreWithStat)[0] ?? null;
+}
+
+/** "+45 to maximum Life" becomes "maximum Life", and "Adds 5 to 9 Fire damage" becomes "Adds Fire damage". */
+const withoutNumbers = (text: string) => text.split(" / ").map((line) => line
+  .replace(/\d+(\.\d+)? to \d+(\.\d+)?/g, "").replace(/^[+-]?\d+(\.\d+)?%? to /, "").replace(/[+-]?\d+(\.\d+)?%?/g, "")
+  .replace(/\s+/g, " ").trim()).join(" dan ");
 
 // ---- One step ------------------------------------------------------------------
 

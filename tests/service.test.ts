@@ -67,10 +67,10 @@ test("percobaan craft menunggu pemain, dan batal kalau build berganti", async ()
 
   const lama = [
     service.tryCrafts([ring]), service.craftTargets([]), service.craftPool("worn:Ring 2"),
-    service.craftEssences("worn:Ring 2"), service.craftRunes("worn:Ring 2"),
+    service.craftEssences("worn:Ring 2"), service.craftRunes("worn:Ring 2"), service.craftBases(),
   ].map((p) => p.then(() => "selesai", (e) => e.code));
   await service.load(swapped);
-  assert.deepEqual(await Promise.all(lama), Array(5).fill("superseded"));
+  assert.deepEqual(await Promise.all(lama), Array(6).fill("superseded"));
 });
 
 test("item rak yang dicoba tetap dikenal setelah mesin dimulai ulang", async () => {

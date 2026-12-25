@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bundledRules } from "../app/core/craft-rules.ts";
-import { type Advice, type CraftItem, type CraftOptions, choose, confirm, listCandidates, notAdvised, pickItems } from "../app/core/craft.ts";
+import {
+  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, notAdvised, pickHint, pickItems,
+} from "../app/core/craft.ts";
 import type { CraftTarget, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult } from "../app/core/types.ts";
 
 // The rules for crafting, with a make-believe engine: every modifier, rune and loss is worth a number
@@ -334,4 +336,37 @@ test("hitungan pasti: sama berarti dipakai, berbeda berarti dihitung ulang", () 
   const beda = pastikan({ ...EFEK_ENAM, A0: 1.5, A1: 14 });
   assert.deepEqual([beda.saran!.suggestion.score.high, beda.diminta], [15.2, 16]); // 3, and then all 13
   assert.equal(pastikan(Object.fromEntries(Object.keys(EFEK_ENAM).map((k) => [k, 0.1]))).saran, null);
+});
+
+const dasar = (base: string, slot: string) => ({ id: `base:${slot}:${base}`, slot, base });
+
+test("petunjuk grinding: dasar terbaik tiap slot, yang bisa dipakai", () => {
+  const bases = [dasar("Robe", "Body Armour"), dasar("Plate", "Body Armour"), dasar("Vest", "Body Armour"), dasar("Hood", "Helmet"), dasar("Band", "Ring 1")];
+  const results = [nilai(1), nilai(9, levelKurang), nilai(3.3), nilai(-20), { error: "x" }];
+  assert.deepEqual(bestBases(bases, results, "seimbang"), [{ base: bases[2], score: 3.3 }, { base: bases[3], score: -20 }]);
+  const banyak = Array.from({ length: 9 }, (_, i) => dasar("X", `Slot ${i}`));
+  assert.deepEqual(bestBases(banyak, banyak.map((_, i) => nilai(i)), "seimbang").map((b) => b.score), [8, 7, 6, 5]);
+});
+
+test("petunjuk grinding: slot dengan perbaikan terbesar, dengan tiga stat", () => {
+  const pool = [
+    jenis("Life", "Prefix", "+20 to maximum Life", "+45 to maximum Life"), jenis("Fire", "Suffix", "+6% to Fire Resistance", "+20% to Fire Resistance"),
+    jenis("ES", "Prefix", "15% increased Energy Shield", "40% increased Energy Shield"), jenis("Att", "Prefix", "Adds 1 to 2 Fire damage to Attacks", "Adds 5 to 9 Fire damage to Attacks"),
+    jenis("Hybrid", "Prefix", "+5 to maximum Life / +5 to maximum Mana", "+9 to maximum Life / +9.5 to maximum Mana"),
+  ];
+  const armour = { base: dasar("Bone Raiment", "Body Armour"), score: 3.3, worn: "Pain Shelter", pool, results: [nilai(8), nilai(4), nilai(6), nilai(3.3), nilai(5)] };
+  const helm = { base: dasar("Hood", "Helmet"), score: 2, worn: null, pool: [pool[0], pool[3], pool[4]], results: [nilai(3), nilai(6), nilai(5)] };
+  assert.deepEqual(pickHint([helm, armour], "seimbang"), {
+    slot: "Body Armour", worn: "Pain Shelter", base: "Bone Raiment", score: 3.3, scoreWithStat: 8, stats: ["maximum Life", "increased Energy Shield", "maximum Life dan maximum Mana"],
+  });
+  assert.deepEqual(pickHint([helm], "seimbang")!.stats, ["Adds Fire damage to Attacks", "maximum Life dan maximum Mana", "maximum Life"]);
+  // Only what helps is mentioned.
+  assert.deepEqual(pickHint([{ ...armour, results: [nilai(8), nilai(3.3), nilai(1), { error: "x" }, nilai(9, levelKurang)] }], "seimbang")!.stats, ["maximum Life"]);
+});
+
+test("petunjuk grinding: tidak ada kalau dasar terbaik dengan satu stat pun belum menang", () => {
+  const slot = { base: dasar("Hood", "Helmet"), score: -20, worn: "Rare Lama", pool: [jenis("A")], results: [nilai(0.9)] };
+  assert.equal(pickHint([slot], "seimbang"), null);
+  assert.equal(pickHint([{ ...slot, results: [nilai(1)] }], "seimbang")!.scoreWithStat, 1);
+  assert.equal(pickHint([], "seimbang"), null);
 });

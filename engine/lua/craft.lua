@@ -143,6 +143,83 @@ return function(api, core)
 		return item
 	end
 
+	-- ---- Items without modifiers ---------------------------------------------------
+
+	-- Of the armour with the same defences, and of the weapons, only the best few are worth a try.
+	local MOST_BASES = 3
+	local MOST_WEAPONS = 6
+
+	-- Bases that enemies do not drop: those come from crafting, or are no longer in the game.
+	local NOT_DROPPED = { "runeforged", "demigods", "not_for_sale" }
+
+	local function isDropped(base)
+		for _, tag in ipairs(NOT_DROPPED) do
+			if base.tags[tag] then
+				return false
+			end
+		end
+		return not base.hidden
+	end
+
+	-- The normal item with this base. Its implicit modifiers have their lowest values.
+	local function normalItem(loaded, name)
+		loaded.bases = loaded.bases or {}
+		if not loaded.bases[name] then
+			for _, base in pairs(data.itemBases) do
+				if base.name == name and isDropped(base) then
+					local implicits = {}
+					for line in (base.implicit or ""):gmatch("[^\n]+") do
+						table.insert(implicits, "{range:0}" .. line)
+					end
+					loaded.bases[name] = core.parseItem(("Rarity: NORMAL\n%s\nItem Level: %d\nImplicits: %d\n%s"):format(
+						name, loaded.build.characterLevel, #implicits, table.concat(implicits, "\n")))
+					break
+				end
+			end
+		end
+		return loaded.bases[name] or error("no such base: " .. name, 0)
+	end
+
+	-- What the character could wear in each slot instead: only the kind of weapon and off-hand that it has now.
+	function api.methods.craftBases()
+		local loaded = core.loaded()
+		if not loaded then
+			error({ code = "no_build", message = "load a build first" })
+		end
+		local build, output = loaded.build, loaded.build.calcsTab.mainOutput
+		-- The bases by type and defences, for example "Helmet/Evasion".
+		local groups, seen = {}, {}
+		for _, base in pairs(data.itemBases) do
+			local needs = base.req
+			if isDropped(base) and not seen[base.name] and (needs.level or 0) <= build.characterLevel
+				and (needs.str or 0) <= output.Str and (needs.dex or 0) <= output.Dex and (needs.int or 0) <= output.Int then
+				seen[base.name] = true
+				groups[base.type] = groups[base.type] or {}
+				local kind = base.subType or ""
+				groups[base.type][kind] = groups[base.type][kind] or {}
+				table.insert(groups[base.type][kind], base)
+			end
+		end
+		local targets = setmetatable({}, { __jsontype = "array" })
+		for _, slotName in ipairs(core.usedSlots(build)) do
+			local worn = build.itemsTab.items[build.itemsTab.slots[slotName].selItemId]
+			local isWeapon = slotName:match("^Weapon") ~= nil
+			local slotType = worn and worn.base.type or slotName:gsub(" %d$", "")
+			for kind, bases in pairsSortByKey(groups[slotType] or {}) do
+				table.sort(bases, function(a, b)
+					local levelA, levelB = a.req.level or 0, b.req.level or 0
+					return levelA > levelB or levelA == levelB and a.name < b.name
+				end)
+				local most = isWeapon and MOST_WEAPONS or kind ~= "" and MOST_BASES or #bases
+				for i = 1, math.min(most, #bases) do
+					local name = bases[i].name
+					table.insert(targets, { id = "base:" .. slotName .. ":" .. name, slot = slotName, base = name })
+				end
+			end
+		end
+		return targets
+	end
+
 	-- ---- Targets ---------------------------------------------------------------
 
 	-- The item and the slot of a target. The worn gear is looked up every time, because PoB makes new
@@ -151,6 +228,10 @@ return function(api, core)
 		local loaded = core.loaded()
 		if not loaded then
 			error({ code = "no_build", message = "load a build first" })
+		end
+		local baseSlot, baseName = id:match("^base:([^:]+):(.+)$")
+		if baseSlot then
+			return normalItem(loaded, baseName), baseSlot, loaded
 		end
 		local slotName = id:match("^worn:(.+)$")
 		if slotName then
