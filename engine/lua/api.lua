@@ -22,6 +22,8 @@ local GEAR_SLOTS = {
 	["Amulet"] = true, ["Ring 1"] = true, ["Ring 2"] = true, ["Ring 3"] = true, ["Belt"] = true,
 }
 
+local RESISTS = { "Fire", "Cold", "Lightning", "Chaos" }
+
 -- Largest relative difference that still counts as rounding.
 local TOLERANCE = 0.0001
 
@@ -44,6 +46,15 @@ local function pickStats(output)
 		stats[name] = toJsonNumber(output[name])
 	end
 	return stats
+end
+
+-- The most that each resistance can be, under the name of its element.
+local function pickResistCaps(output)
+	local caps = {}
+	for _, name in ipairs(RESISTS) do
+		caps[name] = toJsonNumber(output[name .. "Resist"]) + toJsonNumber(output["Missing" .. name .. "Resist"])
+	end
+	return caps
 end
 
 local function badBuild(message)
@@ -144,29 +155,193 @@ local function openBuild(xml)
 	return build
 end
 
--- The build that items are compared with and the file it came from: { build, xml }.
+-- ---- Skills -----------------------------------------------------------------
+
+-- Lets PoB calculate the build again after a change.
+local function recalculate(build)
+	build.buildFlag = true
+	main:OnFrame()
+	if launch.promptMsg then
+		error(StripEscapes(launch.promptMsg), 0)
+	end
+end
+
+-- All skills of the build in PoB's order. `nth` tells skills with the same name apart, because
+-- their positions change when the player imports the character again.
+local function listSkills(build)
+	local skills, seen = {}, {}
+	for groupIndex, group in ipairs(build.skillsTab.socketGroupList) do
+		for activeIndex, activeSkill in ipairs(group.displaySkillList or {}) do
+			local name = build.calcsTab.calcs.getActiveSkillDisplayName(activeSkill)
+			seen[name] = (seen[name] or 0) + 1
+			table.insert(skills, {
+				name = name,
+				nth = seen[name],
+				inFullDps = group.enabled and group.includeInFullDPS and true or false,
+				groupIndex = groupIndex,
+				activeIndex = activeIndex,
+			})
+		end
+	end
+	return skills
+end
+
+-- What the file chooses: the main skill, or Full DPS when the player ticked several skill groups.
+local function fileSkill(build, skills)
+	local tickedGroups = {}
+	for _, skill in ipairs(skills) do
+		if skill.inFullDps then
+			tickedGroups[skill.groupIndex] = true
+		end
+	end
+	local first = next(tickedGroups)
+	if first and next(tickedGroups, first) then
+		return { kind = "full" }
+	end
+	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
+	for _, skill in ipairs(skills) do
+		if skill.groupIndex == build.mainSocketGroup and skill.activeIndex == (group.mainActiveSkill or 1) then
+			return { kind = "skill", name = skill.name, nth = skill.nth }
+		end
+	end
+end
+
+local function selectSkill(build, skill)
+	build.mainSocketGroup = skill.groupIndex
+	build.skillsTab.socketGroupList[skill.groupIndex].mainActiveSkill = skill.activeIndex
+	recalculate(build)
+end
+
+-- Makes PoB calculate for the chosen skill. Returns false when the build does not have it.
+local function applySkill(build, choice)
+	for _, skill in ipairs(listSkills(build)) do
+		if choice.kind == "full" then
+			if skill.inFullDps then
+				return true
+			end
+		elseif skill.name == choice.name and skill.nth == choice.nth then
+			selectSkill(build, skill)
+			return true
+		end
+	end
+	return false
+end
+
+-- The damage per second that the app shows and compares. Without a number in PoB it is null, but
+-- a skill that cannot be used now, for example with the wrong weapon, has 0.
+local function pickDps(build, isFull)
+	local output = build.calcsTab.mainOutput
+	local minion = output.Minion
+	local dps = { kind = "skill", value = toJsonNumber(output.CombinedDPS) }
+	if isFull then
+		dps = { kind = "full", value = toJsonNumber(output.FullDPS) }
+	elseif minion and dps.value == 0 then
+		dps = { kind = "minion", value = toJsonNumber(minion.CombinedDPS) }
+	end
+	if dps.value == 0 and not build.calcsTab.mainEnv.player.mainSkill.activeEffect.statSet.skillFlags.disable then
+		dps.value = json.null
+	end
+	return dps
+end
+
+-- ---- Builds -----------------------------------------------------------------
+
+-- The build that items are compared with: { build, xml, skill, isFull }. `skill` is the choice that
+-- replaces the one in the file, or nil.
 -- Nil after a load that failed; PoB itself always has some build open, if only an empty one.
 local loaded
 
-function api.loadBuild(xml)
+-- Opens the same build again, in the state it had after api.loadBuild.
+local function reload(previous)
+	local build = openBuild(previous.xml)
+	if previous.skill then
+		applySkill(build, previous.skill)
+	end
+	return { build = build, xml = previous.xml, skill = previous.skill, isFull = previous.isFull }
+end
+
+-- The stat lines that PoB does not fully understand. It leaves these out of its numbers.
+local function unreadLines(item)
+	local lines = {}
+	for _, modLines in ipairs({ item.enchantModLines, item.runeModLines, item.implicitModLines, item.explicitModLines }) do
+		for _, modLine in ipairs(modLines) do
+			if modLine.extra then
+				table.insert(lines, modLine.line)
+			end
+		end
+	end
+	return lines
+end
+
+-- The gear that the character wears, in PoB's order, with both weapon sets.
+local function listGear(build)
+	local gear = {}
+	for _, slot in ipairs(build.itemsTab.orderedSlots) do
+		local item = build.itemsTab.items[slot.selItemId]
+		if item and GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] and (slot.weaponSet or slot.shown()) then
+			table.insert(gear, { slot = slot.slotName, name = item.name, rarity = item.rarity, unread = unreadLines(item) })
+		end
+	end
+	return gear
+end
+
+-- choice: the skill to calculate for, or nil for the one in the file.
+function api.loadBuild(xml, choice)
 	loaded = nil
 	local saved = api.savedStats(xml)
 	local build = openBuild(xml)
+	local mismatches = api.diffStats(saved, currentStats(build))
+	local inFile = fileSkill(build, listSkills(build))
+	local found = not choice or applySkill(build, choice)
+	if not found then
+		choice = nil
+	end
+	local isFull = (choice or inFile or {}).kind == "full"
 
+	local skills = {}
+	for _, skill in ipairs(listSkills(build)) do
+		table.insert(skills, { name = skill.name, nth = skill.nth, inFullDps = skill.inFullDps })
+	end
 	-- Without a skill PoB calculates a bare punch, which is in no socket group.
 	local mainSkill = build.calcsTab.mainEnv.player.mainSkill
 	local mainSkillName = mainSkill.socketGroup and build.calcsTab.calcs.getActiveSkillDisplayName(mainSkill)
+	local output = build.calcsTab.mainOutput
 	local info = {
 		className = build.spec.curClassName,
 		ascendClassName = build.spec.curAscendClassName,
 		level = build.characterLevel,
 		mainSkill = mainSkillName or json.null,
-		stats = pickStats(build.calcsTab.mainOutput),
-		mismatches = api.diffStats(saved, currentStats(build)),
+		fileSkill = inFile or json.null,
+		skillFound = found,
+		skills = skills,
+		dps = pickDps(build, isFull),
+		stats = pickStats(output),
+		resistCaps = pickResistCaps(output),
+		attributes = { Str = toJsonNumber(output.Str), Dex = toJsonNumber(output.Dex), Int = toJsonNumber(output.Int) },
+		gear = listGear(build),
+		mismatches = mismatches,
 	}
-	loaded = { build = build, xml = xml }
+	loaded = { build = build, xml = xml, skill = choice, isFull = isFull }
 	return info
 end
+
+-- The damage of every skill of the loaded build, for choosing the main skill.
+function api.skillDps()
+	if not loaded then
+		error({ code = "no_build", message = "load a build first" })
+	end
+	local previous = loaded
+	loaded = nil
+	local result = {}
+	for _, skill in ipairs(listSkills(previous.build)) do
+		selectSkill(previous.build, skill)
+		table.insert(result, { name = skill.name, nth = skill.nth, dps = pickDps(previous.build, false) })
+	end
+	loaded = reload(previous)
+	return result
+end
+
+-- ---- Items ------------------------------------------------------------------
 
 -- Makes a PoB item from the text that the game or PoB copies.
 local function parseItem(text)
@@ -183,19 +358,6 @@ local function parseItem(text)
 		error({ code = "unknown_base", message = "PoB does not know the base of this item: " .. item.name })
 	end
 	return item
-end
-
--- The stat lines that PoB does not fully understand. It leaves these out of its numbers.
-local function unreadLines(item)
-	local lines = {}
-	for _, modLines in ipairs({ item.enchantModLines, item.runeModLines, item.implicitModLines, item.explicitModLines }) do
-		for _, modLine in ipairs(modLines) do
-			if modLine.extra then
-				table.insert(lines, modLine.line)
-			end
-		end
-	end
-	return lines
 end
 
 -- The names of the gear slots the item fits, chosen like PoB does for its item tooltip:
@@ -244,11 +406,7 @@ local function wear(build, item, slotName)
 	end
 	slot:SetSelItemId(item.id)
 	itemsTab:PopulateSlots()
-	build.buildFlag = true
-	main:OnFrame()
-	if launch.promptMsg then
-		error(StripEscapes(launch.promptMsg), 0)
-	end
+	recalculate(build)
 	return pickStats(build.calcsTab.mainOutput)
 end
 
@@ -262,13 +420,14 @@ function api.compareItem(text)
 	local before = pickStats(loaded.build.calcsTab.mainOutput)
 	local slots = {}
 	for _, slotName in ipairs(slotsFor(loaded.build, item)) do
-		local build, xml = loaded.build, loaded.xml
+		local previous = loaded
+		local build = previous.build
 		local itemsTab = build.itemsTab
 		local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
 
 		loaded = nil
 		local ok, after = pcall(wear, build, parseItem(text), slotName)
-		loaded = { build = openBuild(xml), xml = xml }
+		loaded = reload(previous)
 		if not ok then
 			error(after, 0)
 		end
@@ -295,7 +454,16 @@ function api.methods.loadBuild(params)
 	if type(params.xml) ~= "string" then
 		error({ code = "bad_request", message = "xml must be a string" })
 	end
-	return api.loadBuild(params.xml)
+	local skill = params.skill
+	if skill ~= nil and not (type(skill) == "table" and (skill.kind == "full"
+		or skill.kind == "skill" and type(skill.name) == "string" and type(skill.nth) == "number")) then
+		error({ code = "bad_request", message = "skill must be a skill choice" })
+	end
+	return api.loadBuild(params.xml, skill)
+end
+
+function api.methods.skillDps()
+	return api.skillDps()
 end
 
 function api.methods.compareItem(params)

@@ -47,6 +47,13 @@ export function gantiSkill(xml: string, name: string): string {
   return xml.replace(pattern, `<Gem enabled="true" level="13" quality="0" nameSpec="${name}"/>`);
 }
 
+/** The build file with one more skill, after the others. */
+export function tambahSkill(xml: string, name: string, options: { level?: number; inFullDps?: boolean } = {}): string {
+  const gem = `<Gem enabled="true" level="${options.level ?? 13}" quality="0" nameSpec="${name}"/>`;
+  const group = `<Skill enabled="true" includeInFullDPS="${options.inFullDps ?? false}" mainActiveSkill="1">${gem}</Skill>`;
+  return xml.replace("</SkillSet>", `${group}</SkillSet>`);
+}
+
 const SKILL = /<Skill [^]*?<\/Skill>/g;
 
 /** The position in the build file of the skill group that starts with this gem. */
