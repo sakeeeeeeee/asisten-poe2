@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, GearDetail, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildChange, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundPassive, GearDetail, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -132,6 +132,16 @@ export class EngineService {
   /** Looks in PoB's data. Fails with `bad_query`, and says what it can be. */
   searchData(query: DataQuery): Promise<DataAnswer> {
     return this.#enqueue({ later: true, run: (engine) => this.#call(engine, "searchData", query) });
+  }
+
+  /** The build file with these changes. The build that is open stays as it is. Fails with `bad_change`. */
+  editBuild(changes: BuildChange[]): Promise<string> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "editBuild", { changes }) });
+  }
+
+  /** Passives with these words in their name or in what they do, the closest first. */
+  findPassives(query: string): Promise<{ passives: FoundPassive[]; more: number }> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "findPassives", { query }) });
   }
 
   /** What the trade site needs to know to search for this slot. Fails with `bad_slot`. */

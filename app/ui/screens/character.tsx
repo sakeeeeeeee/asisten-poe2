@@ -6,6 +6,7 @@ import { type NextStep, nextSteps } from "../../core/next.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, LevelUpPlan, Resist, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
+import { LastChange, LevelBar } from "../changes.tsx";
 import { Arrow } from "../icons.tsx";
 import { Against, BuildList, CodeForm, Confirm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
 
@@ -30,7 +31,12 @@ export function CharacterScreen({ view, character, open }: Props) {
           if (!isSwitching) void api.rescan();
         }}>Ganti karakter</button>
       </div>
-      <p class="dim small">Data per {formatDate(character.savedAt)}. Untuk memperbarui, impor lagi di PoB lalu Save.</p>
+      <p class="dim small">
+        {character.isEdited ? `Diperbarui di aplikasi ini, ${formatDate(character.savedAt)}.` : `Data per ${formatDate(character.savedAt)}.`} Kalau
+        ada yang berubah di game, catat di Naik level atau Cek item, atau impor lagi di PoB lalu Save.
+      </p>
+      <LevelBar character={character} />
+      <LastChange character={character} />
       {isSwitching && <Characters view={view} active={character} />}
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}

@@ -16,7 +16,7 @@ export function* planLevelUp({ passives, refunds, skill }: LevelUp, focus: Focus
   const worthOf = (result: Result): Worth | null => ("error" in result ? null : weigh(result, focus));
 
   const results = passives.length ? yield passives.map(({ id }) => ({ passive: id })) : [];
-  const advice = passives.flatMap(({ id: _id, ...passive }, i): PassiveAdvice[] => {
+  const advice = passives.flatMap((passive, i): PassiveAdvice[] => {
     const worth = worthOf(results[i]);
     const perPoint = worth ? round1(worth.score / passive.points) : 0;
     return worth && perPoint >= LIMITS.perPoint ? [{ ...passive, ...worth, perPoint }] : [];
@@ -26,11 +26,11 @@ export function* planLevelUp({ passives, refunds, skill }: LevelUp, focus: Focus
   const best = advice[0]?.perPoint ?? 0;
   const given = best && refunds.length ? yield refunds.map(({ id }) => ({ refund: id })) : [];
   const taken = new Set<number>();
-  const movable = !best ? [] : refunds.flatMap(({ nodes }, i) => {
+  const movable = !best ? [] : refunds.flatMap(({ id, nodes }, i) => {
     const result = given[i];
     const worth = worthOf(result);
     // Without the attributes that other things need it is no refund but a loss.
-    return worth && !("error" in result) && result.unmet.length === 0 ? [{ nodes, lost: round1(Math.max(0, -worth.score)) }] : [];
+    return worth && !("error" in result) && result.unmet.length === 0 ? [{ id, nodes, lost: round1(Math.max(0, -worth.score)) }] : [];
   }).filter(({ nodes, lost }) => (lost / nodes.length) * 2 < best)
     .sort((a, b) => a.lost / a.nodes.length - b.lost / b.nodes.length || b.nodes.length - a.nodes.length)
     .filter(({ nodes }) => {
@@ -40,7 +40,7 @@ export function* planLevelUp({ passives, refunds, skill }: LevelUp, focus: Focus
     }).slice(0, LIMITS.refunds);
 
   return {
-    refunds: movable.map(({ nodes, lost }) => ({ names: nodes.map(({ name }) => name), stats: [...new Set(nodes.flatMap(({ stats }) => stats))], lost })),
+    refunds: movable.map(({ id, nodes, lost }) => ({ id, names: nodes.map(({ name }) => name), stats: [...new Set(nodes.flatMap(({ stats }) => stats))], lost })),
     passives: advice.filter(({ kind }) => kind === "Notable").slice(0, LIMITS.passives),
     onePoint: advice.find(({ points }) => points === 1) ?? null,
     tried: passives.length,
@@ -68,11 +68,11 @@ function* planSupports(
   const results = yield [...gems.map(({ index }) => ({ remove: index })), ...within.map(({ id }) => ({ add: id }))];
   const worths = gems.map((_, i) => worthOf(results[i])).map((worth) => (worth ? round1(-worth.score) : null));
 
-  const describe = ({ id: _id, family: _family, ...support }: Support, replaces: string | null, result: Result): SupportAdvice[] => {
+  const describe = ({ family: _family, ...support }: Support, old: { name: string; index: number } | null, result: Result): SupportAdvice[] => {
     const worth = worthOf(result);
     // Without the attributes that it needs a support gem cannot be used.
     if (!worth || "error" in result || result.unmet.length > 0 || worth.score < thresholds.craft.useful) return [];
-    return [{ ...support, ...worth, replaces, mana: result.mana }];
+    return [{ ...support, ...worth, replaces: old?.name ?? null, remove: old?.index ?? null, mana: result.mana }];
   };
   const best = (advice: SupportAdvice[]) => advice.sort((a, b) => b.score - a.score).slice(0, LIMITS.supports);
 
@@ -93,7 +93,7 @@ function* planSupports(
   return {
     skill: name, tier,
     gems: gems.map((gem, i) => ({ name: gem.name, worth: worths[i] })),
-    swaps: best(candidates.flatMap(({ support, old }, i) => describe(support, old.name, swapped[i]))),
+    swaps: best(candidates.flatMap(({ support, old }, i) => describe(support, old, swapped[i]))),
     additions,
   };
 }

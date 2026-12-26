@@ -13,10 +13,10 @@ const view = (shelf: object[] = [], suggestions: object[] = [], hint: object | n
 const PLAN: LevelUpPlan = {
   refunds: [], gem: null,
   tried: 5, onePoint: null,
-  passives: [{ name: "Finesse", kind: "Notable", points: 3, path: ["a", "b", "Finesse"], hasAttributes: false, stats: [], uncounted: [], perPoint: 2, ...worth(6) }],
+  passives: [{ id: 1, name: "Finesse", kind: "Notable", points: 3, path: ["a", "b", "Finesse"], hasAttributes: false, stats: [], uncounted: [], perPoint: 2, ...worth(6) }],
   support: {
     skill: "Ice Strike", tier: 1, gems: [{ name: "Lama I", worth: 2 }], additions: [],
-    swaps: [{ name: "Baru I", tier: 1, text: "", replaces: "Lama I", mana: null, ...worth(9) }],
+    swaps: [{ id: "Baru I", remove: 2, name: "Baru I", tier: 1, text: "", replaces: "Lama I", mana: null, ...worth(9) }],
   },
 };
 const craft = { id: "c", title: ["Pasang rune di ", " (Helmet)"], itemName: "Topi", kind: "certain", score: { low: 2, high: 4 } };

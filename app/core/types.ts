@@ -462,11 +462,13 @@ export const SUPPORT_TIERS = [1, 2, 3, 4, 5] as const;
 /** What one step is worth, in percent like for an item. */
 export type Worth = { score: number; durability: number; dpsChange: number | null };
 
-export type PassiveAdvice = Omit<Passive, "id"> & Worth & { perPoint: number };
+export type PassiveAdvice = Passive & Worth & { perPoint: number };
 
-export type SupportAdvice = Omit<Support, "id" | "family"> & Worth & {
+export type SupportAdvice = Omit<Support, "family"> & Worth & {
   /** The support gem that it takes the place of, or null when it needs an empty socket. */
   replaces: string | null;
+  /** The place of that gem in its group. */
+  remove: number | null;
   mana: { before: number; after: number } | null;
 };
 
@@ -484,7 +486,7 @@ export type LevelUpPlan = {
   /** The best for a single point, also when it is not a notable. */
   onePoint: PassiveAdvice | null;
   /** What the character has now and hardly adds anything, with how much goes away without it. */
-  refunds: { names: string[]; stats: string[]; lost: number }[];
+  refunds: { id: number; names: string[]; stats: string[]; lost: number }[];
   /** How many passives were tried. */
   tried: number;
   support: {
@@ -506,6 +508,11 @@ export type LevelUpAnswer = { ok: true; plan: LevelUpPlan } | { ok: false; messa
 export type LevelUpNumbers = Omit<TrialNumbers, "weapon"> & { mana: { before: number; after: number } | null };
 
 // ---- Changes that the player made ----------------------------------------------
+
+/** A passive that the player looked for by name. points: how many it takes, or gives back when the character has it. */
+export type FoundPassive = Omit<Passive, "kind"> & { kind: string; isTaken: boolean };
+
+export type FindAnswer = { ok: true; passives: FoundPassive[]; more: number } | { ok: false; message: string };
 
 /** One thing that the player did in the game. place: a slot like the app names it, also "Jewel Socket 1", "Life Flask" and
  * "Charm". attribute: what the passives on the way become that let the player choose. */
@@ -534,6 +541,19 @@ export type Character = {
   league: string;
   /** Since stage 5. Without it the player has not chosen, and it is as in PoB. */
   enemy?: EnemyChoice;
+  /** When the player last changed the character in this app. Without it the character is as PoB saved it. */
+  editedAt?: number;
+};
+
+/** The character before a change, to go back to. */
+export type UndoStep = {
+  /** The change, as the player reads it. */
+  what: string;
+  xml: string;
+  savedAt: number;
+  editedAt?: number;
+  /** The item that the change took from the shelf. */
+  shelfItem?: ShelfItem;
 };
 
 export type ShelfItem = { id: string; characterId: string; text: string; addedAt: number };
@@ -627,6 +647,10 @@ export type CharacterView = {
   league: string;
   history: Snapshot[];
   skillQuestion: SkillQuestion | null;
+  /** The player changed it in this app since PoB saved it. */
+  isEdited: boolean;
+  /** The last change that can be undone, as the player reads it, or null. */
+  undo: string | null;
 };
 
 export type ShelfView = {

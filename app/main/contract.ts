@@ -4,7 +4,7 @@ import type { Answer, TradeBudget, TradeChoices, View } from "../core/types.ts";
 
 export const METHODS = [
   "rescan", "addCharacter", "addFromCode", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setEnemy", "setLeague",
-  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp",
+  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "edit", "undo", "findPassives",
 ] as const;
 
 export const LINKS = {

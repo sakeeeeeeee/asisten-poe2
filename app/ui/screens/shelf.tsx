@@ -3,8 +3,9 @@ import { useState } from "preact/hooks";
 import { percent } from "../../core/numbers.ts";
 import type { ShelfView, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
+import { Did } from "../changes.tsx";
 import { Confirm, ErrorText, useAnswer } from "../parts.tsx";
-import { hasScore, verdictText } from "./check.tsx";
+import { canWear, hasScore, verdictText } from "./check.tsx";
 
 export function ShelfScreen({ view, openCheck }: { view: View; openCheck: () => void }) {
   const [removing, setRemoving] = useState<ShelfView | null>(null);
@@ -24,7 +25,7 @@ export function ShelfScreen({ view, openCheck }: { view: View; openCheck: () => 
             <tbody>{view.shelf.map((item) => <Item key={item.id} item={item} onRemove={() => setRemoving(item)} />)}</tbody>
           </table>
           <p class="dim small">
-            “Ganti versi” dipakai setelah kamu meng-craft item itu: tempel teks barunya. Item yang sudah tidak layak diberi tanda “boleh dibuang”,
+            “Sudah kupakai” memindahkan item itu ke karaktermu dan mengeluarkannya dari Rak. “Ganti versi” dipakai setelah kamu meng-craft item itu: tempel teks barunya. Item yang sudah tidak layak diberi tanda “boleh dibuang”,
             tapi hanya kamu yang bisa menghapusnya.
           </p>
         </>
@@ -59,6 +60,9 @@ function Item({ item, onRemove }: { item: ShelfView; onRemove: () => void }) {
           {best?.notes.map((note) => <div class="dim small" key={note}>{note}</div>)}
         </td>
         <td class="n actions">
+          {best && canWear(best) && (
+            <Did isLink changes={[{ wear: item.text, place: best.slot }]} what={`${item.itemName} dipakai di ${best.slot}`} shelfId={item.id} label={`Sudah kupakai ${item.itemName} di ${best.slot}`}>Sudah kupakai</Did>
+          )}
           <button class="link" aria-label={`Ganti versi ${item.itemName}`} aria-expanded={isReplacing} onClick={() => setReplacing(!isReplacing)}>Ganti versi</button>
           <button class="link danger" aria-label={`Hapus ${item.itemName} dari Rak`} onClick={onRemove}>Hapus</button>
         </td>

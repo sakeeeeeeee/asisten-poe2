@@ -14,8 +14,8 @@ import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, Focus, GearDetail, ItemVerdict, LevelUpAnswer, LevelUpPlan, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, View,
+  Answer, BuildChange, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, FindAnswer, Focus, GearDetail, ItemVerdict, LevelUpAnswer, LevelUpPlan, PobStatus, Resources, ShelfView,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, ENEMY_CHOICES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -52,7 +52,10 @@ type Evaluation = { result: CompareResult; matched?: CompareResult } | { note: s
 /** A step that the player has done. The app does not know the new item until it is imported or copied again. */
 type Done = { itemId: string; resource: string; uses: number; league: string };
 
-type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers";
+type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers" | "replaced";
+
+/** How far back the player can go. */
+const MOST_UNDO = 10;
 
 const CRAFT_CHOICES: CraftChoices = { share: 25, allowRiskyWorn: false, gamePatch: null };
 const SHARES = [10, 25, 50, 100];
@@ -82,6 +85,8 @@ export class Assistant {
   #builds: BuildFile[] = [];
   #craftNames: View["craftNames"] = { runes: [], essences: [] };
   #loaded: Loaded | null = null;
+  /** The versions of the loaded character before the last changes. */
+  #undo: UndoStep[] = [];
   #stopWatching = () => {};
   readonly #evaluations = new Map<string, Evaluation>();
   readonly #claude: ClaudeServer;
@@ -241,6 +246,53 @@ export class Assistant {
       if ((character.enemy ?? "pob") !== enemy) await this.#load(character, this.#loaded.xml, this.#loaded.savedAt, { enemy });
       await this.#save(() => void (character.enemy = enemy));
     }));
+  }
+
+  /** Brings what the player did in the game into the character. what: the change, for the player to recognize it.
+   * shelfId: the item of the shelf that is worn now. */
+  edit(changes: BuildChange[], what: string, shelfId?: string): Promise<Answer> {
+    return this.#answer(() => this.#change(async () => {
+      const character = this.#active();
+      const loaded = this.#loaded;
+      if (!character || !loaded) throw new AppError("no_build", "no character is loaded");
+      if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
+      const shelfItem = this.#store.state.shelf.find(({ id }) => id === shelfId);
+      const xml = await this.#service.editBuild(changes);
+      const step: UndoStep = { what: what.slice(0, 200), xml: loaded.xml, savedAt: loaded.savedAt, editedAt: character.editedAt, shelfItem };
+      const now = Math.max(Date.now(), loaded.savedAt + 1);
+      await this.#load(character, xml, now, { editedAt: now }, true);
+      this.#undo = [...this.#undo, step].slice(-MOST_UNDO);
+      this.#notices.delete("replaced");
+      await this.#write(() => this.#store.saveUndo(character.id, this.#undo));
+      await this.#save((state) => void (state.shelf = state.shelf.filter((item) => item !== shelfItem)));
+    }));
+  }
+
+  /** Goes back to the character before the last change. */
+  undo(): Promise<Answer> {
+    return this.#answer(() => this.#change(async () => {
+      const character = this.#active();
+      const loaded = this.#loaded;
+      const step = this.#undo.at(-1);
+      if (!character || !loaded || !step) throw new AppError("nothing_to_undo", "there is no change");
+      await this.#load(character, step.xml, step.savedAt, { editedAt: step.editedAt }, true);
+      this.#undo = this.#undo.slice(0, -1);
+      await this.#write(async () => {
+        await this.#store.removeSnapshot(character.id, loaded.savedAt);
+        await this.#store.saveUndo(character.id, this.#undo);
+      });
+      this.#loaded!.history = await this.#store.history(character.id);
+      await this.#save((state) => void (step.shelfItem && state.shelf.push(step.shelfItem)));
+    }));
+  }
+
+  /** Passives by name, for what the player took without the advice of the app. */
+  async findPassives(query: string): Promise<FindAnswer> {
+    try {
+      return { ok: true, ...(await this.#forCharacter(() => this.#service.findPassives(String(query).slice(0, 100)))) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
   }
 
   async setFocus(focus: Focus): Promise<void> {
@@ -675,11 +727,12 @@ export class Assistant {
     const character = this.#active();
     if (!character || !this.#engineFor) return;
 
-    const { source } = character;
+    const { source, editedAt } = character;
     const file = source.kind === "file" ? await readBuild(source.path).catch(() => null) : null;
-    if (file) {
+    // What the player changed here counts until PoB saves something newer.
+    if (file && file.savedAt > (editedAt ?? -Infinity)) {
       try {
-        await this.#load(character, file.xml, file.savedAt);
+        await this.#loadImport(character, file.xml, file.savedAt);
         this.#watch(character, file.signature);
         return;
       } catch {
@@ -687,10 +740,10 @@ export class Assistant {
       }
     }
     const [last] = await this.#store.history(character.id);
-    const savedAt = source.kind === "code" ? source.savedAt : (last?.savedAt ?? 0);
+    const savedAt = editedAt ?? (source.kind === "code" ? source.savedAt : (last?.savedAt ?? 0));
     const xml = await this.#store.loadXml(character.id);
     if (xml) await this.#load(character, xml, savedAt).catch(() => {});
-    if (source.kind === "file") this.#reportOldData(file ? "unreadable" : "missing");
+    if (source.kind === "file" && !editedAt) this.#reportOldData(file ? "unreadable" : "missing");
     this.#watch(character, file?.signature ?? "missing");
   }
 
@@ -703,7 +756,7 @@ export class Assistant {
         // PoB updates itself when the player opens it, which is just before saving.
         await this.#findEngine();
         try {
-          await this.#load(character, xml, savedAt);
+          await this.#loadImport(character, xml, savedAt);
           this.#notices.delete("build");
         } catch {
           this.#reportOldData("unreadable");
@@ -723,14 +776,32 @@ export class Assistant {
   }
 
   /** Opens the build in the engine. When that fails, the engine and the app keep the previous one. */
-  async #load(character: Character, xml: string, savedAt: number, choice: Partial<Pick<Character, "skill" | "fileSkill" | "enemy">> = {}): Promise<void> {
+  /** The character as PoB saved it now. It takes the place of what the player changed here. */
+  async #loadImport(character: Character, xml: string, savedAt: number): Promise<void> {
+    const wasEdited = character.editedAt !== undefined;
+    await this.#load(character, xml, savedAt, { editedAt: undefined });
+    this.#notices.delete("replaced");
+    if (!wasEdited) return;
+    this.#undo = [];
+    this.#notices.set("replaced", `Karaktermu sekarang memakai impor dari PoB, ${formatDate(savedAt)}. Yang kamu catat di aplikasi sebelum itu tidak dipakai lagi.`);
+    await this.#write(() => this.#store.saveUndo(character.id, []));
+    await this.#save(() => {});
+  }
+
+  /** choice: what the player has just chosen. isOwn: the app made this version itself, so that a main skill in the file
+   * that differs is no choice of the player. */
+  async #load(
+    character: Character, xml: string, savedAt: number, choice: Partial<Pick<Character, "skill" | "fileSkill" | "enemy" | "editedAt">> = {}, isOwn = false,
+  ): Promise<void> {
     const { skill, enemy } = { ...character, ...choice };
     this.#setBusy("Membaca karakter…");
     if (this.#engineFor) await completeTrees(xml, this.#engineFor.pobDir, this.#engineFor.dir).catch(() => {}); // PoB then refuses the build.
+    const undo = this.#loaded?.id === character.id ? this.#undo : await this.#store.loadUndo(character.id);
     this.#isLoading = true;
     const info = await this.#service.load(xml, skill ?? undefined, enemy === "pob" ? undefined : enemy).finally(() => (this.#isLoading = false));
     // Not before the numbers are there: until then the old ones are on the screen, and advice would still be worked out from them.
-    Object.assign(character, choice);
+    Object.assign(character, choice, isOwn ? { fileSkill: info.fileSkill } : {});
+    this.#undo = undo;
     const question = askForSkill(character, info);
     // The new build has the gear that the player changed. What they did to the shelf is still to come.
     if (this.#loaded?.id !== character.id) this.#done = [];
@@ -852,6 +923,7 @@ export class Assistant {
         id: character.id, name: character.name, savedAt: loaded.savedAt, info: loaded.info, skill: character.skill, skillLabel: skillLabel(loaded.info),
         weakestHit: weakestHit(loaded.info), enemy: character.enemy ?? "pob",
         isEnemyTooHard: !character.enemy && loaded.info.enemy.level - loaded.info.level >= thresholds.enemy.tooHard, focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
+        isEdited: character.editedAt !== undefined, undo: this.#undo.at(-1)?.what ?? null,
       },
       shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],
       leagues: Object.keys(state.resources).filter(Boolean).sort(),

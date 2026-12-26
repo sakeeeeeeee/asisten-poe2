@@ -5,6 +5,7 @@ import { uncutName } from "../../core/levelup.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, type PassiveAdvice, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
 import { api } from "../bridge.ts";
+import { Did, FindPassive, LastChange, LevelBar, Took } from "../changes.tsx";
 import { Against, EnemyTooHard, ErrorText } from "../parts.tsx";
 
 export function LevelUpScreen({ character }: { character: CharacterView }) {
@@ -26,6 +27,8 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
         <span class="dim small" role="status">{isBusy && answer ? "Menghitung ulang…" : ""}</span>
       </div>
       <p class="dim">Yang paling menaikkan nilai dari posisimu sekarang, satu langkah saja. Untuk merencanakan pohon passive lengkap, tetap pakai PoB.</p>
+      <LevelBar character={character} />
+      <LastChange character={character} />
       {!character.isEnemyTooHard && <Against character={character} />}
       <EnemyTooHard character={character} />
       {!character.isEnemyTooHard && !answer && <div class="card" role="status"><b>Menghitung…</b><p>Mencoba setiap passive di dekatmu dan setiap support gem yang cocok. Biasanya beberapa detik.</p></div>}
@@ -33,6 +36,7 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
       {!character.isEnemyTooHard && answer?.ok && (
         <>
           <Passives plan={answer.plan} />
+          <FindPassive character={character} />
           <Gem gem={answer.plan.gem} />
           <Supports support={answer.plan.support} tier={tier} setTier={setTier} />
         </>
@@ -68,10 +72,13 @@ function Passives({ plan: { passives, onePoint, refunds, tried } }: { plan: Leve
           <h3 class="sub">Poin yang bisa dipindah</h3>
           <p class="dim small">Menurut hitungan, tanpa passive ini DPS dan ketahananmu hampir sama. Tapi mana, stun, area, dan Movement Speed tidak masuk nilai, jadi baca dulu efeknya. Mengembalikan passive di game memakai gold.</p>
           <div class="stack">
-            {refunds.map(({ names, stats, lost }) => (
-              <article class="card tight" key={names.join()}>
+            {refunds.map(({ id, names, stats, lost }) => (
+              <article class="card tight" key={id}>
                 <div class="row"><h3>{names.join(", ")}</h3><span class="chip">{names.length} poin</span><span class="end dim num">{lost === 0 ? "nilainya tidak berubah" : `nilai turun ${percent(lost).slice(1)}`}</span></div>
                 <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
+                <div class="row took">
+                  <Did changes={[{ refund: id }]} what={`Mengembalikan ${names.join(", ")}`} label={`Sudah kukembalikan ${names.join(", ")}`}>Sudah kukembalikan</Did>
+                </div>
               </article>
             ))}
           </div>
@@ -97,6 +104,7 @@ function PassiveCard({ passive, number }: { passive: PassiveAdvice; number?: num
       </p>
       {hasAttributes && <p class="dim small">Passive Attribute di jalurnya belum masuk nilai. Pilih atribut yang kamu butuhkan.</p>}
       {uncounted.length > 0 && <p class="small TERGANTUNG">Belum dihitung PoB: {uncounted.join("; ")}</p>}
+      <Took passive={passive} />
     </article>
   );
 }
@@ -117,7 +125,9 @@ function Gem({ gem }: { gem: LevelUpPlan["gem"] }) {
         {levels.length > 0 && (
           <ul class="ways num">
             {levels.map((advice) => (
-              <Way key={advice.level} advice={advice}>
+              <Way key={advice.level} advice={advice} did={advice.unmet.length > 0 ? null : (
+                <Did isLink changes={[{ gemLevel: advice.level }]} what={`${name} naik ke level ${advice.level}`} label={`Sudah kunaikkan ${name} ke level ${advice.level}`}>Sudah kunaikkan</Did>
+              )}>
                 Dengan {uncut} <b>level {advice.level}</b>
                 {advice.unmet.length > 0 && <span class="small TERGANTUNG"> Atributmu kurang: {advice.unmet.map(({ what, needs, has }) => `${what} ${has} dari ${needs}`).join(", ")}</span>}
               </Way>
@@ -182,19 +192,27 @@ function SupportCard({ swap, addition }: Offer) {
       </div>
       <p>{text}</p>
       <ul class="ways num">
-        {swap && <Way advice={swap}>Menggantikan <b>{swap.replaces}</b></Way>}
-        {addition && <Way advice={addition}>Di soket yang kosong</Way>}
+        {swap && (
+          <Way advice={swap} did={(
+            <Did isLink changes={[{ addSupport: swap.id, removeSupport: swap.remove! }]} what={`${name} menggantikan ${swap.replaces}`} label={`Sudah kupasang ${name}, menggantikan ${swap.replaces}`}>Sudah kupasang</Did>
+          )}>Menggantikan <b>{swap.replaces}</b></Way>
+        )}
+        {addition && (
+          <Way advice={addition} did={(
+            <Did isLink changes={[{ addSupport: addition.id }]} what={`Memasang ${name}`} label={`Sudah kupasang ${name} di soket yang kosong`}>Sudah kupasang</Did>
+          )}>Di soket yang kosong</Way>
+        )}
       </ul>
     </article>
   );
 }
 
-const Way = ({ advice, children }: { advice: Worth & Pick<SupportAdvice, "mana">; children: ComponentChildren }) => (
+const Way = ({ advice, did, children }: { advice: Worth & Pick<SupportAdvice, "mana">; did: ComponentChildren; children: ComponentChildren }) => (
   <li class="row">
     <span>{children}</span>
     <span class="dim small">
       {describeWorth(advice)}{advice.mana && advice.mana.before !== advice.mana.after && `. Mana per pakai ${formatNumber(advice.mana.before)} → ${formatNumber(advice.mana.after)}`}
     </span>
-    <span class="end score up">Nilai {percent(advice.score)}</span>
+    <span class="end row">{did}<span class="score up">Nilai {percent(advice.score)}</span></span>
   </li>
 );

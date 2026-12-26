@@ -5,6 +5,7 @@ import { FOCUS_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, CheckAnswer, CompareResult, Focus, ItemVerdict, SlotResult, SlotVerdict } from "../../core/types.ts";
 import { api } from "../bridge.ts";
+import { Did, LastChange } from "../changes.tsx";
 import { Against, ErrorText, useAnswer } from "../parts.tsx";
 
 type Props = { character: CharacterView; text: string; setText: (text: string) => void };
@@ -46,6 +47,7 @@ export function CheckScreen({ character, text, setText }: Props) {
         </label>
       </div>
       <Against character={character} />
+      <LastChange character={character} />
       <label class="title" for="item-text">Teks item</label>
       <textarea id="item-text" value={text} spellcheck={false} onInput={(e) => setText(e.currentTarget.value)} />
       <div class="row" style={{ marginTop: "8px" }}>
@@ -84,6 +86,9 @@ function Result({ verdict, result, character, text }: { verdict: ItemVerdict; re
       <ul class="num" data-testid="alasan">{best.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
       {best.notes.length > 0 && <div class="notes small">{best.notes.map((note) => <p key={note}>{note}</p>)}</div>}
       <div class="row">
+        {verdict.slots.filter(canWear).map(({ slot }) => (
+          <Did key={slot} changes={[{ wear: text, place: slot }]} what={`${verdict.itemName} dipakai di ${slot}`}>Sudah kupakai di {slot}</Did>
+        ))}
         {isSaved ? <span>Tersimpan di Rak.</span>
           : <button disabled={isBusy} onClick={async () => setSaved(await run(() => api.shelve(text)))}>Simpan ke Rak</button>}
         {result.slots.length > 0 && (
@@ -95,6 +100,9 @@ function Result({ verdict, result, character, text }: { verdict: ItemVerdict; re
     </div>
   );
 }
+
+/** Not with a level that the character does not have yet, or when a charm has to go and the app does not know which. */
+export const canWear = ({ verdict, slot, replaces }: SlotVerdict) => verdict !== "SIMPAN" && !(slot === "Charm" && !replaces && verdict === "TERGANTUNG");
 
 export const verdictText = ({ verdict, keepUntilLevel }: SlotVerdict) =>
   verdict === "SIMPAN" ? `SIMPAN sampai level ${keepUntilLevel}` : verdict;

@@ -1,12 +1,13 @@
 // Keeps what the player entered and the history of the characters, in one folder on this computer.
 //   state.json, state.bak.json   everything the player entered, and the version before
 //   history/<character>.jsonl    one line for every saved version of the character
-//   builds/<character>.xml       the last build that could be read
+//   builds/<character>.xml       the last build that could be read, or that the player made here
+//   builds/<character>.batal.json   the versions before the last changes, to undo them
 //   craft-rules.json             newer rules for currency, when the player imported them
 import { appendFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { AppError } from "../core/errors.ts";
-import type { Snapshot, State } from "../core/types.ts";
+import type { Snapshot, State, UndoStep } from "../core/types.ts";
 
 const SCHEMA = 1;
 
@@ -66,13 +67,34 @@ export class Store {
     return [...versions.values()].sort((a, b) => b.savedAt - a.savedAt);
   }
 
+  /** Forgets a version that the player has undone. */
+  async removeSnapshot(characterId: string, savedAt: number): Promise<void> {
+    const left = (await this.history(characterId)).filter((snapshot) => snapshot.savedAt !== savedAt);
+    const path = this.#historyFile(characterId);
+    await writeFile(`${path}.baru`, left.reverse().map((snapshot) => `\n${JSON.stringify(snapshot)}`).join(""));
+    await rename(`${path}.baru`, path);
+  }
+
   async saveXml(characterId: string, xml: string): Promise<void> {
     await writeFile(join(this.#dir, "builds", `${characterId}.xml`), xml);
   }
 
+  /** The last change at the end. */
+  async loadUndo(characterId: string): Promise<UndoStep[]> {
+    const steps = parse<UndoStep[]>(await readFile(this.#undoFile(characterId), "utf8").catch(() => ""));
+    return Array.isArray(steps) ? steps : [];
+  }
+
+  async saveUndo(characterId: string, steps: UndoStep[]): Promise<void> {
+    const path = this.#undoFile(characterId);
+    if (steps.length === 0) return rm(path, { force: true });
+    await writeFile(`${path}.baru`, JSON.stringify(steps));
+    await rename(`${path}.baru`, path);
+  }
+
   /** After the player has removed a character. */
   async forget(characterId: string): Promise<void> {
-    await Promise.all([this.#historyFile(characterId), join(this.#dir, "builds", `${characterId}.xml`)].map((path) => rm(path, { force: true })));
+    await Promise.all([this.#historyFile(characterId), join(this.#dir, "builds", `${characterId}.xml`), this.#undoFile(characterId)].map((path) => rm(path, { force: true })));
   }
 
   loadXml(characterId: string): Promise<string | null> {
@@ -86,6 +108,10 @@ export class Store {
 
   async saveRules(json: string): Promise<void> {
     await writeFile(join(this.#dir, "craft-rules.json"), json);
+  }
+
+  #undoFile(characterId: string): string {
+    return join(this.#dir, "builds", `${characterId}.batal.json`);
   }
 
   #historyFile(characterId: string): string {

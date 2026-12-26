@@ -23,6 +23,8 @@ const MESSAGES: Record<string, string> = {
   bad_budget: "Batas belanja harus angka bulat, 1 atau lebih, atau dikosongkan.",
   old_suggestion: "Saran itu sudah berubah. Lihat lagi langkah yang tampil sekarang.",
   superseded: "Karaktermu baru saja berubah. Coba sekali lagi.",
+  bad_change: "Perubahan itu tidak bisa dicatat di karaktermu yang sekarang. Lihat lagi yang tampil di layar, lalu coba lagi.",
+  nothing_to_undo: "Tidak ada perubahan yang bisa dibatalkan.",
 };
 
 export function messageFor(error: unknown): string {

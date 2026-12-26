@@ -30,7 +30,7 @@ test("passive diurutkan menurut nilai per poin, paling banyak lima", () => {
   const r = rencana({ ...KOSONG, passives }, ({ passive }) => nilai(skor[passive!]));
   assert.deepEqual(r.passives.map((p) => [p.name, p.score, p.perPoint]), [["P2", 6, 3], ["P7", 5, 2.5], ["P3", 10, 2], ["P1", 1, 1], ["P6", 4, 1]]);
   assert.deepEqual([r.onePoint!.name, r.onePoint!.kind, r.tried], ["P8", "Normal", 8]);
-  assert.ok(!("id" in r.passives[0]));
+  assert.equal(r.passives[0].id, 2); // for the button that says that the player took it
 });
 
 test("passive yang gagal dihitung dilewati, dan tanpa passive tidak ada saran", () => {
@@ -57,6 +57,7 @@ test("support: nilai yang terpasang, pengganti yang paling lemah, dan tambahan u
   assert.deepEqual([s!.skill, s!.tier, s!.gems], ["Ice Strike", 1, [{ name: "Lama I", worth: 3 }, { name: "Kuat I", worth: 15 }]]);
   // Not what the character lacks the attributes for, and not a higher tier than it uses.
   assert.deepEqual(s!.swaps.map((a) => [a.name, a.replaces, a.score]), [["Baru I", "Lama I", 9], ["Biasa I", "Lama I", 1]]);
+  assert.deepEqual([s!.swaps[0].id, s!.swaps[0].remove, s!.additions[0].remove], ["Baru I", 2, null]);
   assert.deepEqual(s!.additions.map((a) => [a.name, a.replaces, a.score]), [["Baru I", null, 12], ["Biasa I", null, 4]]);
   assert.deepEqual([s!.additions[0].mana, s!.additions[0].text], [{ before: 10, after: 12 }, "Supports Baru I"]);
 });
@@ -107,7 +108,7 @@ test("poin yang bisa dipindah: yang gunanya jauh di bawah passive berikutnya, ta
   const hilang: Record<number, number> = { 1: 0, 2: 0, 3: 5, 4: 0.4, 5: 0 };
   const mesin: Mesin = ({ passive, refund }) => (passive ? nilai(8) : nilai(-hilang[refund!], refund === 5 ? { unmet: [BUTUH] } : {}));
   const r = rencana({ ...KOSONG, passives: [passive(9, 2)], refunds }, mesin); // 4 per point
-  assert.deepEqual(r.refunds, [{ names: ["N2", "N1"], stats: ["stat 2", "stat 1"], lost: 0 }, { names: ["N4"], stats: ["stat 4"], lost: 0.4 }]);
+  assert.deepEqual(r.refunds, [{ id: 2, names: ["N2", "N1"], stats: ["stat 2", "stat 1"], lost: 0 }, { id: 4, names: ["N4"], stats: ["stat 4"], lost: 0.4 }]);
   // Nothing better to spend the points on.
   assert.deepEqual(rencana({ ...KOSONG, refunds }, mesin).refunds, []);
 });

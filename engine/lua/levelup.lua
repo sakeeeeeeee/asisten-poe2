@@ -52,6 +52,55 @@ return function(api, core)
 			and node.modKey ~= "" and (node.type == "Notable" or node.type == "Normal" and node.pathDist == 1)
 	end
 
+	-- How many a search shows.
+	local MOST_FOUND = 12
+
+	local function hasWords(node, words)
+		local text = (node.dn .. "\n" .. table.concat(node.sd or {}, "\n")):lower()
+		for _, word in ipairs(words) do
+			if not text:find(word, 1, true) then
+				return false
+			end
+		end
+		return true
+	end
+
+	-- For what the player took without the advice of the app: also what is further away, and what the character has.
+	function api.methods.findPassives(params)
+		local _, build = loadedBuild()
+		local words = {}
+		for word in tostring(params.query):lower():gmatch("%S+") do
+			table.insert(words, word)
+		end
+		local found = {}
+		for id, node in pairsSortByKey(words[1] and build.spec.nodes or {}) do
+			local isTaken = node.alloc and not node.isFreeAllocate and #node.depends > 0 or false
+			local isPassive = node.type == "Notable" or node.type == "Normal" or node.type == "Keystone" or node.type == "Socket"
+			if isPassive and (isTaken or not node.alloc and node.path) and not node.isQuestReward and not node.isOnlyWeaponSet and node.dn and hasWords(node, words) then
+				local path, hasAttributes = setmetatable({}, { __jsontype = "array" }), false
+				for i = #(isTaken and {} or node.path), 1, -1 do
+					table.insert(path, node.path[i].dn)
+					hasAttributes = hasAttributes or node.path[i].isAttribute or false
+				end
+				local stats, uncounted = describeNode(node)
+				local inName = hasWords({ dn = node.dn }, words)
+				table.insert(found, {
+					id = id, name = node.dn, kind = node.type, points = isTaken and #node.depends or node.pathDist, path = path, hasAttributes = hasAttributes,
+					stats = stats, uncounted = uncounted, isTaken = isTaken, rank = (inName and 0 or 1000) + (isTaken and 0 or node.pathDist),
+				})
+			end
+		end
+		table.sort(found, function(a, b)
+			return a.rank < b.rank or a.rank == b.rank and a.id < b.id
+		end)
+		local passives = setmetatable({}, { __jsontype = "array" })
+		for i = 1, math.min(#found, MOST_FOUND) do
+			found[i].rank = nil
+			passives[i] = found[i]
+		end
+		return { passives = passives, more = math.max(0, #found - MOST_FOUND) }
+	end
+
 	local function listPassives(build)
 		local passives = setmetatable({}, { __jsontype = "array" })
 		for id, node in pairsSortByKey(build.spec.nodes) do

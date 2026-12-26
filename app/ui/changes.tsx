@@ -1,0 +1,147 @@
+// What the player tells the app about the game: a level, a passive, a gem, or gear that is worn now.
+import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
+import type { Attribute, BuildChange, CharacterView, FindAnswer, FoundPassive } from "../core/types.ts";
+import { api } from "./bridge.ts";
+import { ErrorText, useAnswer } from "./parts.tsx";
+
+type DidProps = {
+  changes: BuildChange[];
+  /** The change, as it can be undone later. */
+  what: string;
+  /** The item of the shelf that is worn now. */
+  shelfId?: string;
+  /** For a button in a row of the same ones: what it is about. */
+  label?: string;
+  isLink?: boolean;
+  isDisabled?: boolean;
+  onDone?: () => void;
+  children: ComponentChildren;
+};
+
+/** For what the player has done in the game. */
+export function Did({ changes, what, shelfId, label, isLink, isDisabled, onDone, children }: DidProps) {
+  const [error, run, isBusy] = useAnswer();
+  return (
+    <>
+      <button class={isLink ? "link" : "did"} aria-label={label} disabled={isBusy || isDisabled} onClick={async () => (await run(() => api.edit(changes, what, shelfId))) && onDone?.()}>
+        {isBusy ? "Mencatat…" : children}
+      </button>
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
+/** The last thing that the player told the app, to take it back. */
+export function LastChange({ character: { undo } }: { character: CharacterView }) {
+  const [error, run, isBusy] = useAnswer();
+  if (undo === null) return null;
+  return (
+    <div class="last small" role="status">
+      <span>Terakhir dicatat: <b>{undo}</b></span>
+      <button class="link" disabled={isBusy} onClick={() => run(() => api.undo())}>{isBusy ? "Membatalkan…" : "Batalkan"}</button>
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
+export function LevelBar({ character: { info: { level } } }: { character: CharacterView }) {
+  const [isOpen, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const wanted = /^\d{1,3}$/.test(typed) ? Number(typed) : 0;
+  const isGood = wanted >= 1 && wanted <= 100 && wanted !== level;
+  return (
+    <div class="row levelbar">
+      <span>Karaktermu <b>level {level}</b></span>
+      {level < 100 && <Did changes={[{ level: level + 1 }]} what={`Naik ke level ${level + 1}`}>Naik ke level {level + 1}</Did>}
+      {!isOpen ? <button class="link small" onClick={() => setOpen(true)}>Level lain</button> : (
+        <span class="row">
+          <label class="row small dim">Level
+            <input class="amount" inputMode="numeric" value={typed} onInput={(e) => setTyped(e.currentTarget.value.trim())} />
+          </label>
+          <Did changes={[{ level: wanted }]} what={`Level ${level} jadi ${wanted}`} isDisabled={!isGood} onDone={() => setOpen(false)}>Simpan level</Did>
+        </span>
+      )}
+    </div>
+  );
+}
+
+const ATTRIBUTES: Record<Attribute, string> = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };
+
+type TookProps = { passive: { id: number; name: string; points: number; hasAttributes: boolean }; children?: ComponentChildren };
+
+/** "I took this passive", with the choice for the passives on the way that let the player choose an attribute. */
+export function Took({ passive: { id, name, points, hasAttributes } }: TookProps) {
+  const [attribute, setAttribute] = useState<Attribute | "">("");
+  return (
+    <div class="row took">
+      {hasAttributes && (
+        <label class="row small dim">Attribute di jalurnya
+          <select value={attribute} onChange={(e) => setAttribute(e.currentTarget.value as Attribute)}>
+            <option value="" disabled>Pilih…</option>
+            {Object.entries(ATTRIBUTES).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+          </select>
+        </label>
+      )}
+      <Did changes={[{ take: id, ...(attribute ? { attribute } : {}) }]} what={`Passive ${name}, ${points} poin`} isDisabled={hasAttributes && !attribute} label={`Sudah kuambil ${name}`}>Sudah kuambil</Did>
+    </div>
+  );
+}
+
+const KINDS: Record<string, string> = { Notable: "notable", Keystone: "keystone", Socket: "soket jewel" };
+
+/** For what the player took without the advice of the app, or gave back. */
+export function FindPassive({ character }: { character: CharacterView }) {
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<{ query: string; savedAt: number; answer: FindAnswer } | null>(null);
+  const [isBusy, setBusy] = useState(false);
+  const search = async () => {
+    setBusy(true);
+    const answer = await api.findPassives(query).catch((): FindAnswer => ({ ok: false, message: "Ada yang tidak beres di aplikasi ini. Coba lagi." }));
+    setBusy(false);
+    setFound({ query, savedAt: character.savedAt, answer });
+  };
+  // After a change the distances are others.
+  const answer = found?.savedAt === character.savedAt ? found.answer : null;
+  return (
+    <section>
+      <h2>Mengambil passive lain?</h2>
+      <p class="dim small">Cari menurut nama atau efeknya, dalam bahasa Inggris seperti di game. Yang sudah kamu punya bisa dikembalikan dari sini juga.</p>
+      <form class="row" onSubmit={(e) => { e.preventDefault(); void search(); }}>
+        <label class="row small dim">Cari passive
+          <input class="find" value={query} spellcheck={false} onInput={(e) => setQuery(e.currentTarget.value)} />
+        </label>
+        <button disabled={isBusy || !query.trim()}>Cari</button>
+      </form>
+      {answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}
+      {answer?.ok && answer.passives.length === 0 && <p role="status">Tidak ada passive dengan kata itu yang bisa dijangkau.</p>}
+      {answer?.ok && (
+        <div class="stack" data-testid="hasil-passive">
+          {answer.passives.map((passive) => <Found key={passive.id} passive={passive} />)}
+          {answer.more > 0 && <p class="dim small">Dan {answer.more} lainnya. Tambahkan kata supaya lebih sempit.</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Found({ passive }: { passive: FoundPassive }) {
+  const { id, name, kind, points, stats, path, isTaken } = passive;
+  return (
+    <article class="card tight">
+      <div class="row">
+        <h3>{name}</h3>
+        {KINDS[kind] && <span class="chip">{KINDS[kind]}</span>}
+        <span class="chip">{isTaken ? "sudah kamu punya" : `${points} poin`}</span>
+      </div>
+      <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
+      {!isTaken && points > 1 && <p class="dim small">Jalurnya: {path.join(" → ")}.</p>}
+      {isTaken ? (
+        <div class="row took">
+          <Did changes={[{ refund: id }]} what={`Mengembalikan ${name}, ${points} poin`} label={`Sudah kukembalikan ${name}`}>Sudah kukembalikan</Did>
+          {points > 1 && <span class="dim small">Ikut kembali {points - 1} passive lain yang hanya tersambung lewat ini.</span>}
+        </div>
+      ) : <Took passive={passive} />}
+    </article>
+  );
+}
