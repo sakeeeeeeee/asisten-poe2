@@ -130,6 +130,8 @@ test("jendela selalu di atas, dan tempatnya diingat", async () => {
   assert.equal(await pin.isChecked(), false);
   await pin.check();
   const keadaan = (a: typeof app) => a.evaluate(({ BrowserWindow }) => { const [w] = BrowserWindow.getAllWindows(); return { ...w.getNormalBounds(), isOnTop: w.isAlwaysOnTop() }; });
+  // The window hears about the checkbox a moment later.
+  for (const sampai = Date.now() + 5000; !(await keadaan(app)).isOnTop && Date.now() < sampai;) await page.waitForTimeout(50);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 30, width: 700, height: 650 }));
   const sebelum = await keadaan(app);
   assert.equal(sebelum.isOnTop, true);
