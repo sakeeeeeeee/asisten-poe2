@@ -107,6 +107,14 @@ return function(api, core)
 		return group and skill and skill.activeEffect and skill.activeEffect.gemData and group or nil, skill
 	end
 
+	-- A new gem like PoB makes it. data: PoB's entry of the gem.
+	function core.newGem(data, level)
+		return {
+			level = level, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true, statSet = {}, statSetCalcs = {},
+			gemId = data.id, nameSpec = data.name, skillId = data.grantedEffectId, gemData = data,
+		}
+	end
+
 	-- The gem of the main skill in its group, with its place. An item or the weapon can also give a skill: it has no
 	-- gem that the player could raise.
 	local function mainGem(group, skill)
@@ -116,6 +124,8 @@ return function(api, core)
 			end
 		end
 	end
+
+	core.mainGem = mainGem
 
 	-- The higher levels that the character can use, and as `next` the first one that it cannot.
 	local function describeGem(build, group, skill)
@@ -275,10 +285,7 @@ return function(api, core)
 			if not data or not data.grantedEffect.support then
 				error("no such support gem: " .. tostring(add), 0)
 			end
-			table.insert(gems, {
-				level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true, statSet = {}, statSetCalcs = {},
-				gemId = data.id, nameSpec = data.name, skillId = data.grantedEffectId, gemData = data,
-			})
+			table.insert(gems, core.newGem(data, 1))
 		end
 		return outputWithList(build, isFull, group, gems)
 	end

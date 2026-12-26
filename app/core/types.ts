@@ -505,6 +505,20 @@ export type LevelUpAnswer = { ok: true; plan: LevelUpPlan } | { ok: false; messa
 /** mana: what the main skill costs, or null. */
 export type LevelUpNumbers = Omit<TrialNumbers, "weapon"> & { mana: { before: number; after: number } | null };
 
+// ---- Changes that the player made ----------------------------------------------
+
+/** One thing that the player did in the game. place: a slot like the app names it, also "Jewel Socket 1", "Life Flask" and
+ * "Charm". attribute: what the passives on the way become that let the player choose. */
+export type BuildChange = {
+  level?: number;
+  take?: number; attribute?: Attribute;
+  refund?: number;
+  wear?: string; place?: string;
+  takeOff?: string;
+  addSupport?: string; removeSupport?: number;
+  gemLevel?: number;
+};
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {

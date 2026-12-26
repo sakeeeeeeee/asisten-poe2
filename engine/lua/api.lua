@@ -754,7 +754,7 @@ local function rateSocket(build, isFull, item, slotName)
 end
 
 -- The sockets of the passive tree that the character has, with a name for the player.
-local function socketsFor(build, item)
+local function namedSockets(build, item)
 	local nodeIds = {}
 	for nodeId, slot in pairs(item.type == "Jewel" and build.itemsTab.sockets or {}) do
 		if build.spec.allocNodes[nodeId] and build.itemsTab:IsItemValidForSlot(item, slot.slotName) then
@@ -766,6 +766,20 @@ local function socketsFor(build, item)
 	for i, nodeId in ipairs(nodeIds) do
 		table.insert(sockets, { slotName = build.itemsTab.sockets[nodeId].slotName, label = "Jewel Socket " .. i })
 	end
+	return sockets
+end
+
+local function jewelSlot(build, item, label)
+	for _, socket in ipairs(namedSockets(build, item)) do
+		if socket.label == label then
+			return socket.slotName
+		end
+	end
+end
+
+-- The best of those, and how many are left out.
+local function socketsFor(build, item)
+	local sockets = namedSockets(build, item)
 	if #sockets > MOST_SOCKETS then
 		for _, socket in ipairs(sockets) do
 			local ok, rating = pcall(rateSocket, build, loaded.isFull, item, socket.slotName)
@@ -889,10 +903,34 @@ local function essenceType(item)
 	return ESSENCE_TYPES[item.base.type] or item.base.type
 end
 
+-- Gives `work` the loaded build as it is in its file, to change it, with a function that chooses the main skill
+-- of the player in it. Afterwards the loaded build is there again.
+local function withCopy(work)
+	local previous = loaded
+	loaded = nil
+	local ok, result = pcall(function()
+		local build = openBuild(previous.xml)
+		return work(build, function()
+			if previous.skill then
+				applySkill(build, previous.skill)
+			end
+		end)
+	end)
+	loaded = reload(previous)
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 core = {
 	loaded = function()
 		return loaded
 	end,
+	withCopy = withCopy,
+	recalculate = recalculate,
+	wear = wear,
+	jewelSlot = jewelSlot,
 	parseItem = parseItem,
 	unreadLines = unreadLines,
 	lineText = lineText,
@@ -913,5 +951,6 @@ dofile(directory .. "/lookup.lua")(api, core)
 dofile(directory .. "/trade.lua")(api, core)
 dofile(directory .. "/levelup.lua")(api, core)
 dofile(directory .. "/flasks.lua")(api, core)
+dofile(directory .. "/edit.lua")(api, core)
 
 return api
