@@ -29,7 +29,9 @@ nav button[aria-current] .icon { color: var(--accent); }
 .count { margin-left: auto; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--hover); color: var(--text); font-size: 12px; line-height: 20px; text-align: center; font-weight: 400; }
 nav .busy { margin: auto 10px 0; min-height: 40px; }
 nav .pin { padding: 10px 10px 0; border-top: 1px solid var(--line); color: var(--dim); }
-nav .version { padding: 4px 10px 0 38px; font-size: 12px; }
+nav .version { padding: 4px 10px 0; font-size: 12px; }
+.legal { font-size: 11px; line-height: 1.35; }
+nav .legal { margin: 6px 10px 0; }
 main { padding: 24px 32px 48px; min-width: 0; max-width: 1040px; }
 main.wizard { max-width: 760px; margin: 0 auto; padding-top: 40px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
@@ -197,7 +199,7 @@ ol.steps.install .row { margin-top: 8px; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   nav { flex-flow: row wrap; gap: 2px; padding: 8px; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--line); }
-  .brand, nav .busy, nav .version { display: none; }
+  .brand, nav .busy, nav .version, nav .legal { display: none; }
   nav button { width: auto; padding: 6px 9px; gap: 6px; font-size: 14px; }
   nav .icon { width: 16px; height: 16px; }
   nav .pin { border: 0; padding: 7px 9px; align-items: center; }

@@ -17,6 +17,8 @@ export class Komputer {
   readonly documents: string;
   readonly dataDir: string;
   readonly pobDir: string;
+  /** The PoB that came with the app, or null for an app without one. */
+  bundled: string | null = null;
 
   constructor(root: string) {
     this.root = root;
@@ -63,7 +65,7 @@ export function useKomputer() {
   };
   const buka = async (k: Komputer) => {
     const app = await Assistant.start({
-      dataDir: k.dataDir, appData: k.appData, documents: k.documents, programDir: join(k.root, "program"),
+      dataDir: k.dataDir, appData: k.appData, documents: k.documents, programDir: join(k.root, "program"), bundled: k.bundled,
       host: POBHOST, script: BRIDGE, reference: { xml: reference, item: referensi.item },
       watch: { intervalMs: 50, stableMs: 100 },
     });

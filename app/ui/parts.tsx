@@ -98,6 +98,9 @@ export function CodeForm() {
   );
 }
 
+/** Grinding Gear Games asks for this sentence, in these words, in every program for its games. */
+export const NotAffiliated = () => <p class="dim legal" lang="en">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>;
+
 /** Against whom everything is calculated, and lets the player change it. */
 export function Against({ character }: { character: CharacterView }) {
   const { enemy, info } = character;

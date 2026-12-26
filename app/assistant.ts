@@ -23,7 +23,7 @@ import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
-import { choosePob, completeTrees, removeOldCopies } from "./engine/guard.ts";
+import { chooseEngine, completeTrees, readPobVersion, removeOldCopies } from "./engine/guard.ts";
 import { EngineService } from "./engine/service.ts";
 
 type Options = {
@@ -34,6 +34,8 @@ type Options = {
   documents: string;
   /** The folder of this app. */
   programDir: string;
+  /** The folder of the PoB that comes with the app, or null when it has none. */
+  bundled: string | null;
   host: string;
   script: string;
   /** The example build and ring, to try a new version of PoB with. */
@@ -72,6 +74,8 @@ export class Assistant {
   #busy: string | null = null;
   readonly #notices = new Map<Topic, string>();
   #pob: PobStatus = { kind: "missing" };
+  /** The folder of the PoB that the player has installed. */
+  #installed: string | null = null;
   /** The PoB that the engine was started for, or null when there is no engine. */
   #engineFor: { installed: string; pobDir: string; dir: string } | null = null;
   #cleaningUp: Promise<void> = Promise.resolve();
@@ -165,7 +169,7 @@ export class Assistant {
     return this.#change(async () => {
       const isRestarted = await this.#findEngine();
       this.#builds = this.#pob.kind === "ok"
-        ? (await findBuilds({ pobDir: this.#pob.dir, documents: this.#options.documents })).builds
+        ? (await findBuilds({ pobDir: this.#installed, documents: this.#options.documents })).builds
         : [];
       // With old data on the screen the file gets another try.
       if (isRestarted || this.#loaded?.id !== this.#store.state.activeId || this.#notices.has("build")) await this.#loadActive();
@@ -595,27 +599,34 @@ export class Assistant {
 
   /** Finds PoB and starts the engine if this is another PoB than before. Returns whether it did. */
   async #findEngine(): Promise<boolean> {
-    const { appData, programDir, copiesDir, host, script, reference } = this.#options;
-    this.#pob = await findPob({ chosen: this.#store.state.pobDir, appData, programDir });
-    if (this.#pob.kind !== "ok") return false;
-    const installed = `${this.#pob.dir}|${this.#pob.version}`;
+    const { appData, programDir, bundled, copiesDir, host, script, reference } = this.#options;
+    const found = await findPob({ chosen: this.#store.state.pobDir, appData, programDir });
+    this.#installed = found.kind === "ok" ? found.dir : null;
+    const own = bundled && (await readPobVersion(bundled));
+    if (!this.#installed && !own) {
+      this.#pob = found;
+      return false;
+    }
+    const installed = found.kind === "ok" ? `${found.dir}|${found.version}` : "";
     // While an older version is in use, the installed one gets another chance every time.
     if (this.#engineFor?.installed === installed && !this.#notices.has("pob")) return false;
 
+    this.#pob = found.kind === "ok" ? found : { kind: "ok", dir: bundled!, version: own!, isBundled: true };
     this.#setBusy("Menyalakan mesin hitung…");
     try {
-      const choice = await choosePob({
-        installed: this.#pob.dir, copiesDir, host, script, reference,
+      const choice = await chooseEngine({
+        bundled, installed: this.#installed, copiesDir, host, script, reference,
         onNew: () => this.#setBusy("Menyiapkan hitungan dari PoB, sekitar 10 detik. Ini hanya sekali untuk setiap versi PoB."),
       });
-      const isSame = this.#engineFor?.dir === choice.dir && choice.fallback !== null;
+      const isSame = this.#engineFor?.dir === choice.dir && (choice.fallback !== null || choice.isBundled);
       if (!isSame) await this.#service.open(choice.dir);
-      this.#engineFor = { installed, pobDir: this.#pob.dir, dir: choice.dir };
+      this.#engineFor = { installed, pobDir: this.#installed ?? choice.dir, dir: choice.dir };
+      if (choice.isBundled) this.#pob = { kind: "ok", dir: choice.dir, version: choice.version, isBundled: true };
       if (choice.fallback)
         this.#notices.set("pob", `PoB ${choice.fallback.failedVersion} belum bisa dipakai aplikasi ini, jadi hitungannya masih memakai PoB ${choice.version}. Datanya mungkin lama.`);
       else this.#notices.delete("pob");
       this.#craftNames = await this.#service.craftNames();
-      if (choice.isCopy) this.#notices.delete("copy");
+      if (choice.isCopy || choice.isBundled) this.#notices.delete("copy");
       else this.#notices.set("copy", "Salinan PoB tidak bisa dibuat, mungkin karena disk penuh. Aplikasi tetap jalan, tapi tutup dulu aplikasi ini sebelum memperbarui PoB.");
       this.#cleaningUp = removeOldCopies(choice, copiesDir).catch(() => {}); // Then they go next time.
       return !isSame;
@@ -832,6 +843,7 @@ export class Assistant {
       isReady: this.#isReady,
       setup: this.#setupStep(loaded),
       pob: this.#pob,
+      hasPob: this.#installed !== null,
       notices: [...this.#notices.values()],
       busy: this.#busy,
       builds: this.#builds,

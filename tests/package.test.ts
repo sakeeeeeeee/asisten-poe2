@@ -24,7 +24,7 @@ describe("paket untuk pemain", { skip }, () => {
     folder = join(root, "Asisten PoE2");
   });
   after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
-  const { siap } = useJendela(program);
+  const { siap, komputerBaru, buka } = useJendela(program);
 
   test("berisi semua yang dibutuhkan dan tidak lebih", async () => {
     const files = (await readdir(folder, { recursive: true })).map((name) => name.replaceAll("\\", "/"));
@@ -33,11 +33,13 @@ describe("paket untuk pemain", { skip }, () => {
       "resources/app/ui/index.html", "resources/app/engine/pobhost.exe", "resources/app/engine/lua/bridge.lua",
       "resources/app/engine/lua/craft.lua", "resources/app/engine/lua/lookup.lua", "resources/app/engine/lua/trade.lua", "resources/app/engine/lua/levelup.lua", "resources/app/engine/lua/flasks.lua", "resources/app/claude/asisten-poe2.mcpb", "resources/app/icon.ico", "resources/app/LICENSES.txt",
       "resources/app/engine/vendor/LICENSE.md", "resources/app/engine/reference.xml",
+      "resources/app/engine/pob/Launch.lua", "resources/app/engine/pob/LICENSE.md", "resources/app/engine/pob/lua51.dll", "resources/app/engine/pob/TreeData/1_0/tree.lua",
     ]) assert.ok(files.includes(name), `tidak ada: ${name}`);
+    assert.deepEqual(files.filter((name) => /^resources\/app\/engine\/pob\/.*\.(png|zst|exe)$/.test(name)), []);
     assert.deepEqual(files.filter((name) => /node_modules|\.test\.|\.dev|\.superpowers|\.ts$|state\.json/.test(name)), []);
 
     // Nothing of the player who made the zip.
-    const own = files.filter((name) => /^(BACA DULU\.txt|resources\/app\/.*\.(js|cjs|json|lua|xml|html|css))$/.test(name));
+    const own = files.filter((name) => !name.startsWith("resources/app/engine/pob/")).filter((name) => /^(BACA DULU\.txt|resources\/app\/.*\.(js|cjs|json|lua|xml|html|css))$/.test(name));
     for (const name of own) {
       const text = await readFile(join(folder, name), "utf8");
       assert.doesNotMatch(text, /strongest|C:\\+Users|C:\/Users|@gmail/i, name);
@@ -49,5 +51,23 @@ describe("paket untuk pemain", { skip }, () => {
     await salinLaluBuka(jendela, ringFire30);
     await putusan(jendela.page).waitFor();
     assert.equal(await jendela.app.evaluate(({ app }) => app.isPackaged), true);
+  });
+
+  test("tanpa PoB di laptopnya: angkanya sama dengan PoB yang terpasang", async () => {
+    const k = await komputerBaru();
+    await k.simpan("monk", kuat);
+    const { page, app } = await buka(k);
+    assert.equal(await page.getByText("Pasang Path of Building").count(), 0);
+    await page.getByRole("button", { name: /monk/ }).click();
+    await page.getByRole("button", { name: "Pakai Ice Strike" }).click();
+    await page.getByRole("heading", { name: "monk" }).waitFor();
+    await salinLaluBuka({ app, page, k }, ringFire30);
+    await putusan(page).waitFor();
+    const tampil = async (p: typeof page) => p.locator("main").innerText();
+    const jendela = await siap(kuat);
+    await salinLaluBuka(jendela, ringFire30);
+    await putusan(jendela.page).waitFor();
+    assert.equal(await tampil(page), await tampil(jendela.page));
+    assert.match(await page.locator("nav").innerText(), /mesin hitung PoB 0\.28\.1[\s\S]*isn't affiliated with or endorsed by Grinding Gear Games in any way\./);
   });
 });

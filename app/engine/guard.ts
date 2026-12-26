@@ -1,4 +1,5 @@
-// The engine never runs from PoB's own folder. Windows locks the files of a running engine, and
+// The app comes with a PoB of its own, which nothing else touches. A newer one that the player has installed is
+// better: it knows the last patch. But the engine never runs from PoB's own folder. Windows locks the files of a running engine, and
 // PoB's updater then waits for ever to replace them. So the app keeps a copy, in a folder with the
 // version as its name. Every new version is tried out in its copy first; when it does not work,
 // the copy of the version before is used.
@@ -16,6 +17,8 @@ export type PobChoice = {
   fallback: null | { failedVersion: string };
   /** false: there was no room for a copy, so the engine has to run from PoB's own folder. */
   isCopy: boolean;
+  /** The one that came with the app. */
+  isBundled: boolean;
 };
 
 type Options = {
@@ -41,12 +44,31 @@ export async function readPobVersion(dir: string): Promise<string | null> {
   return manifest.match(/<Version\b[^>]*\bnumber="([^"]+)"/)?.[1] ?? null;
 }
 
+/** Whether version a comes after version b, like 0.28.1 after 0.9.12. */
+const isNewer = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true }) > 0;
+
+/** The PoB to calculate with. bundled: the folder of the one that came with the app. It was tried out before it went
+ * into the app, so it is used as it is. installed: the folder of the player's own PoB, or null.
+ * Throws `pob_failed` when there is none that works. */
+export async function chooseEngine({ bundled, installed, ...options }: Omit<Options, "installed"> & { bundled: string | null; installed: string | null }): Promise<PobChoice> {
+  const version = bundled && (await readPobVersion(bundled));
+  if (!version) {
+    if (!installed) throw new AppError("no_pob", "there is no PoB");
+    return choosePob({ ...options, installed });
+  }
+  const own: PobChoice = { dir: bundled, version, fallback: null, isCopy: false, isBundled: true };
+  const newer = installed && (await readPobVersion(installed));
+  if (!newer || !isNewer(newer, version)) return own;
+  const choice = await choosePob({ ...options, installed }).catch(() => null);
+  return choice && isNewer(choice.version, version) ? choice : { ...own, fallback: { failedVersion: newer } };
+}
+
 /** Finds a copy that works, or makes one. Throws `pob_failed` when PoB does not work and there is no older copy. */
 export async function choosePob(options: Options): Promise<PobChoice> {
   const { installed, copiesDir } = options;
   const version = (await readPobVersion(installed)) ?? "?";
   const own = join(copiesDir, version.replace(/[^\w.-]/g, "_"));
-  if ((await readPobVersion(own)) === version) return { dir: own, version, fallback: null, isCopy: true };
+  if ((await readPobVersion(own)) === version) return { dir: own, version, fallback: null, isCopy: true, isBundled: false };
 
   options.onNew?.();
   const candidate = own + NEW;
@@ -56,22 +78,22 @@ export async function choosePob(options: Options): Promise<PobChoice> {
   } catch (error) {
     await rm(candidate, REMOVE).catch(() => {});
     const last = await newestCopy(copiesDir);
-    if (last) return { ...last, fallback: { failedVersion: version }, isCopy: true };
+    if (last) return { ...last, fallback: { failedVersion: version }, isCopy: true, isBundled: false };
     throw new AppError("pob_failed", `PoB ${version} does not work: ${error}`);
   }
   if (!isCopy) {
     await rm(candidate, REMOVE).catch(() => {});
-    return { dir: installed, version, fallback: null, isCopy };
+    return { dir: installed, version, fallback: null, isCopy, isBundled: false };
   }
   await rm(own, REMOVE);
   await rename(candidate, own);
-  return { dir: own, version, fallback: null, isCopy };
+  return { dir: own, version, fallback: null, isCopy, isBundled: false };
 }
 
 /** Call it when no engine runs from an older copy any more. */
-export async function removeOldCopies({ dir, isCopy }: PobChoice, copiesDir: string): Promise<void> {
-  if (!isCopy) return;
-  for (const name of await readdir(copiesDir)) if (join(copiesDir, name) !== dir) await rm(join(copiesDir, name), REMOVE);
+export async function removeOldCopies({ dir, isCopy, isBundled }: PobChoice, copiesDir: string): Promise<void> {
+  if (!isCopy && !isBundled) return;
+  for (const name of await readdir(copiesDir).catch(() => [])) if (join(copiesDir, name) !== dir) await rm(join(copiesDir, name), REMOVE);
 }
 
 /** Adds the passive trees that this build needs and the copy does not have. */

@@ -2,27 +2,35 @@
 import type { ComponentChildren } from "preact";
 import type { PobStatus, SetupStep, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { BuildList, CodeForm, Notices, SkillPicker } from "../parts.tsx";
-
-const ORDER: SetupStep[] = ["pob", "build", "character", "skill"];
+import { BuildList, CodeForm, NotAffiliated, Notices, SkillPicker } from "../parts.tsx";
 
 export function SetupScreen({ view }: { view: View }) {
-  const now = ORDER.indexOf(view.setup);
-  const { character, pob } = view;
+  const { character, pob, hasPob } = view;
+  // An app that comes with its own PoB has nothing to install.
+  const order: SetupStep[] = [...(pob.kind === "ok" && pob.isBundled ? [] : ["pob" as const]), "build", "character", "skill"];
+  const step = (name: SetupStep) => ({ no: order.indexOf(name) + 1, now: order.indexOf(view.setup) });
   return (
     <main class="wizard" data-ready={view.isReady}>
       <Notices view={view} />
       <h1>Siapkan karaktermu</h1>
       <ol class="steps">
-        <Step no={1} now={now} title="Pasang Path of Building PoE2" done={pob.kind === "ok" ? `Ditemukan, versi ${pob.version}` : ""}>
-          <InstallPob pob={pob} />
-        </Step>
-        <Step no={2} now={now} title="Login dan impor karakter di PoB, lalu simpan" done={`${view.builds.length} build tersimpan`}>
+        {order.includes("pob") && (
+          <Step {...step("pob")} title="Pasang Path of Building PoE2" done={pob.kind === "ok" ? `Ditemukan, versi ${pob.version}` : ""}>
+            <InstallPob pob={pob} />
+          </Step>
+        )}
+        <Step {...step("build")} title="Login dan impor karakter di PoB, lalu simpan" done={`${view.builds.length} build tersimpan`}>
+          {!hasPob && (
+            <details>
+              <summary>Path of Building (PoB) belum terpasang di laptop ini. Lihat cara memasangnya</summary>
+              <InstallPob pob={{ kind: "missing" }} />
+            </details>
+          )}
           <ImportSteps />
           <CheckAgain view={view} />
           <CodeForm />
         </Step>
-        <Step no={3} now={now} title="Pilih karakter" done={character ? `${character.name}, ${character.info.className} level ${character.info.level}` : ""}>
+        <Step {...step("character")} title="Pilih karakter" done={character ? `${character.name}, ${character.info.className} level ${character.info.level}` : ""}>
           <BuildList builds={view.builds} />
           <details>
             <summary>Karaktermu tidak ada di daftar?</summary>
@@ -31,23 +39,26 @@ export function SetupScreen({ view }: { view: View }) {
           </details>
           <CodeForm />
         </Step>
-        <Step no={4} now={now} title="Pilih skill utama" done="">
+        <Step {...step("skill")} title="Pilih skill utama" isQuestion done="">
           {character && <SkillPicker key={character.id} character={character} />}
         </Step>
       </ol>
       <p class="dim small" role="status">{view.busy}</p>
+      <NotAffiliated />
     </main>
   );
 }
 
-function Step({ no, now, title, done, children }: { no: number; now: number; title: string; done: string; children: ComponentChildren }) {
+/** isQuestion: what is in the step begins with a question, which then is the title. */
+type StepProps = { no: number; now: number; title: string; done: string; isQuestion?: boolean; children: ComponentChildren };
+
+function Step({ no, now, title, done, isQuestion, children }: StepProps) {
   const state = no - 1 < now ? "done" : no - 1 === now ? "current" : "waiting";
   return (
     <li class={state} aria-current={state === "current" ? "step" : undefined}>
       <span class="no" aria-hidden="true">{state === "done" ? "✓" : no}</span>
       <div>
-        {/* The skill step has its question as the title. */}
-        {!(state === "current" && no === 4) && <h3>{title}</h3>}
+        {!(state === "current" && isQuestion) && <h3>{title}</h3>}
         {state === "done" && <div class="small">{done}</div>}
         {state === "current" && children}
       </div>

@@ -39,14 +39,14 @@ async function cari(files: Record<string, string> | null, chosen: string | null 
 
 test("PoB yang terpasang ditemukan dengan versinya", async () => {
   const { status, appData } = await cari(POB);
-  assert.deepEqual(status, { kind: "ok", dir: join(appData, TERPASANG), version: "0.28.1" });
+  assert.deepEqual(status, { kind: "ok", dir: join(appData, TERPASANG), version: "0.28.1", isBundled: false });
 });
 
 test("folder pilihan pemain didahulukan, dan dilewati kalau sudah tidak ada", async () => {
   const chosen = await tulis(await folderBaru(), POB);
-  assert.deepEqual((await cari(POB, chosen)).status, { kind: "ok", dir: chosen, version: "0.28.1" });
+  assert.deepEqual((await cari(POB, chosen)).status, { kind: "ok", dir: chosen, version: "0.28.1", isBundled: false });
   const { status, appData } = await cari(POB, join(root, "sudah dihapus"));
-  assert.deepEqual(status, { kind: "ok", dir: join(appData, TERPASANG), version: "0.28.1" });
+  assert.deepEqual(status, { kind: "ok", dir: join(appData, TERPASANG), version: "0.28.1", isBundled: false });
 });
 
 test("PoB portable di folder aplikasi", async () => {

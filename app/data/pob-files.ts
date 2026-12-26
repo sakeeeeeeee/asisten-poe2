@@ -28,13 +28,14 @@ async function checkPob(dir: string): Promise<PobStatus> {
   if (await has("first.run")) return { kind: "never-opened" };
   const version = await readPobVersion(dir);
   if (!version || !(await has("lua51.dll")) || !(await has("zlib1.dll"))) return { kind: "incomplete" };
-  return { kind: "ok", dir, version };
+  return { kind: "ok", dir, version, isBundled: false };
 }
 
-/** All builds that PoB can open, the last saved first, and the names of files that are not builds. */
-export async function findBuilds(options: { pobDir: string; documents: string }): Promise<{ builds: BuildFile[]; unreadable: string[] }> {
+/** All builds that PoB can open, the last saved first, and the names of files that are not builds.
+ * pobDir: null when PoB is not installed; there can still be builds from before, or from another computer. */
+export async function findBuilds(options: { pobDir: string | null; documents: string }): Promise<{ builds: BuildFile[]; unreadable: string[] }> {
   // An installed PoB keeps its settings and builds in Documents, a portable one in its own folder.
-  const userDirs = [join(options.documents, "Path of Building (PoE2)"), options.pobDir];
+  const userDirs = [join(options.documents, "Path of Building (PoE2)"), ...(options.pobDir ? [options.pobDir] : [])];
   const chosen = await Promise.all(userDirs.map(readBuildPath));
   const folders = [...chosen.filter((dir) => dir !== null), ...userDirs.map((dir) => join(dir, "Builds"))];
 

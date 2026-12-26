@@ -4,6 +4,7 @@ import { cp, open, readdir, readFile, rename, rm, writeFile } from "node:fs/prom
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packager } from "@electron/packager";
+import { bundlePob } from "./bundle-pob.ts";
 import { zip } from "./zip.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -31,6 +32,7 @@ const [made] = await packager({
 
 const folder = join(OUT, NAME);
 await rename(made, folder);
+await bundlePob(join(ROOT, ".dev/pob-installed"), join(folder, "resources/app/engine/pob"));
 const readme = await readFile(join(ROOT, "packaging/BACA DULU APLIKASI.txt"), "utf8");
 await writeFile(join(folder, "BACA DULU.txt"), readme.replace(/\r?\n/g, "\r\n"));
 

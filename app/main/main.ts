@@ -1,6 +1,6 @@
 // The window around the app. Decides what the screens may ask for, reads the clipboard when the
 // player comes to the window, and keeps everything else out.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -25,6 +25,8 @@ const appData = folder("app-data", app.getPath("appData"));
 const documents = folder("documents", app.getPath("documents"));
 const dataDir = folder("data-dir", join(appData, "Asisten PoE2"));
 const PLACE = join(dataDir, "jendela.json");
+/** Only in the package for the player: while developing, the app takes the PoB that is installed. */
+const BUNDLED = folder("pob", join(ENGINE, "pob"));
 
 app.setName("Asisten PoE2");
 // What the browser part of Electron stores stays apart from the player's data.
@@ -67,6 +69,7 @@ async function start(): Promise<void> {
     assistant = await Assistant.start({
       dataDir, appData, documents,
       programDir: dirname(process.execPath),
+      bundled: existsSync(BUNDLED) ? BUNDLED : null,
       host: join(ENGINE, process.platform === "win32" ? "pobhost.exe" : "pobhost"),
       script: join(ENGINE, "lua/bridge.lua"),
       reference: {

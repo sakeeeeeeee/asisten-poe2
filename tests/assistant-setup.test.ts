@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, open, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
@@ -50,6 +50,35 @@ test("panduan maju langkah demi langkah", async () => {
   await lagi.ready;
   assert.deepEqual([lagi.view.setup, lagi.view.character!.name, lagi.view.character!.history.length], ["done", "strongest", 1]);
   berhasil(await lagi.check(ringFire30));
+});
+
+test("dengan mesin yang disertakan, PoB tidak perlu dipasang", async () => {
+  const k = await komputerBaru();
+  k.bundled = POB_DIR;
+  const app = await buka(k);
+  await app.ready;
+  assert.deepEqual([app.view.setup, app.view.pob, app.view.hasPob], ["build", { kind: "ok", dir: POB_DIR, version: "0.28.1", isBundled: true }, false]);
+  // Copies that an older version of the app made are gone.
+  await app.idle();
+  assert.deepEqual(await readdir(join(k.dataDir, "pob")), []);
+
+  // A build in the usual folder is found without PoB, for example from another computer.
+  await k.simpan("monk", kuat);
+  await app.rescan();
+  assert.deepEqual([app.view.setup, app.view.builds.map((b) => b.name)], ["character", ["monk"]]);
+  await app.addCharacter(k.buildPath("monk"));
+  await app.confirmSkill(ICE_STRIKE);
+  berhasil(await app.check(ringFire30));
+  assert.deepEqual(app.view.notices, []);
+
+  // PoB is installed later, and removed again.
+  await k.pasangPob();
+  await app.rescan();
+  assert.deepEqual([app.view.hasPob, app.view.pob.kind === "ok" && app.view.pob.isBundled], [true, true]);
+  await rm(k.pobDir);
+  await app.rescan();
+  assert.deepEqual([app.view.hasPob, app.view.setup], [false, "done"]);
+  berhasil(await app.check(ringFire30));
 });
 
 test("kode build ditempel sebagai cadangan", async () => {

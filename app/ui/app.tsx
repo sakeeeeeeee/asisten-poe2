@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { ICONS, Mark } from "./icons.tsx";
-import { Notices } from "./parts.tsx";
+import { NotAffiliated, Notices } from "./parts.tsx";
 import { BuyScreen } from "./screens/buy.tsx";
 import { CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
@@ -71,7 +71,8 @@ function App() {
           }} />
           <span>Jendela selalu di atas</span>
         </label>
-        <span class="dim small version">Versi {version}</span>
+        <span class="dim small version">Versi {version}{view.pob.kind === "ok" && `, mesin hitung PoB ${view.pob.version}`}</span>
+        <NotAffiliated />
       </nav>
       <main data-ready={view.isReady}>
         <Notices view={view} />

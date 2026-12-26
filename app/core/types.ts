@@ -578,7 +578,8 @@ export type Snapshot = {
 export type PobStatus =
   /** never-opened: installed, but PoB still has to finish that by itself. not-poe2: PoB for the first game. */
   | { kind: "missing" | "never-opened" | "incomplete" | "not-poe2" }
-  | { kind: "ok"; dir: string; version: string };
+  /** isBundled: the one that came with the app. */
+  | { kind: "ok"; dir: string; version: string; isBundled: boolean };
 
 /** A build that the player saved in PoB. `name` includes the folders below the folder for builds. */
 export type BuildFile = { path: string; name: string; className: string; level: number; savedAt: number };
@@ -666,7 +667,10 @@ export type View = {
   /** false until the app has looked for PoB and the character for the first time. */
   isReady: boolean;
   setup: SetupStep;
+  /** The PoB that the app calculates with. */
   pob: PobStatus;
+  /** Whether PoB is installed, to import a character with. */
+  hasPob: boolean;
   /** For the player, about something that is not as it should be. */
   notices: string[];
   /** What the app is doing now, or null. */
