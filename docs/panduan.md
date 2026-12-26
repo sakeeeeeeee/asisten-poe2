@@ -94,7 +94,9 @@ Peluang tiap stat tidak ditampilkan, karena game tidak membukanya. Setelah menge
 
 Pilih slot, target, dan batas belanja. Tombolnya membuka situs trade resmi dengan pencarian yang sudah terisi. Kamu yang memilih dan membeli.
 
-Pencariannya sengaja ketat, supaya yang tampil benar-benar lebih baik. Kalau hasilnya kosong, turunkan **Lebih baik minimal** atau naikkan batas belanjanya.
+Trade di Path of Exile 2 baru terbuka kalau akunmu punya satu karakter level 25 atau lebih. Sebelum itu pencariannya tetap bisa dibuka, tapi game menolak pembeliannya.
+
+Pencariannya sengaja ketat, supaya yang tampil benar-benar lebih baik. Kalau hasilnya kosong, turunkan **Lebih baik minimal** atau naikkan batas belanjanya. Tanpa batas belanja semua harga ikut tampil, termasuk yang tidak masuk akal.
 
 Kalau senjata yang dicari, aplikasi memilih Physical DPS, Elemental DPS, atau DPS total sesuai skill-mu.
 

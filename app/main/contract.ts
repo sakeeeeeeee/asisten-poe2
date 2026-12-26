@@ -13,6 +13,7 @@ export const LINKS = {
   "claude-download": "https://claude.com/download",
   "trade-guide": "https://maxroll.gg/poe2/resources/trade-in-path-of-exile-2",
   "trade-guide-2": "https://outputlag.com/guides/path-of-exile-2-price-check-trade-site-exiled-exchange-2/",
+  "trade-level": "https://www.pathofexile.com/forum/view-thread/3942709",
 };
 
 export type LinkName = keyof typeof LINKS | `craft-source:${number}`;

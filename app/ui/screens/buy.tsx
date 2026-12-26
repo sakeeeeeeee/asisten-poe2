@@ -83,6 +83,15 @@ export function BuyScreen({ view, openResources }: { view: View; openResources: 
           <span>Harus ada Movement Speed, minimal {thresholds.trade.speed}%</span>
         </label>
       )}
+      {character && character.info.level < thresholds.trade.level && (
+        <div class="notice" role="note">
+          <b>Trade baru terbuka kalau akunmu punya satu karakter level {thresholds.trade.level} atau lebih</b>
+          <p>
+            Karakter ini level {character.info.level}. Kalau belum ada karakter lain yang sudah level {thresholds.trade.level}, game akan menolak pembelianmu.
+            Pencariannya tetap bisa dibuka untuk melihat-lihat.
+          </p>
+        </div>
+      )}
       <article class="card" data-slot={slot} data-target={target} aria-busy={isBusy}>
         {!answer ? <div role="status"><b>Menghitung…</b><p>Mencari stat yang paling menaikkan nilai di slot ini. Biasanya beberapa detik.</p></div>
           : !answer.ok ? <ErrorText>{answer.message}</ErrorText>
@@ -179,18 +188,20 @@ function Guide() {
         <li>Tekan tombol di atas. Situs trade resmi terbuka dengan pencarian yang sudah terisi. Kalau diminta, login dengan akun PoE-mu di situs itu.</li>
         <li>Pilih yang termurah yang masuk akal. Satu item yang jauh lebih murah dari yang lain sering salah harga atau umpan.</li>
         <li>Cek currency dan <b>Gold Fee</b> di kartunya. Gold Fee dibayar dengan gold-mu, di luar harga item.</li>
-        <li>Tekan tombol beli di kartu itu. Game membawamu ke hideout penjual, dan itemnya diberi bingkai ungu.</li>
+        <li>Tekan <b>Travel to Hideout</b> di kartu itu. Game membawamu ke hideout penjual, dan itemnya diberi bingkai ungu.</li>
         <li>
           <b>Sebelum membayar</b>, arahkan kursor ke item itu, tekan <b>Ctrl+C</b>, lalu buka Asisten PoE2. Beli hanya kalau putusannya <span class="PAKAI">PAKAI</span> dan
           harganya masih sama.
         </li>
       </ol>
       <p class="dim small">
-        Cara membeli ini dari panduan pemain untuk patch 1.0, dicek 26 Des 2026. Satu sumber menulis trade baru terbuka di level 25, tapi itu belum dipastikan.
+        Cara membeli ini dari panduan pemain untuk patch 1.0, dicek 26 Des 2026. Syarat level {thresholds.trade.level} ditulis staf Grinding Gear Games di forum resminya, dicek 27 Des
+        2026. Karakter Solo Self-Found tidak bisa trade.
       </p>
       <div class="row small">
         <button class="link" onClick={() => api.openLink("trade-guide")}>maxroll.gg</button>
         <button class="link" onClick={() => api.openLink("trade-guide-2")}>outputlag.com</button>
+        <button class="link" onClick={() => api.openLink("trade-level")}>Forum resmi</button>
       </div>
     </>
   );

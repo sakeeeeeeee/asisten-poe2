@@ -131,9 +131,22 @@ test("panduan membeli selalu ada, dan sumbernya bisa dibuka", async () => {
   const langkah = await page.getByRole("list", { name: "Cara membeli pertama kali" }).getByRole("listitem").allInnerTexts();
   assert.equal(langkah.length, 5);
   assert.match(langkah[4], /^Sebelum membayar, arahkan kursor ke item itu, tekan Ctrl\+C, lalu buka Asisten PoE2\. Beli hanya kalau putusannya PAKAI dan harganya masih sama\.$/);
-  assert.match(await teks(page), /dicek 26 Des 2026\. Satu sumber menulis trade baru terbuka di level 25, tapi itu belum dipastikan\./);
-  for (const nama of ["maxroll.gg", "outputlag.com"]) await page.getByRole("button", { name: nama }).click();
-  assert.deepEqual((await dibuka(jendela)).map((url) => new URL(url).host), ["maxroll.gg", "outputlag.com"]);
+  assert.match(langkah[3], /^Tekan Travel to Hideout di kartu itu\./);
+  assert.match(await teks(page), /dicek 26 Des 2026\. Syarat level 25 ditulis staf Grinding Gear Games di forum resminya, dicek 27 Des 2026\./);
+  for (const nama of ["maxroll.gg", "outputlag.com", "Forum resmi"]) await page.getByRole("button", { name: nama }).click();
+  assert.deepEqual((await dibuka(jendela)).map((url) => new URL(url).host), ["maxroll.gg", "outputlag.com", "www.pathofexile.com"]);
+  // This character is of level 60.
+  assert.equal(await page.getByText("Trade baru terbuka").count(), 0);
+});
+
+test("karakter di bawah level 25 diberi tahu bahwa trade bisa masih terkunci", async () => {
+  const { page } = await siap(dari(LEAGUE, kuat.replace('level="60"', 'level="24"')));
+  await pilihTab(page, "Beli");
+  await page.getByText("Trade baru terbuka kalau akunmu punya satu karakter level 25 atau lebih").waitFor();
+  assert.match(await teks(page), /Karakter ini level 24\./);
+  // Another character of the account can be of that level, and looking is always possible.
+  await tombol(page).waitFor();
+  assert.equal(await tombol(page).isEnabled(), true);
 });
 
 test("Resource menunjuk ke Beli kalau tidak ada langkah craft", async () => {

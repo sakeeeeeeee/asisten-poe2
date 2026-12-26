@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.5.2 (27 Des 2026)
+
+### Diperbaiki
+
+- Item dengan dua rune yang sama bisa dijawab "butuh level 30" padahal di item-nya tertulis level 16. Sekarang syarat level yang tertulis di item yang dipakai.
+- Menu Beli memberi tahu bahwa trade baru terbuka kalau akunmu punya satu karakter level 25 atau lebih, dengan sumbernya di forum resmi.
+
 ## 0.5.1 (26 Des 2026)
 
 ### Diperbaiki

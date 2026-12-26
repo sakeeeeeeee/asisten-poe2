@@ -33,6 +33,40 @@ test("syarat yang kurang dilaporkan dengan angkanya", async () => {
   assert.deepEqual((await compareWith(kuat, body)).slots[0].unmet, []);
 });
 
+/** Two runes in a body armour. The game writes only their sum, and what the item needs with them. */
+const berRune = (level: string, jumlah: number) => `Item Class: Body Armours
+Rarity: Rare
+Test Subject
+Bone Raiment
+--------
+Energy Shield: 79 (augmented)
+${level}--------
+Sockets: S S 
+--------
+Item Level: 21
+--------
+${jumlah}% increased Armour, Evasion and Energy Shield (rune)
+Bonded: +40 to maximum Life (rune)
+--------
++21 to maximum Life
+`;
+
+test("syarat level dengan dua rune: yang tertulis di item yang berlaku", async () => {
+  await load(kuat.replace('level="60"', 'level="18"'));
+  const butuh = async (text: string, options = {}) => (await compare(text, options)).slots[0].unmet.find((u) => u.what === "level")?.needs ?? null;
+  // 32% is two Iron Runes (level 15), or a Lesser one and a Greater one (level 30).
+  assert.equal(await butuh(berRune("--------\nRequires: Level 16, 28 Int\n", 32)), null);
+  assert.equal(await butuh(berRune("--------\nRequires: Level 16, 28 Int\n", 32), { isMatched: true }), null);
+  assert.equal(await butuh(berRune("--------\nRequires: Level 30, 28 Int\n", 32)), 30);
+  // 36% is two Greater Iron Runes, or one of level 15 and a Perfect one.
+  assert.equal(await butuh(berRune("--------\nRequires: Level 30, 28 Int\n", 36)), 30);
+  // The numbers of the item stay the same, whatever runes they are.
+  const es = async (text: string) => (await compare(text)).slots[0].after.EnergyShield;
+  assert.equal(await es(berRune("--------\nRequires: Level 16, 28 Int\n", 32)), await es(berRune("--------\nRequires: Level 30, 28 Int\n", 32)));
+  // Without that line, for example in a text that somebody typed, there is only the guess of PoB.
+  assert.equal(await butuh(berRune("", 28)), null);
+});
+
 test("gear lain yang jadi tidak memenuhi syarat ikut dilaporkan", async () => {
   // Frost Band, in Ring 2, gives 17 of the 38 Intelligence. The body armour needs 41, so it was
   // already short of it, and this ring is not to blame for that.

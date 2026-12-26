@@ -28,10 +28,10 @@ Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.m
 - **Situsnya memang menghitung damage fisik dengan quality 20%, dan damage elemental apa adanya.** Kartu quarterstaff itu tanpa quality: damage fisik 7-28 dengan 1,45 serangan per detik adalah 25,375, dan situs menulis 30,45, tepat 1,2 kalinya. Elemental-nya 64,52, sama dengan apa adanya.
 - **Trade baru terbuka kalau akunnya punya satu karakter level 25 atau lebih.** Pemilik (level 18) mencoba membeli pada 27 Des 2026 dan ditolak dengan pesan bahwa akunnya belum bisa memakai fitur itu. Staf Grinding Gear Games menulis syaratnya di forum resmi ([8 Juni 2026](https://www.pathofexile.com/forum/view-thread/3954788), [4 Juni 2026](https://www.pathofexile.com/forum/view-thread/3942709)): karakter mana pun di akun itu boleh, dan mode SSF tidak bisa trade.
 
-## Bug yang ditemukan saat menguji, belum diperbaiki
+## Bug yang ditemukan saat menguji, diperbaiki di 0.5.2
 
-- **Menu Beli belum memberi tahu bahwa trade butuh karakter level 25.** Panduannya masih menulis "belum dipastikan", dan tombol pencariannya tetap ditawarkan ke karakter di bawah level itu.
-- **Syarat level item yang punya dua rune sama bisa terlalu tinggi.** Teks dari game hanya memuat jumlahnya, misalnya "32% increased Armour, Evasion and Energy Shield (rune)". PoB menebaknya sebagai 14% + 18% (Greater Iron Rune, level 30), padahal bisa juga 16% + 16% (Iron Rune, level 15). Body armour itu tertulis "Requires: Level 16", tapi aplikasi menjawab SIMPAN sampai level 30. Angka nilainya tidak terpengaruh. Usul: kalau teksnya memuat "Requires: Level", angka itu yang dipakai.
+- **Menu Beli tidak memberi tahu bahwa trade butuh karakter level 25.** Sekarang karakter di bawah level itu mendapat pemberitahuan. Tombol pencariannya tetap menyala, karena karakter lain di akun yang sama bisa saja sudah level 25 dan aplikasi tidak tahu.
+- **Syarat level item yang punya dua rune sama bisa terlalu tinggi.** Teks dari game hanya memuat jumlahnya, misalnya "32% increased Armour, Evasion and Energy Shield (rune)". PoB menebaknya sebagai 14% + 18% (Greater Iron Rune, level 30), padahal bisa juga 16% + 16% (Iron Rune, level 15). Body armour itu tertulis "Requires: Level 16", tapi aplikasi menjawab SIMPAN sampai level 30. Sekarang PoB hanya boleh menebak dari rune yang level-nya tidak melebihi yang tertulis (`withRunesOfLevel` di `api.lua`). Angka nilainya tidak berubah.
 
 ## Belum terbukti
 

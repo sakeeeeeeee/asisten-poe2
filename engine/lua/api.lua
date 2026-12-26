@@ -469,6 +469,40 @@ end
 
 -- ---- Items ------------------------------------------------------------------
 
+local function countRunes(item)
+	local count = 0
+	for _, name in ipairs(item.runes or {}) do
+		count = count + (name ~= "None" and 1 or 0)
+	end
+	return count
+end
+
+-- The item of a text on which the game wrote that it needs this level. For more than one rune the game only
+-- writes the sum, and PoB takes two equal ones for a weaker and a stronger one, which would need a higher level.
+-- So PoB now only gets to choose from the runes that do not need more than what is written.
+local function withRunesOfLevel(text, item, level)
+	local all, allowed = data.itemMods.Runes, {}
+	for name, kinds in pairs(all) do
+		local needs = 0
+		for _, kind in pairs(kinds) do
+			needs = math.max(needs, kind.levelReq or 0)
+		end
+		if needs <= level then
+			allowed[name] = kinds
+		end
+	end
+	data.itemMods.Runes = allowed
+	local ok, other = pcall(function()
+		return new("Item"):Item(text)
+	end)
+	data.itemMods.Runes = all
+	if ok and other.base and countRunes(other) == countRunes(item) then
+		item = other
+	end
+	item.requirements.level = level
+	return item
+end
+
 -- Makes a PoB item from the text that the game or PoB copies.
 local function parseItem(text)
 	-- The game adds this section when the character does not meet the requirements.
@@ -482,6 +516,10 @@ local function parseItem(text)
 	local item = new("Item"):Item(text)
 	if not item.base then
 		error({ code = "unknown_base", message = "PoB does not know the base of this item: " .. item.name })
+	end
+	local stated = tonumber(text:match("\nRequires:? Level (%d+)"))
+	if stated and (item.requirements.level or 0) > stated then
+		return withRunesOfLevel(text, item, stated)
 	end
 	return item
 end
