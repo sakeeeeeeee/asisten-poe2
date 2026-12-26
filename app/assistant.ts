@@ -223,8 +223,8 @@ export class Assistant {
       const character = this.#active();
       if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
       const { xml, savedAt, info: { fileSkill } } = this.#loaded;
-      await this.#save(() => Object.assign(character, { skill, fileSkill }));
-      await this.#load(character, xml, savedAt);
+      await this.#load(character, xml, savedAt, { skill, fileSkill });
+      await this.#save(() => {});
     }));
   }
 
@@ -234,15 +234,8 @@ export class Assistant {
       const character = this.#active();
       if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
       if (!ENEMY_CHOICES.includes(enemy)) throw new AppError("bad_params", String(enemy));
-      const before = character.enemy;
-      character.enemy = enemy;
-      try {
-        if ((before ?? "pob") !== enemy) await this.#load(character, this.#loaded.xml, this.#loaded.savedAt);
-      } catch (error) {
-        character.enemy = before; // The numbers are still against that one.
-        throw error;
-      }
-      await this.#save(() => {});
+      if ((character.enemy ?? "pob") !== enemy) await this.#load(character, this.#loaded.xml, this.#loaded.savedAt, { enemy });
+      await this.#save(() => void (character.enemy = enemy));
     }));
   }
 
@@ -719,11 +712,14 @@ export class Assistant {
   }
 
   /** Opens the build in the engine. When that fails, the engine and the app keep the previous one. */
-  async #load(character: Character, xml: string, savedAt: number): Promise<void> {
+  async #load(character: Character, xml: string, savedAt: number, choice: Partial<Pick<Character, "skill" | "fileSkill" | "enemy">> = {}): Promise<void> {
+    const { skill, enemy } = { ...character, ...choice };
     this.#setBusy("Membaca karakter…");
     if (this.#engineFor) await completeTrees(xml, this.#engineFor.pobDir, this.#engineFor.dir).catch(() => {}); // PoB then refuses the build.
     this.#isLoading = true;
-    const info = await this.#service.load(xml, character.skill ?? undefined, character.enemy === "pob" ? undefined : character.enemy).finally(() => (this.#isLoading = false));
+    const info = await this.#service.load(xml, skill ?? undefined, enemy === "pob" ? undefined : enemy).finally(() => (this.#isLoading = false));
+    // Not before the numbers are there: until then the old ones are on the screen, and advice would still be worked out from them.
+    Object.assign(character, choice);
     const question = askForSkill(character, info);
     // The new build has the gear that the player changed. What they did to the shelf is still to come.
     if (this.#loaded?.id !== character.id) this.#done = [];

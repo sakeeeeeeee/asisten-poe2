@@ -104,7 +104,7 @@ type SupportsProps = { support: LevelUpPlan["support"]; tier: number | null; set
 function Supports({ support, tier, setTier }: SupportsProps) {
   if (!support) return <section><h2>Support gem</h2><div class="card"><b>Belum ada skill utama</b><p>Pilih dulu skill utamamu di Karakterku.</p></div></section>;
   const { skill, gems, swaps, additions } = support;
-  const isSilent = (name?: string | null) => gems.some((gem) => gem.name === name && gem.worth === 0);
+  const silent = gems.filter(({ worth }) => worth === 0).map(({ name }) => name);
   const names = [...new Set([...swaps, ...additions].map(({ name }) => name))];
   const offers: Offer[] = names.map((name) => ({ swap: swaps.find((s) => s.name === name), addition: additions.find((s) => s.name === name) }));
   return (
@@ -125,10 +125,11 @@ function Supports({ support, tier, setTier }: SupportsProps) {
           ))}
         </ul>
       )}
+      {silent.length > 0 && <p class="dim small">PoB tidak menghitung efek {silent.join(" dan ")}, jadi aplikasi tidak menyarankan melepasnya. Baca gunanya, lalu putuskan sendiri.</p>}
       {offers.length === 0 && (
         <div class="card"><b>Belum ada yang lebih baik</b><p>Sampai tier ini, tidak ada support gem yang menaikkan nilai minimal 1%.</p></div>
       )}
-      {offers.length > 0 && <div class="stack">{offers.map((offer) => <SupportCard key={(offer.swap ?? offer.addition!).name} {...offer} isOldSilent={isSilent(offer.swap?.replaces)} />)}</div>}
+      {offers.length > 0 && <div class="stack">{offers.map((offer) => <SupportCard key={(offer.swap ?? offer.addition!).name} {...offer} />)}</div>}
     </section>
   );
 }
@@ -136,7 +137,7 @@ function Supports({ support, tier, setTier }: SupportsProps) {
 type Offer = { swap?: SupportAdvice; addition?: SupportAdvice };
 
 /** One card for each support gem, in place of another one and in an empty socket. */
-function SupportCard({ swap, addition, isOldSilent }: Offer & { isOldSilent: boolean }) {
+function SupportCard({ swap, addition }: Offer) {
   const { name, tier, text } = (swap ?? addition)!;
   return (
     <article class="card tight">
@@ -149,7 +150,6 @@ function SupportCard({ swap, addition, isOldSilent }: Offer & { isOldSilent: boo
         {swap && <Way advice={swap}>Menggantikan <b>{swap.replaces}</b></Way>}
         {addition && <Way advice={addition}>Di soket yang kosong</Way>}
       </ul>
-      {isOldSilent && <p class="small TERGANTUNG">PoB tidak melihat efek {swap!.replaces} di hitungan ini. Baca dulu gunanya sebelum menggantinya.</p>}
     </article>
   );
 }

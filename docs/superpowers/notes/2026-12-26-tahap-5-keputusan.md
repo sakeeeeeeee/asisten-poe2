@@ -18,12 +18,12 @@ Yang diputuskan:
 
 - **Hadiah quest ada di data pohon passive** ("Uhtred's Boon" dan lainnya), dan disaring karena tidak memakai poin.
 - **Poin yang bisa dipindah** ditambahkan: passive yang gunanya kurang dari separuh passive terbaik berikutnya. Yang atributnya dibutuhkan gear atau gem lain tidak ditampilkan.
-- **Support yang nilainya persis 0 ditandai "tidak terlihat di hitungan"**, karena biasanya PoB tidak menghitung efeknya. Menggantinya tetap ditampilkan, dengan peringatan.
+- **Support yang nilainya persis 0 ditandai "tidak terlihat di hitungan"**, karena biasanya PoB tidak menghitung efeknya. Sejak 0.5.1 aplikasi tidak menyarankan menggantinya, karena kerugiannya tidak diketahui.
 - **"Berikutnya" diurutkan menurut nilai, bukan biaya.** Flask dan charm punya nilainya sendiri, jadi tidak ikut diurutkan bersama yang lain.
 - **Jewel dengan banyak soket**: semua soket dicoba dengan hitungan cepat, dan tiga yang terbaik dihitung penuh. Tanpa itu satu cek butuh sampai 8 detik di karakter level 100.
 - **Menghapus karakter juga menghapus riwayat dan salinan build-nya** dari folder data. Sebelumnya tertinggal.
 - **Ekstensi Claude mendapat alat ketujuh**, `naik_level`, tanpa menaikkan `PIPE_VERSION`. Ekstensi yang lama tetap jalan, hanya tanpa alat itu.
-- Nomor versi menjadi 0.5.0.
+- Nomor versi menjadi 0.5.0, lalu 0.5.1 untuk dua perbaikan di bawah.
 
 ## Terbukti
 
@@ -32,8 +32,8 @@ Yang diputuskan:
 - **Enam build sungguhan** (pemilik, dan lima publik level 100) tanpa galat: Naik level selesai dalam 0,8 sampai 6,1 detik, dan satu permintaan ke mesin paling lama 0,64 detik.
 - Memilih musuh tidak mengubah life dan tidak memunculkan peringatan beda angka di keenam build itu.
 - **Dipasang dan dibuka di laptop pemilik**, 26 Des 2026 pukul 04.07: karakter, tujuh item di Rak, dan DPS 54 tetap sama. Pilihan musuhnya dibiarkan untuk pemilik.
-- **Satu pertukaran support gem di game sungguhan**, 26 Des 2026 pukul 22.54: Rapid Attacks I menggantikan Cold Attunement di Ice Strike. Setelah diimpor lagi, 12 angka sama dan 0 beda, dengan DPS 162,8 → 171,4 melawan monster level 18. Yang diuji hitungannya, bukan saran teratas aplikasi (lihat Bug yang ditemukan).
-- Tes: 385 lulus, 14 dilewati karena butuh Linux atau Wine.
+- **Satu pertukaran support gem di game sungguhan**, 26 Des 2026 pukul 22.54: Rapid Attacks I menggantikan Cold Attunement di Ice Strike. Setelah diimpor lagi, 12 angka sama dan 0 beda, dengan DPS 162,8 → 171,4 melawan monster level 18. Yang diuji hitungannya, bukan saran teratas aplikasi waktu itu (lihat Bug yang ditemukan).
+- Tes: 385 lulus di 0.5.0 dan 388 di 0.5.1, 14 dilewati karena butuh Linux atau Wine.
 - Semua layar dibandingkan sebelum dan sesudah di 1100 px, dan layar utamanya di 480 px.
 
 ## Belum terbukti
@@ -43,10 +43,10 @@ Yang diputuskan:
 - Flask, charm, dan jewel yang disalin langsung dari game. Yang dites adalah teks buatan dengan format game.
 - Alat `naik_level` di aplikasi Claude yang asli. Ekstensinya perlu dipasang ulang dulu.
 
-## Bug yang ditemukan saat menguji, belum diperbaiki
+## Bug yang ditemukan saat menguji, diperbaiki di 0.5.1
 
-- **Saran untuk musuh lama tetap tampil setelah musuh diganti.** Di "Berikutnya", Elemental Penetration +28,3% masih ada saat DPS sudah dihitung melawan monster level 18, sampai layarnya dibuka ulang. Dugaan dari membaca kode, belum dites: `setEnemy` mencatat musuh baru sebelum build selesai dimuat, jadi saran sempat dihitung dari build lama lalu disimpan sebagai saran musuh baru.
-- **"Berikutnya" menyarankan melepas Crescendo I tanpa peringatan.** Gem itu bernilai 0 karena PoB tidak menghitung efeknya, yaitu pukulan terakhir yang terjadi dua kali. `planSupports` selalu mengganti gem yang nilainya paling kecil, jadi gem seperti ini yang pertama dilepas. Kartunya di Naik level sudah memberi peringatan.
+- **Saran untuk musuh lama tetap tampil setelah musuh diganti.** Di "Berikutnya", Elemental Penetration +28,3% masih ada saat DPS sudah dihitung melawan monster level 18. Penyebabnya terbukti lewat tes: `setEnemy` mencatat pilihan baru sebelum hitungannya selesai, jadi layar meminta saran saat mesin masih memegang angka lama. `confirmSkill` punya masalah yang sama. Sekarang pilihan baru dicatat bersamaan dengan angkanya, di `#load`.
+- **Aplikasi menyarankan melepas Crescendo I.** Gem itu bernilai 0 karena PoB tidak menghitung efeknya, yaitu pukulan terakhir yang terjadi dua kali. `planSupports` selalu mengganti gem yang nilainya paling kecil, jadi gem seperti ini yang pertama dilepas. Sekarang gem yang nilainya persis 0 tidak pernah disarankan untuk diganti.
 
 ## Ide dari pengujian
 

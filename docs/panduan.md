@@ -49,7 +49,7 @@ Yang perlu diingat:
 - Ini satu langkah terbaik dari posisimu sekarang, bukan rencana pohon passive. Untuk rencana lengkap, pakai PoB.
 - Keystone dan Ascendancy tidak disarankan, karena sering mengubah cara main.
 - Efek seperti Movement Speed, mana, stun, dan area tidak masuk nilai.
-- Support yang tertulis "tidak terlihat di hitungan" belum tentu tidak berguna. PoB hanya tidak menghitung efeknya.
+- Support yang tertulis "tidak terlihat di hitungan" belum tentu tidak berguna. PoB hanya tidak menghitung efeknya, jadi aplikasi tidak menyarankan melepasnya. Baca gunanya, lalu putuskan sendiri.
 
 ## Cek item
 

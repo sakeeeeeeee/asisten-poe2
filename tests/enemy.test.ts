@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { BuildInfo, CompareResult } from "../app/core/types.ts";
+import type { BuildInfo, CompareResult, LevelUpAnswer } from "../app/core/types.ts";
 import { sampai, useKomputer } from "./assistant-helpers.ts";
 import { useEngine } from "./compare-helpers.ts";
-import { denganMod, kuat } from "./fixtures/builds.ts";
+import { denganMod, kuat, tambahSkill } from "./fixtures/builds.ts";
 import { ringFire30 } from "./fixtures/items.ts";
 
 // Against whom the numbers are. PoB starts with the hardest boss of the end of the game, whatever the level.
@@ -61,6 +61,34 @@ test("aplikasi menawarkan musuh yang cocok, dan mengingat pilihannya", async () 
   assert.deepEqual([app.view.character!.enemy, app.view.character!.isEnemyTooHard, app.view.character!.info.enemy.kind], ["pob", false, "Pinnacle"]);
   assert.equal((await app.setEnemy("naga" as never)).ok, false);
   assert.equal(app.view.character!.enemy, "pob");
+});
+
+test("selama musuhnya diganti, pilihan baru tidak bercampur dengan angka lama", async () => {
+  const { app } = await siap(rendah);
+  const lama = await app.planLevelUp();
+  const tercampur: string[] = [];
+  let pertama: Promise<LevelUpAnswer> | undefined; // like the screen, which asks as soon as it sees the new enemy
+  app.onChange(({ character }) => {
+    const { enemy, info } = character!;
+    if ((enemy === "monster") !== (info.enemy.kind === "None")) tercampur.push(`${enemy}, ${info.enemy.kind}`);
+    if (enemy === "monster") pertama ??= app.planLevelUp();
+  });
+  await app.setEnemy("monster");
+  assert.deepEqual(tercampur, []);
+  const saran = await pertama!;
+  assert.deepEqual(saran, await app.planLevelUp());
+  assert.notDeepEqual(saran, lama);
+});
+
+test("selama skill-nya diganti juga tidak", async () => {
+  const { app } = await siap(tambahSkill(rendah, "Spark"));
+  const tercampur: string[] = [];
+  app.onChange(({ character }) => {
+    const { skill, skillLabel } = character!;
+    if (skill?.kind !== "skill" || skill.name !== skillLabel) tercampur.push(`${JSON.stringify(skill)}, ${skillLabel}`);
+  });
+  assert.deepEqual(await app.confirmSkill({ kind: "skill", name: "Spark", nth: 1 }), { ok: true });
+  assert.deepEqual([tercampur, app.view.character!.skillLabel], [[], "Spark"]);
 });
 
 test("karakter di akhir game tidak ditawari", async () => {

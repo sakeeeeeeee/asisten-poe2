@@ -4,7 +4,8 @@ import { dukung, kuat } from "./fixtures/builds.ts";
 import { pilihTab, teks, useJendela } from "./window-helpers.ts";
 
 const { siap } = useJendela();
-const rendah = dukung(kuat, "Ice Strike", "Rapid Attacks I").replace('level="60"', 'level="18"');
+// PoB does not count what Crescendo does.
+const rendah = dukung(dukung(kuat, "Ice Strike", "Crescendo I"), "Ice Strike", "Rapid Attacks I").replace('level="60"', 'level="18"');
 
 test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () => {
   const { page } = await siap(rendah);
@@ -40,6 +41,9 @@ test("Naik level: passive dan support dengan angka, jalur, dan tier", async () =
   assert.ok((await kartu.count()) >= 2);
   for (const isi of await kartu.allInnerTexts()) assert.match(isi, /Nilai \+\d+,\d%/);
   assert.match(await page.getByRole("list", { name: "Support yang terpasang di Ice Strike" }).innerText(), /Rapid Attacks I/);
+  assert.match(await teks(page), /PoB tidak menghitung efek Crescendo I, jadi aplikasi tidak menyarankan melepasnya/);
+  assert.ok(await page.getByText("Menggantikan Rapid Attacks I").count() > 0);
+  assert.equal(await page.getByText("Menggantikan Crescendo I").count(), 0);
   await page.getByLabel("Tier paling tinggi").selectOption("5");
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
   assert.equal(await page.getByLabel("Tier paling tinggi").inputValue(), "5");

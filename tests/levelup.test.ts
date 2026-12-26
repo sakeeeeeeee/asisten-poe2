@@ -68,6 +68,17 @@ test("support: tier lebih tinggi, dan versi lebih tinggi mengganti versi lamanya
   assert.ok(!s!.additions.some((a) => a.name === "Lama II"));
 });
 
+test("support: gem yang tidak terlihat di hitungan tidak disarankan untuk dilepas", () => {
+  // What PoB does not count could still be the best gem that the player has.
+  const mesin: Mesin = (trial) => mesinGem(trial.remove === 4 ? { add: trial.add } : trial);
+  const diam = { index: 4, name: "Diam I", tier: 1, family: "Diam" };
+  const { support: s } = rencana({ passives: [], refunds: [], skill: { ...SKILL, gems: [diam, ...SKILL.gems] } }, mesin);
+  assert.deepEqual(s!.gems[0], { name: "Diam I", worth: 0 });
+  assert.deepEqual(s!.swaps.map((a) => [a.name, a.replaces, a.score]), [["Baru I", "Lama I", 9], ["Biasa I", "Lama I", 1]]);
+  const { support: hanyaDiam } = rencana({ passives: [], refunds: [], skill: { ...SKILL, gems: [diam] } }, mesin);
+  assert.deepEqual([hanyaDiam!.swaps, hanyaDiam!.additions.map((a) => a.name)], [[], ["Baru I", "Biasa I"]]);
+});
+
 test("support: skill tanpa support hanya mendapat tambahan", () => {
   const { support: s } = rencana({ passives: [], refunds: [], skill: { ...SKILL, gems: [] } }, mesinGem);
   assert.deepEqual([s!.gems, s!.swaps, s!.additions.map((a) => a.name)], [[], [], ["Baru I", "Biasa I"]]);

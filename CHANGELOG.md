@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.5.1 (26 Des 2026)
+
+### Diperbaiki
+
+- Setelah musuh diganti, "Berikutnya" masih menampilkan saran untuk musuh yang lama sampai layarnya dibuka ulang. Hal yang sama bisa terjadi setelah skill utama diganti.
+- Aplikasi menyarankan melepas support gem yang efeknya tidak dihitung PoB, misalnya Crescendo I. Sekarang yang diganti hanya gem yang nilainya memang terhitung, dan Naik level menyebut gem mana yang tidak dihitung.
+
 ## 0.5.0 (26 Des 2026)
 
 ### Baru

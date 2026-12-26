@@ -67,8 +67,9 @@ function* planSupports(
   const additions = best(added.filter(({ support }) => !gems.some(({ family }) => family === support.family))
     .flatMap(({ support, result }) => describe(support, null, result)));
 
-  // The best ones in place of the one that does the least, and higher versions in place of their own.
-  const weakest = gems.map((gem, i) => ({ ...gem, worth: worths[i] ?? Infinity })).sort((a, b) => a.worth - b.worth)[0];
+  // The best ones in place of the one that does the least, and higher versions in place of their own. A gem that adds
+  // exactly nothing is one that PoB does not count, so nobody knows what the player would lose with it.
+  const weakest = gems.flatMap((gem, i) => (worths[i] ? [{ ...gem, worth: worths[i] }] : [])).sort((a, b) => a.worth - b.worth)[0];
   const scoreOf = (result: Result) => worthOf(result)?.score ?? -Infinity;
   const candidates = !weakest ? [] : [
     ...added.filter(({ support }) => !gems.some(({ family }) => family === support.family))
