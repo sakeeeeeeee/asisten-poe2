@@ -5,7 +5,7 @@ Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.m
 ## Keputusan yang mengubah rencana
 
 - **Senjata serangan dicari dengan Physical DPS, Elemental DPS, atau DPS total**, bukan selalu DPS total 10% di atas senjata sekarang. Mesin mengukur seberapa besar tiap jenis damage menaikkan nilai untuk skill pemain, di setiap item dasar, lalu memakai batas dari item dasar yang paling jelek. "Lebih baik minimal" sekarang juga berlaku untuk senjata.
-- **DPS di situs trade dianggap memakai quality 20%.** Batas damage fisiknya dikali 1,2, supaya item dengan quality 0 tetap lebih baik apa adanya. Dasarnya kode Exiled Exchange 2, yang mencari di situs yang sama. Belum dicek langsung di kartu item situsnya.
+- **DPS di situs trade dianggap memakai quality 20%.** Batas damage fisiknya dikali 1,2, supaya item dengan quality 0 tetap lebih baik apa adanya. Dasarnya kode Exiled Exchange 2, yang mencari di situs yang sama. Terbukti di kartu item situsnya pada 26 Des 2026.
 - **Bobot tiap stat diukur di dua angka, dan yang paling kecil yang dipakai.** Resistance tidak naik lurus: di build uji level 60, +35% Cold Resistance menambah 11,5% nilai, tapi +20% hanya 2,7%.
 - **Yang ditopang gear lama jadi syarat wajib**: atribut untuk gem dan gear lain, dan resistance yang sudah penuh. Dipakai stat total milik situsnya (`pseudo_total_...`), yang menghitung semua baris item.
 - **Batas atribut dihitung tanpa gear yang diganti.** Gear itu bisa jadi yang memberi Strength untuk item lain.
@@ -23,12 +23,14 @@ Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.m
 - Dua yang meleset nilainya 2,1% dan 2,5%, bukan lebih jelek dari gear lama.
 - Satu slot selesai dalam 0,3 sampai 7 detik. Yang paling lama adalah amulet Sorceress level 100.
 - **Satu ring dari hasil pencarian sungguhan ternyata PAKAI**, 26 Des 2026: pencarian Ring 1 (minimal +5%, melawan monster level 18) menemukan lebih dari 2.000 ring. Item pertamanya punya jumlah 6,9 di situs, dan aplikasi menilainya +8,8% (DPS +9,0%, ketahanan +8,6%). Teksnya ditulis ulang dari layar, bukan disalin dari game.
+- **Satu quarterstaff dari hasil pencarian sungguhan juga PAKAI**, 26 Des 2026: pencarian Weapon 1 (DPS minimal 80,9) menemukan 700 item. Yang dicek berharga 1 Exalted Orb dan Gold Fee 4.233, dengan DPS 94,98 di situs. Aplikasi menilainya +23,2% (DPS +46,5%).
+- **Situsnya memang menghitung damage fisik dengan quality 20%, dan damage elemental apa adanya.** Kartu quarterstaff itu tanpa quality: damage fisik 7-28 dengan 1,45 serangan per detik adalah 25,375, dan situs menulis 30,45, tepat 1,2 kalinya. Elemental-nya 64,52, sama dengan apa adanya.
 
 ## Belum terbukti
 
-- `edps` dan syarat resistance belum dibuka di situsnya, dan quality 20% belum terlihat langsung di kartu itemnya.
+- `edps` dan syarat resistance belum dibuka di situsnya.
 - Item sungguhan dari situsnya. Tidak ada tombol salin di sana, jadi teksnya harus diketik ulang atau disalin di toko penjual.
-- **Ctrl+C di toko penjual, nama tombol belinya, dan level berapa trade terbuka.** Belum ada pembelian yang dilakukan. Panduan di layar berasal dari panduan pemain.
+- **Ctrl+C di toko penjual, dan level berapa trade terbuka.** Tombol di kartu itemnya bernama "Travel to Hideout", tapi belum pernah ditekan. Belum ada pembelian yang dilakukan. Panduan di layar berasal dari panduan pemain.
 
 ## Dibiarkan
 
