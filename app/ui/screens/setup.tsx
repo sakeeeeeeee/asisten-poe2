@@ -2,9 +2,10 @@
 import type { ComponentChildren } from "preact";
 import type { PobStatus, SetupStep, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { BuildList, CodeForm, NotAffiliated, Notices, SkillPicker } from "../parts.tsx";
+import { BuildList, CodeForm, CreateForm, NotAffiliated, Notices, SkillPicker } from "../parts.tsx";
 
-export function SetupScreen({ view }: { view: View }) {
+/** onCreated: the player has made a character here, and goes on by filling it in. */
+export function SetupScreen({ view, onCreated }: { view: View; onCreated: () => void }) {
   const { character, pob, hasPob } = view;
   // An app that comes with its own PoB has nothing to install.
   const order: SetupStep[] = [...(pob.kind === "ok" && pob.isBundled ? [] : ["pob" as const]), "build", "character", "skill"];
@@ -19,10 +20,15 @@ export function SetupScreen({ view }: { view: View }) {
             <InstallPob pob={pob} />
           </Step>
         )}
-        <Step {...step("build")} title="Login dan impor karakter di PoB, lalu simpan" done={`${view.builds.length} build tersimpan`}>
+        <Step {...step("build")} title="Buat karakter, atau impor lewat PoB" done={`${view.builds.length} build tersimpan`}>
+          <h4>Buat di sini</h4>
+          <p class="dim small">Pilih class dan level, lalu isi gear, gem, dan passive-mu. Tidak butuh program lain.</p>
+          <CreateForm onCreated={onCreated} />
+          <h4>Atau impor lewat Path of Building (PoB)</h4>
+          <p class="dim small">Lebih cepat untuk karakter yang sudah jauh, karena semuanya terisi dari akunmu.</p>
           {!hasPob && (
             <details>
-              <summary>Path of Building (PoB) belum terpasang di laptop ini. Lihat cara memasangnya</summary>
+              <summary>PoB belum terpasang di laptop ini. Lihat cara memasangnya</summary>
               <InstallPob pob={{ kind: "missing" }} />
             </details>
           )}
@@ -36,6 +42,10 @@ export function SetupScreen({ view }: { view: View }) {
             <summary>Karaktermu tidak ada di daftar?</summary>
             <ImportSteps />
             <CheckAgain view={view} />
+          </details>
+          <details>
+            <summary>Buat karakter baru tanpa PoB</summary>
+            <CreateForm onCreated={onCreated} />
           </details>
           <CodeForm />
         </Step>

@@ -8,12 +8,13 @@ import { BuyScreen } from "./screens/buy.tsx";
 import { CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
 import { ClaudeScreen } from "./screens/claude.tsx";
+import { EditScreen } from "./screens/edit.tsx";
 import { LevelUpScreen } from "./screens/levelup.tsx";
 import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
 
-const TABS = { character: "Karakterku", levelup: "Naik level", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
+const TABS = { character: "Karakterku", levelup: "Naik level", edit: "Ubah karakter", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
 type Tab = keyof typeof TABS;
 
 function App() {
@@ -38,7 +39,7 @@ function App() {
     return () => stops.forEach((stop) => stop());
   }, []);
 
-  // Ctrl+1 to Ctrl+7, in the order of the menu.
+  // Ctrl+1 to Ctrl+8, in the order of the menu.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const tab = event.ctrlKey && !event.altKey && !event.shiftKey ? (Object.keys(TABS) as Tab[])[Number(event.key) - 1] : undefined;
@@ -52,7 +53,7 @@ function App() {
 
   if (!view?.isReady) return <main class="wizard"><h1>Asisten PoE2</h1><p role="status">{view?.busy ?? "Membuka…"}</p></main>;
   const { character } = view;
-  if (view.setup !== "done" || !character) return <SetupScreen view={view} />;
+  if (view.setup !== "done" || !character) return <SetupScreen view={view} onCreated={() => setTab("edit")} />;
   return (
     <div class="shell">
       <nav aria-label="Menu">
@@ -77,6 +78,7 @@ function App() {
       <main data-ready={view.isReady}>
         <Notices view={view} />
         {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={setTab} />}
+        {tab === "edit" && <EditScreen key={character.id} character={character} />}
         {tab === "levelup" && <LevelUpScreen key={character.id} character={character} />}
         {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
         {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}

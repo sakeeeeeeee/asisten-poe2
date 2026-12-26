@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { Attribute, BuildChange, CharacterView, FindAnswer, FoundPassive } from "../core/types.ts";
 import { api } from "./bridge.ts";
-import { ErrorText, useAnswer } from "./parts.tsx";
+import { ErrorText, useAnswer, useDraft } from "./parts.tsx";
 
 type DidProps = {
   changes: BuildChange[];
@@ -32,6 +32,52 @@ export function Did({ changes, what, shelfId, label, isLink, isDisabled, onDone,
   );
 }
 
+type Change = { changes: BuildChange[]; what: string };
+type ChoiceProps<T extends string | number> = {
+  value: T;
+  options: { value: T; text: string }[];
+  /** What the choice means for the character. */
+  change: (value: T) => Change;
+  /** When there is no text next to it. */
+  label?: string;
+  class?: string;
+};
+
+/** A choice that is saved at once, and that shows what the player chose while that is going on. */
+export function Choice<T extends string | number>({ value, options, change, label, class: className }: ChoiceProps<T>) {
+  const [draft, setDraft] = useDraft<string | number>(value);
+  const [error, run, isBusy] = useAnswer();
+  return (
+    <>
+      <select class={className} aria-label={label} value={draft} disabled={isBusy} onChange={async (e) => {
+        const chosen = options[e.currentTarget.selectedIndex].value;
+        const { changes, what } = change(chosen);
+        setDraft(chosen);
+        if (!(await run(() => api.edit(changes, what)))) setDraft(value);
+      }}>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.text}</option>)}
+      </select>
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
+/** The same for yes or no. */
+export function Tick({ isOn, change }: { isOn: boolean; change: (isOn: boolean) => Change }) {
+  const [draft, setDraft] = useDraft(isOn);
+  const [error, run, isBusy] = useAnswer();
+  return (
+    <>
+      <input type="checkbox" checked={draft} disabled={isBusy} onChange={async (e) => {
+        const { changes, what } = change(e.currentTarget.checked);
+        setDraft(e.currentTarget.checked);
+        if (!(await run(() => api.edit(changes, what)))) setDraft(isOn);
+      }} />
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
 /** The last thing that the player told the app, to take it back. */
 export function LastChange({ character: { undo } }: { character: CharacterView }) {
   const [error, run, isBusy] = useAnswer();
@@ -50,21 +96,15 @@ const actName = (act: number) => (act === 7 ? "Endgame" : `Act ${act}`);
 
 /** Every act takes something off the resistances, and only the player knows how far the character is. */
 function ActChoice({ act, guess }: { act: number; guess: number }) {
-  const [error, run, isBusy] = useAnswer();
-  const change = (act: number) => run(() => api.edit([{ act }], `Pindah ke ${actName(act)}`));
+  const change = (act: number): Change => ({ changes: [{ act }], what: `Pindah ke ${actName(act)}` });
   return (
     <>
       <label class="row small dim">Sampai di
-        <select value={act} disabled={isBusy} onChange={(e) => void change(Number(e.currentTarget.value))}>
-          {ACTS.map((n) => <option key={n} value={n}>{actName(n)} (resist {n === 1 ? "0" : `−${10 * (n - 1)}`}%)</option>)}
-        </select>
+        <Choice value={act} change={change} options={ACTS.map((n) => ({ value: n, text: `${actName(n)} (resist ${n === 1 ? "0" : `−${10 * (n - 1)}`}%)` }))} />
       </label>
       {guess > act && (
-        <span class="small">
-          Dari jumlah passive-mu, kamu mungkin sudah di {actName(guess)}. <button class="link" disabled={isBusy} onClick={() => change(guess)}>Ya, ganti ke {actName(guess)}</button>
-        </span>
+        <span class="small">Dari jumlah passive-mu, kamu mungkin sudah di {actName(guess)}. <Did isLink {...change(guess)}>Ya, ganti ke {actName(guess)}</Did></span>
       )}
-      <ErrorText>{error}</ErrorText>
     </>
   );
 }

@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildChange, BuildInfo, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundPassive, GearDetail, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -137,6 +137,25 @@ export class EngineService {
   /** The build file with these changes. The build that is open stays as it is. Fails with `bad_change`. */
   editBuild(changes: BuildChange[]): Promise<string> {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "editBuild", { changes }) });
+  }
+
+  /** What there is to change by hand. */
+  describeBuild(): Promise<BuildParts> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "describeBuild") });
+  }
+
+  /** Skill gems with these words in their name, or supports for the skill at `group`. */
+  findGems(query: string, group?: number): Promise<{ gems: FoundGem[]; more: number }> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "findGems", { query, group }) });
+  }
+
+  startOptions(): Promise<StartOptions> {
+    return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "startOptions") });
+  }
+
+  /** The build file of a character with nothing yet. */
+  newBuild(params: { className: string; level: number; act: number }): Promise<string> {
+    return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "newBuild", params) });
   }
 
   /** Passives with these words in their name or in what they do, the closest first. */

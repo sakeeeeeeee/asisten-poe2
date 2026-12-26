@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { describeEnemy, formatDate } from "../core/messages.ts";
 import { formatNumber } from "../core/numbers.ts";
-import { type Answer, type BuildFile, type CharacterView, type Dps, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type View } from "../core/types.ts";
+import { type Answer, type BuildFile, type CharacterView, type Dps, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type StartOptions, type View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 
 /** What is not as it should be, above every screen. */
@@ -95,6 +95,48 @@ export function CodeForm() {
       <button disabled={isBusy} onClick={() => run(() => api.addFromCode(name, code))}>Pakai kode ini</button>
       <ErrorText>{error}</ErrorText>
     </details>
+  );
+}
+
+/** Makes a character without PoB. onCreated: the player goes on by filling it in. */
+export function CreateForm({ onCreated }: { onCreated: () => void }) {
+  const [start, setStart] = useState<StartOptions | null>(null);
+  const [name, setName] = useState("");
+  const [className, setClass] = useState("");
+  const [level, setLevel] = useState("1");
+  const [chosenAct, setAct] = useState<number | null>(null);
+  const [error, run, isBusy] = useAnswer();
+  useEffect(() => {
+    let isCurrent = true;
+    api.startOptions().then((answer) => isCurrent && answer.ok && setStart(answer.options), () => {});
+    return () => void (isCurrent = false);
+  }, []);
+  const number = /^\d{1,3}$/.test(level) ? Number(level) : 0;
+  const isGood = number >= 1 && number <= 100;
+  const act = chosenAct ?? Math.max(1, start?.actLevels.filter((from) => from <= number).length ?? 1);
+  return (
+    <form class="create" onSubmit={async (e) => {
+      e.preventDefault();
+      if (await run(() => api.createCharacter({ name, className, level: number, act }))) onCreated();
+    }}>
+      <div class="wishes">
+        <label>Nama karakter <input value={name} onInput={(e) => setName(e.currentTarget.value)} /></label>
+        <label>Class
+          <select value={className} onChange={(e) => setClass(e.currentTarget.value)}>
+            <option value="" disabled>{start ? "Pilih…" : "Memuat…"}</option>
+            {start?.classes.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+          </select>
+        </label>
+        <label>Level <input class="amount" inputMode="numeric" value={level} aria-invalid={!isGood} onInput={(e) => setLevel(e.currentTarget.value.trim())} /></label>
+        <label>Sampai di
+          <select value={act} onChange={(e) => setAct(Number(e.currentTarget.value))}>
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n === 7 ? "Endgame" : `Act ${n}`}</option>)}
+          </select>
+        </label>
+      </div>
+      <button class="main" disabled={isBusy || !className || !isGood}>{isBusy ? "Membuat…" : "Buat karakter"}</button>
+      <ErrorText>{error}</ErrorText>
+    </form>
   );
 }
 

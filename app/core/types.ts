@@ -557,6 +557,10 @@ export type BuildParts = {
   taken: { id: number; name: string; points: number; isAscendancy: boolean }[];
 };
 
+export type PartsAnswer = { ok: true; parts: BuildParts } | { ok: false; message: string };
+export type StartAnswer = { ok: true; options: StartOptions } | { ok: false; message: string };
+export type NewCharacter = { name: string; className: string; level: number; act: number };
+
 /** level: the highest that the character can use. */
 export type FoundGem = { id: string; name: string; text: string; level: number; maxLevel: number };
 export type GemsAnswer = { ok: true; gems: FoundGem[]; more: number } | { ok: false; message: string };
@@ -587,6 +591,8 @@ export type UndoStep = {
   xml: string;
   savedAt: number;
   editedAt?: number;
+  /** The main skill before, when the change also changed that. */
+  skill?: SkillChoice | null;
   /** The item that the change took from the shelf. */
   shelfItem?: ShelfItem;
 };

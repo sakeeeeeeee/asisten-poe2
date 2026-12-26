@@ -8,13 +8,13 @@ import type { CharacterView, LevelUpPlan, Resist, Snapshot, View } from "../../c
 import { api } from "../bridge.ts";
 import { LastChange, LevelBar } from "../changes.tsx";
 import { Arrow } from "../icons.tsx";
-import { Against, BuildList, CodeForm, Confirm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
+import { Against, BuildList, CodeForm, Confirm, CreateForm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
 
 const RESISTS: Resist[] = ["Fire", "Cold", "Lightning", "Chaos"];
 const HITS = ["Physical", ...RESISTS] as const;
 const HISTORY_SHOWN = 8;
 
-type Props = { view: View; character: CharacterView; open: (tab: NextStep["tab"]) => void };
+type Props = { view: View; character: CharacterView; open: (tab: NextStep["tab"] | "edit") => void };
 
 export function CharacterScreen({ view, character, open }: Props) {
   const [isSwitching, setSwitching] = useState(false);
@@ -33,11 +33,11 @@ export function CharacterScreen({ view, character, open }: Props) {
       </div>
       <p class="dim small">
         {character.isEdited ? `Diperbarui di aplikasi ini, ${formatDate(character.savedAt)}.` : `Data per ${formatDate(character.savedAt)}.`} Kalau
-        ada yang berubah di game, catat di Naik level atau Cek item, atau impor lagi di PoB lalu Save.
+        ada yang berubah di game, catat di Naik level, Cek item, atau Ubah karakter. Bisa juga impor lagi di PoB lalu Save.
       </p>
       <LevelBar character={character} />
       <LastChange character={character} />
-      {isSwitching && <Characters view={view} active={character} />}
+      {isSwitching && <Characters view={view} active={character} onCreated={() => open("edit")} />}
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
 
@@ -168,7 +168,7 @@ function SkillChanged({ character }: { character: CharacterView }) {
   );
 }
 
-function Characters({ view, active }: { view: View; active: CharacterView }) {
+function Characters({ view, active, onCreated }: { view: View; active: CharacterView; onCreated: () => void }) {
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   return (
     <div class="card">
@@ -179,6 +179,8 @@ function Characters({ view, active }: { view: View; active: CharacterView }) {
           <button class="link danger end" aria-label={`Hapus ${name} dari aplikasi`} onClick={() => setRemoving({ id, name })}>Hapus</button>
         </div>
       ))}
+      <h2>Buat karakter baru</h2>
+      <CreateForm onCreated={onCreated} />
       <h2>Tambah dari build yang tersimpan di PoB</h2>
       <BuildList builds={view.builds} />
       <CodeForm />

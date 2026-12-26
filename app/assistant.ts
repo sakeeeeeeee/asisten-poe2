@@ -14,8 +14,8 @@ import { formatDate, messageFor } from "./core/messages.ts";
 import { decodeBuildCode } from "./core/build-code.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildChange, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, FindAnswer, Focus, GearDetail, ItemVerdict, LevelUpAnswer, LevelUpPlan, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, UndoStep, View,
+  Answer, BuildChange, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, FindAnswer, Focus, GearDetail, GemsAnswer, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PobStatus, Resources, ShelfView,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, ENEMY_CHOICES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -205,6 +205,26 @@ export class Assistant {
     });
   }
 
+  /** What a new character can be. */
+  async startOptions(): Promise<StartAnswer> {
+    try {
+      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+      return { ok: true, options: await this.#service.startOptions() };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Makes a character with only a class and a level, which the player fills in here. */
+  createCharacter({ name, className, level, act }: NewCharacter): Promise<Answer> {
+    return this.#answer(async () => {
+      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+      const xml = await this.#service.newBuild({ className, level, act });
+      const savedAt = Date.now();
+      await this.#add(name.trim() || className, { kind: "code", savedAt }, xml, savedAt, undefined, true);
+    });
+  }
+
   activate(id: string): Promise<Answer> {
     return this.#answer(() => this.#activate(id));
   }
@@ -260,7 +280,11 @@ export class Assistant {
       const xml = await this.#service.editBuild(changes);
       const step: UndoStep = { what: what.slice(0, 200), xml: loaded.xml, savedAt: loaded.savedAt, editedAt: character.editedAt, shelfItem };
       const now = Math.max(Date.now(), loaded.savedAt + 1);
-      await this.#load(character, xml, now, { editedAt: now }, true);
+      // The first skill of a character becomes its main skill, which only the new file says.
+      const before = character.skill;
+      const isNew = changes.some(({ addSkill }) => addSkill) && isSameSkill(character.skill, loaded.info.fileSkill);
+      await this.#load(character, xml, now, { editedAt: now, ...(isNew ? { skill: null } : {}) }, true);
+      if (!isSameSkill(before, character.skill)) step.skill = before;
       this.#undo = [...this.#undo, step].slice(-MOST_UNDO);
       this.#notices.delete("replaced");
       await this.#write(() => this.#store.saveUndo(character.id, this.#undo));
@@ -275,7 +299,7 @@ export class Assistant {
       const loaded = this.#loaded;
       const step = this.#undo.at(-1);
       if (!character || !loaded || !step) throw new AppError("nothing_to_undo", "there is no change");
-      await this.#load(character, step.xml, step.savedAt, { editedAt: step.editedAt }, true);
+      await this.#load(character, step.xml, step.savedAt, { editedAt: step.editedAt, ...(step.skill === undefined ? {} : { skill: step.skill }) }, true);
       this.#undo = this.#undo.slice(0, -1);
       await this.#write(async () => {
         await this.#store.removeSnapshot(character.id, loaded.savedAt);
@@ -290,6 +314,24 @@ export class Assistant {
   async findPassives(query: string): Promise<FindAnswer> {
     try {
       return { ok: true, ...(await this.#forCharacter(() => this.#service.findPassives(String(query).slice(0, 100)))) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** What the player can change by hand. */
+  async describeBuild(): Promise<PartsAnswer> {
+    try {
+      return { ok: true, parts: await this.#forCharacter(() => this.#service.describeBuild()) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Skill gems by name, or supports for the skill at `group`. */
+  async findGems(query: string, group?: number): Promise<GemsAnswer> {
+    try {
+      return { ok: true, ...(await this.#forCharacter(() => this.#service.findGems(String(query).slice(0, 100), group))) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }
@@ -689,14 +731,15 @@ export class Assistant {
     }
   }
 
-  async #add(name: string, source: Character["source"], xml: string, savedAt: number, signature?: string): Promise<void> {
+  /** isOwn: made in this app, against an enemy of its own level. */
+  async #add(name: string, source: Character["source"], xml: string, savedAt: number, signature?: string, isOwn = false): Promise<void> {
     await this.#change(async () => {
       if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
-      const character: Character = { id: randomUUID(), name, source, skill: null, fileSkill: null, focus: "seimbang", league: "" };
+      const character: Character = { id: randomUUID(), name, source, skill: null, fileSkill: null, focus: "seimbang", league: "", ...(isOwn ? { enemy: "monster" } : {}) };
       const previous = this.#active();
       this.#stopWatching();
       try {
-        await this.#load(character, xml, savedAt);
+        await this.#load(character, xml, savedAt, {}, isOwn);
       } catch (error) {
         // The engine still has the previous character.
         if (previous) this.#watch(previous, "");
@@ -800,9 +843,14 @@ export class Assistant {
     this.#isLoading = true;
     const info = await this.#service.load(xml, skill ?? undefined, enemy === "pob" ? undefined : enemy).finally(() => (this.#isLoading = false));
     // Not before the numbers are there: until then the old ones are on the screen, and advice would still be worked out from them.
-    Object.assign(character, choice, isOwn ? { fileSkill: info.fileSkill } : {});
+    Object.assign(character, choice);
+    if (isOwn) {
+      character.fileSkill = info.fileSkill;
+      if (!character.skill || !info.skillFound) character.skill = info.fileSkill;
+    }
     this.#undo = undo;
-    const question = askForSkill(character, info);
+    // When the player takes the main skill out, the file already says which one takes its place.
+    const question = askForSkill(character, isOwn ? { ...info, skillFound: true } : info);
     // The new build has the gear that the player changed. What they did to the shelf is still to come.
     if (this.#loaded?.id !== character.id) this.#done = [];
     else if (this.#loaded.xml !== xml) this.#done = this.#done.filter((done) => done.itemId.startsWith("shelf:"));
@@ -960,6 +1008,8 @@ function readRules(json: string | null): CraftRules | null {
     return null;
   }
 }
+
+const isSameSkill = (a: SkillChoice | null, b: SkillChoice | null) => JSON.stringify(a) === JSON.stringify(b);
 
 function askForSkill(character: Character, info: BuildInfo): SkillQuestion | null {
   // Nothing to choose from: the app then judges without DPS.
