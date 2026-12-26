@@ -9,7 +9,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Semua ang
 | Layar | Gunanya |
 |---|---|
 | **Karakterku** | Kondisi karakter, tiga hal yang paling berguna dikerjakan sekarang, dan riwayat perkembangannya |
-| **Naik level** | Passive dan support gem yang paling menaikkan karaktermu dari posisi sekarang |
+| **Naik level** | Passive, support gem, dan level skill gem yang paling menaikkan karaktermu dari posisi sekarang |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu |
 | **Rak** | Item yang mungkin berguna nanti, dinilai ulang setiap kali karaktermu berubah |
 | **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |

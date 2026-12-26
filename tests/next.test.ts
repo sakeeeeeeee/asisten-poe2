@@ -11,7 +11,7 @@ const rak = (itemName: string, verdict: string, score: number, slot = "Ring 1") 
   ({ id: itemName, itemName, rarity: "RARE", canDiscard: false, note: null, verdict: { itemName, rarity: "RARE", noSlot: null, slots: [{ slot, verdict, score, replaces: "Ring Lama", reasons: [], changes: [], notes: [], keepUntilLevel: null, durability: 0, dpsChange: null, lostOnScore: false }] } });
 const view = (shelf: object[] = [], suggestions: object[] = [], hint: object | null = null) => ({ shelf, craft: { suggestions, hint, status: "ready" } }) as unknown as View;
 const PLAN: LevelUpPlan = {
-  refunds: [],
+  refunds: [], gem: null,
   tried: 5, onePoint: null,
   passives: [{ name: "Finesse", kind: "Notable", points: 3, path: ["a", "b", "Finesse"], hasAttributes: false, stats: [], uncounted: [], perPoint: 2, ...worth(6) }],
   support: {
@@ -29,6 +29,16 @@ test("paling banyak tiga, yang paling menaikkan nilai dulu", () => {
     ["levelup", "Ganti support Lama I dengan Baru I di Ice Strike", 9],
     ["levelup", "Ambil Finesse di passive tree, 3 poin", 6],
   ]);
+});
+
+test("menaikkan level skill gem ikut disarankan, kalau atributnya cukup", () => {
+  const level = (n: number, unmet: object[] = []) => ({ level: n, mana: null, unmet, ...worth(n) });
+  const gem = (levels: object[]) => ({ ...PLAN, gem: { name: "Ice Strike", isSpirit: false, level: 5, next: null, usable: 2, levels } }) as LevelUpPlan;
+  const kurang = { what: "Dex", needs: 60, has: 48, item: "Ice Strike" };
+  assert.deepEqual(nextSteps(view(), gem([level(8, [kurang]), level(7)])).map((s) => [s.tab, s.title, s.score]), [
+    ["levelup", "Ganti support Lama I dengan Baru I di Ice Strike", 9], ["levelup", "Naikkan Ice Strike ke level 7", 7], ["levelup", "Ambil Finesse di passive tree, 3 poin", 6],
+  ]);
+  assert.ok(!nextSteps(view(), gem([level(8, [kurang])])).some((s) => s.title.includes("ke level")));
 });
 
 test("flask dan charm punya nilainya sendiri, jadi tidak diurutkan bersama yang lain", () => {

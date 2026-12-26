@@ -1,8 +1,8 @@
-// Which passives and support gems to take next. It only says what one step from here is worth. A plan
+// Which passives and support gems to take next, and how far to raise the main skill gem. It only says what one step from here is worth. A plan
 // for the whole tree is for PoB itself.
 import { round1 } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
-import type { Focus, LevelUp, LevelUpNumbers, LevelUpPlan, LevelUpTrial, PassiveAdvice, Support, SupportAdvice, Worth } from "./types.ts";
+import type { Focus, GemLevelAdvice, LevelUp, LevelUpNumbers, LevelUpPlan, LevelUpTrial, PassiveAdvice, SkillGem, Support, SupportAdvice, Worth } from "./types.ts";
 import { weigh } from "./verdict.ts";
 
 const LIMITS = thresholds.levelUp;
@@ -45,7 +45,20 @@ export function* planLevelUp({ passives, refunds, skill }: LevelUp, focus: Focus
     onePoint: advice.find(({ points }) => points === 1) ?? null,
     tried: passives.length,
     support: skill && (yield* planSupports(skill, tier ?? skill.tier, worthOf)),
+    gem: skill?.gem ? yield* planGem(skill.gem, worthOf) : null,
   };
+}
+
+function* planGem({ levels, ...gem }: SkillGem, worthOf: (result: Result) => Worth | null): Generator<LevelUpTrial[], NonNullable<LevelUpPlan["gem"]>, Result[]> {
+  // Nobody looks for an uncut gem of a low level when a higher one can be used.
+  const highest = levels.slice(-LIMITS.gemLevels);
+  const results = highest.length ? yield highest.map((gemLevel) => ({ gemLevel })) : [];
+  const advice = highest.flatMap((level, i): GemLevelAdvice[] => {
+    const result = results[i];
+    const worth = worthOf(result);
+    return worth && !("error" in result) && worth.score >= thresholds.craft.useful ? [{ level, ...worth, mana: result.mana, unmet: result.unmet }] : [];
+  });
+  return { ...gem, usable: levels.length, levels: advice.sort((a, b) => b.score - a.score) };
 }
 
 function* planSupports(
@@ -84,3 +97,6 @@ function* planSupports(
     additions,
   };
 }
+
+/** What the player has to find to raise this gem. */
+export const uncutName = ({ isSpirit }: Pick<SkillGem, "isSpirit">) => (isSpirit ? "Uncut Spirit Gem" : "Uncut Skill Gem");

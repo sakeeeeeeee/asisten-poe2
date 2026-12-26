@@ -17,11 +17,13 @@ export function nextSteps({ shelf, craft }: View, plan: LevelUpPlan | null): Nex
   const flask = better.find(({ isOwnScale }) => isOwnScale);
   const swap = plan?.support?.swaps[0];
   const passive = plan?.passives[0] ?? plan?.onePoint;
+  const raise = plan?.gem?.levels.find(({ unmet }) => unmet.length === 0);
   const [step] = craft.suggestions;
   const steps: Scored[] = [
     ...(worn ? [{ tab: "shelf" as const, title: worn.title, score: worn.score, note: null }] : []),
     ...(swap ? [{ tab: "levelup" as const, title: `Ganti support ${swap.replaces} dengan ${swap.name} di ${plan!.support!.skill}`, score: swap.score, note: null }] : []),
     ...(passive ? [{ tab: "levelup" as const, title: `Ambil ${passive.name} di passive tree, ${passive.points} poin`, score: passive.score, note: null }] : []),
+    ...(raise ? [{ tab: "levelup" as const, title: `Naikkan ${plan!.gem!.name} ke level ${raise.level}`, score: raise.score, note: null }] : []),
     ...(step ? [{ tab: "resources" as const, title: `${step.title[0]}${step.itemName}${step.title[1]}`, score: step.score.low, note: null }] : []),
   ];
   const { hint } = craft;

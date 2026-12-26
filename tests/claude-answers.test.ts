@@ -134,6 +134,9 @@ test("naik_level: sama dengan layarnya, dan menyebut musuhnya", async () => {
   assert.deepEqual(isi.passive.terbaikPerPoin.map((p: any) => [p.nama, p.poin, p.nilai]), plan.plan.passives.map((p) => [p.name, p.points, percent(p.score)]));
   assert.deepEqual([isi.support.skill, isi.support.sampaiTier], ["Ice Strike", 2]);
   assert.deepEqual(isi.support.kalauAdaSoketKosong.map((s: any) => s.nama), plan.plan.support!.additions.map((s) => s.name));
+  const [naik] = plan.plan.gem!.levels;
+  assert.deepEqual([isi.skillGem.nama, isi.skillGem.levelSekarang, isi.skillGem.levelBerikutnya], ["Ice Strike", 13, { level: 15, butuhLevelKarakter: 64 }]);
+  assert.deepEqual(isi.skillGem.bisaNaikKe.map((l: any) => [l.level, l.butuh, l.nilai]), [[14, "Uncut Skill Gem level 14", percent(naik.score)]]);
   await app.setEnemy("monster");
   assert.equal((await tanya(app, "naik_level")).sumber.musuh, "monster biasa level 60");
 });

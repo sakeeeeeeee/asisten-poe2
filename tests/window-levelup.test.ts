@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dukung, kuat } from "./fixtures/builds.ts";
+import { dukung, kuat, ubahSkill } from "./fixtures/builds.ts";
 import { pilihTab, teks, useJendela } from "./window-helpers.ts";
 
 const { siap } = useJendela();
@@ -27,6 +27,18 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
   assert.equal(await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").count(), 0, "sudah dijawab, jadi tidak ditanya lagi");
 });
 
+test("level skill gem yang bisa dinaikkan, juga di Berikutnya", async () => {
+  const { page } = await siap(ubahSkill(kuat, "Ice Strike", (group) => group.replace('level="13"', 'level="3"')).replace('level="60"', 'level="18"'));
+  await page.getByRole("button", { name: "Pakai monster level 18" }).click();
+  await page.getByRole("region", { name: "Berikutnya" }).getByRole("button", { name: /^Naikkan Ice Strike ke level 6/ }).click();
+  await page.getByRole("heading", { name: "Level skill gem" }).waitFor();
+  const kartu = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Ice Strike", exact: true }) });
+  const isi = await kartu.innerText();
+  assert.match(isi, /sekarang level 3/);
+  assert.match(isi, /Dengan Uncut Skill Gem level 6[\s\S]*DPS \+\d+,\d%[\s\S]*Nilai \+\d+,\d%[\s\S]*level 5[\s\S]*level 4/);
+  assert.match(isi, /Level 7 butuh karakter level 22\./);
+});
+
 test("Naik level: passive dan support dengan angka, jalur, dan tier", async () => {
   const { page } = await siap(rendah);
   await pilihTab(page, "Naik level");
@@ -37,9 +49,12 @@ test("Naik level: passive dan support dengan angka, jalur, dan tier", async () =
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
   await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
   await page.getByRole("heading", { name: "Support gem untuk Ice Strike" }).waitFor();
+  // The gem of the example is of level 13, far above what level 18 can use.
+  await page.getByRole("heading", { name: "Level skill gem" }).waitFor();
+  assert.match(await teks(page), /Ice Strike sudah level 13, yang tertinggi untuk karaktermu sekarang\. Level 14 butuh karakter level 58\./);
   const kartu = page.getByRole("article");
   assert.ok((await kartu.count()) >= 2);
-  for (const isi of await kartu.allInnerTexts()) assert.match(isi, /Nilai \+\d+,\d%/);
+  for (const isi of await kartu.allInnerTexts()) if (!isi.startsWith("Ice Strike\n")) assert.match(isi, /Nilai \+\d+,\d%/);
   assert.match(await page.getByRole("list", { name: "Support yang terpasang di Ice Strike" }).innerText(), /Rapid Attacks I/);
   assert.match(await teks(page), /PoB tidak menghitung efek Crescendo I, jadi aplikasi tidak menyarankan melepasnya/);
   assert.ok(await page.getByText("Menggantikan Rapid Attacks I").count() > 0);

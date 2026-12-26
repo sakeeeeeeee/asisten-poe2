@@ -19,7 +19,8 @@ CARA MEMAKAI
    - Setelah level naik atau ganti gear, impor lagi karaktermu di PoB, lalu
      klik Save. Aplikasi ini ikut memperbarui datanya.
    - Setelah naik level, buka Naik level. Aplikasi menunjukkan passive dan
-     support gem yang paling menaikkan karaktermu dari posisi sekarang.
+     support gem yang paling menaikkan karaktermu dari posisi sekarang, dan
+     level berapa skill gem utamamu bisa dinaikkan.
    - Kalau karaktermu masih di campaign, ganti "Dihitung melawan" di
      Karakterku ke monster biasa. Bawaan PoB adalah boss akhir game.
    - Item yang lumayan bisa disimpan ke Rak. Nanti dihitung ulang sendiri.

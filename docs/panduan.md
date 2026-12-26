@@ -42,6 +42,7 @@ Aplikasi ini membaca karaktermu dari Path of Building (PoB). Langkahnya hanya se
 - **Passive berikutnya** mencoba semua notable yang jaraknya sampai 5 poin, lalu mengurutkannya menurut nilai per poin.
 - **Kalau cuma punya 1 poin** menunjukkan satu passive terbaik di sebelahmu.
 - **Poin yang bisa dipindah** adalah passive yang sudah kamu ambil, tapi hampir tidak mengubah DPS dan ketahananmu.
+- **Level skill gem** menunjukkan skill gem utamamu bisa naik ke level berapa sekarang, dan Uncut Skill Gem level berapa yang kamu butuhkan. Skill dari item atau senjata tidak punya gem, jadi tidak tampil.
 - **Support gem** dihitung untuk skill utama. Atur **Tier paling tinggi** sesuai Uncut Support Gem yang kamu punya.
 
 Yang perlu diingat:

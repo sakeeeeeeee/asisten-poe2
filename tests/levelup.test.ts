@@ -41,6 +41,7 @@ test("passive yang gagal dihitung dilewati, dan tanpa passive tidak ada saran", 
 const SKILL: NonNullable<LevelUp["skill"]> = {
   name: "Ice Strike", tier: 1,
   gems: [{ index: 2, name: "Lama I", tier: 1, family: "Lama" }, { index: 3, name: "Kuat I", tier: 1, family: "Kuat" }],
+  gem: null,
   supports: [support("Baru I"), support("Biasa I"), support("Lama II", 2), support("Mahal I"), support("Tinggi I", 3)],
 };
 const TAMBAH: Record<string, number> = { "Baru I": 12, "Biasa I": 4, "Lama II": 9, "Mahal I": 20, "Tinggi I": 50 };
@@ -82,6 +83,22 @@ test("support: gem yang tidak terlihat di hitungan tidak disarankan untuk dilepa
 test("support: skill tanpa support hanya mendapat tambahan", () => {
   const { support: s } = rencana({ passives: [], refunds: [], skill: { ...SKILL, gems: [] } }, mesinGem);
   assert.deepEqual([s!.gems, s!.swaps, s!.additions.map((a) => a.name)], [[], [], ["Baru I", "Biasa I"]]);
+});
+
+test("level skill gem: yang paling berguna dulu, dan yang berikutnya", () => {
+  const gem = { name: "Ice Strike", isSpirit: false, level: 2, levels: [3, 4, 5, 6], next: { level: 7, needs: 22 } };
+  const mesin: Mesin = ({ gemLevel }) => (gemLevel ? nilai(gemLevel, gemLevel === 6 ? { unmet: [BUTUH] } : {}) : nilai(0));
+  const data = { ...KOSONG, skill: { ...SKILL, gems: [], supports: [], gem } };
+  const r = rencana(data, mesin);
+  // Not all of them: nobody looks for an uncut gem of a low level when a higher one can be used.
+  assert.deepEqual(r.gem!.levels.map((l) => [l.level, l.score, l.unmet.length]), [[6, 6, 1], [5, 5, 0], [4, 4, 0]]);
+  assert.deepEqual([r.gem!.name, r.gem!.level, r.gem!.isSpirit, r.gem!.usable, r.gem!.next], ["Ice Strike", 2, false, 4, { level: 7, needs: 22 }]);
+  assert.deepEqual(r.gem!.levels[1].mana, { before: 10, after: 12 });
+  // What hardly changes anything is no advice, and a trial that fails is left out.
+  assert.deepEqual(rencana(data, ({ gemLevel }) => (gemLevel === 6 ? { error: "x" } : nilai(0.5))).gem!.levels, []);
+  assert.deepEqual(rencana({ ...data, skill: { ...data.skill, gem: { ...gem, levels: [] } } }, mesin).gem!.usable, 0);
+  assert.equal(rencana({ ...KOSONG, skill: SKILL }, mesinGem).gem, null);
+  assert.equal(rencana(KOSONG, mesin).gem, null);
 });
 
 test("poin yang bisa dipindah: yang gunanya jauh di bawah passive berikutnya, tanpa tumpang tindih", () => {

@@ -54,7 +54,7 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `tryCrafts` | `craft.lua` | Mencoba banyak perubahan item dengan hitungan cepat |
 | `gearDetails`, `searchData` | `lookup.lua` | Rincian gear dan pencarian di data PoB, untuk Claude |
 | `tradeSlot` | `trade.lua` | Nomor stat dan kategori di situs trade |
-| `levelUp`, `tryLevelUp` | `levelup.lua` | Passive dan support gem yang dekat, dan percobaannya |
+| `levelUp`, `tryLevelUp` | `levelup.lua` | Passive dan support gem yang dekat, level skill gem utama, dan percobaannya |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
 
@@ -73,7 +73,7 @@ Dengan begitu aturannya bisa dites dengan mesin tiruan, dan `followPlan` memecah
 | `verdict.ts` | PAKAI, TERGANTUNG, LEWATI, atau SIMPAN |
 | `craft.ts` | Langkah craft, dengan aturan currency di `craft-rules.json` |
 | `trade.ts` | Pencarian di situs trade |
-| `levelup.ts` | Passive dan support gem berikutnya |
+| `levelup.ts` | Passive, support gem, dan level skill gem berikutnya |
 | `next.ts` | Tiga hal di "Berikutnya" |
 | `history.ts` | Apa yang berubah di antara dua versi |
 

@@ -1,6 +1,7 @@
-// Naik level: which passives and support gems are worth most from here.
+// Naik level: which passives and support gems are worth most from here, and a higher level of the main skill gem.
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { uncutName } from "../../core/levelup.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, type PassiveAdvice, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
 import { api } from "../bridge.ts";
@@ -32,6 +33,7 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
       {!character.isEnemyTooHard && answer?.ok && (
         <>
           <Passives plan={answer.plan} />
+          <Gem gem={answer.plan.gem} />
           <Supports support={answer.plan.support} tier={tier} setTier={setTier} />
         </>
       )}
@@ -99,6 +101,39 @@ function PassiveCard({ passive, number }: { passive: PassiveAdvice; number?: num
   );
 }
 
+function Gem({ gem }: { gem: LevelUpPlan["gem"] }) {
+  if (!gem) return null;
+  const { name, level, levels, usable, next } = gem;
+  const uncut = uncutName(gem);
+  return (
+    <section>
+      <h2>Level skill gem</h2>
+      <p class="dim small">{uncut} menaikkan gem yang sudah kamu punya ke level yang sama dengan level {uncut} itu.</p>
+      <article class="card tight">
+        <div class="row">
+          <h3>{name}</h3>
+          <span class="chip">sekarang level {level}</span>
+        </div>
+        {levels.length > 0 && (
+          <ul class="ways num">
+            {levels.map((advice) => (
+              <Way key={advice.level} advice={advice}>
+                Dengan {uncut} <b>level {advice.level}</b>
+                {advice.unmet.length > 0 && <span class="small TERGANTUNG"> Atributmu kurang: {advice.unmet.map(({ what, needs, has }) => `${what} ${has} dari ${needs}`).join(", ")}</span>}
+              </Way>
+            ))}
+          </ul>
+        )}
+        {levels.length === 0 && usable > 0 && <p>Menaikkan levelnya sekarang hampir tidak mengubah DPS dan ketahananmu.</p>}
+        <p class={usable > 0 ? "dim small" : undefined}>
+          {usable === 0 && `${name} sudah level ${level}, yang tertinggi untuk karaktermu sekarang. `}
+          {next && `Level ${next.level} butuh karakter level ${next.needs}.`}
+        </p>
+      </article>
+    </section>
+  );
+}
+
 type SupportsProps = { support: LevelUpPlan["support"]; tier: number | null; setTier: (tier: number) => void };
 
 function Supports({ support, tier, setTier }: SupportsProps) {
@@ -154,7 +189,7 @@ function SupportCard({ swap, addition }: Offer) {
   );
 }
 
-const Way = ({ advice, children }: { advice: SupportAdvice; children: ComponentChildren }) => (
+const Way = ({ advice, children }: { advice: Worth & Pick<SupportAdvice, "mana">; children: ComponentChildren }) => (
   <li class="row">
     <span>{children}</span>
     <span class="dim small">

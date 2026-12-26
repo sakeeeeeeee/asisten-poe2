@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 0.6.0 (27 Des 2026)
+
+### Baru
+
+- **Level skill gem** di Naik level: skill gem utamamu bisa naik ke level berapa, berapa DPS dan mana-nya sesudah itu, dan Uncut Skill Gem level berapa yang dicari. Ikut tampil di "Berikutnya", dan bisa ditanyakan ke Claude.
+
 ## 0.5.2 (27 Des 2026)
 
 ### Diperbaiki

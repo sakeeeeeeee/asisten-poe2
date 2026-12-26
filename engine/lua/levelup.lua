@@ -107,6 +107,37 @@ return function(api, core)
 		return group and skill and skill.activeEffect and skill.activeEffect.gemData and group or nil, skill
 	end
 
+	-- The gem of the main skill in its group, with its place. An item or the weapon can also give a skill: it has no
+	-- gem that the player could raise.
+	local function mainGem(group, skill)
+		for index, gem in ipairs(group.source and {} or group.gemList) do
+			if gem == skill.activeEffect.srcInstance then
+				return gem, index
+			end
+		end
+	end
+
+	-- The higher levels that the character can use, and as `next` the first one that it cannot.
+	local function describeGem(build, group, skill)
+		local gem = mainGem(group, skill)
+		if not gem then
+			return json.null
+		end
+		local effect, levels, next = gem.gemData.grantedEffect, setmetatable({}, { __jsontype = "array" }), json.null
+		for level = gem.level + 1, gem.gemData.naturalMaxLevel or 0 do
+			local needs = effect.levels[level] and effect.levels[level].levelRequirement
+			if not needs then
+				break
+			end
+			if needs > build.characterLevel then
+				next = { level = level, needs = needs }
+				break
+			end
+			table.insert(levels, level)
+		end
+		return { name = gem.gemData.name, isSpirit = effect.skillTypes[SkillType.Persistent] or false, level = gem.level, levels = levels, next = next }
+	end
+
 	local function describeSkill(build)
 		local group, skill = mainGroup(build)
 		if not group then
@@ -137,7 +168,10 @@ return function(api, core)
 				end
 			end
 		end
-		return { name = build.calcsTab.calcs.getActiveSkillDisplayName(skill), tier = tier, gems = gems, supports = supports }
+		return {
+			name = build.calcsTab.calcs.getActiveSkillDisplayName(skill), tier = tier, gems = gems, supports = supports,
+			gem = describeGem(build, group, skill),
+		}
 	end
 
 	function api.methods.levelUp()
@@ -185,6 +219,43 @@ return function(api, core)
 		return build.calcsTab:GetMiscCalculator()({ removeNodes = nodes }, isFull)
 	end
 
+	-- What the build does with these gems in the group of the main skill. The group stays as it is.
+	local function outputWithList(build, isFull, group, gems)
+		local original = group.gemList
+		group.gemList = gems
+		local ok, output = pcall(function()
+			build.skillsTab:ProcessSocketGroup(group)
+			return build.calcsTab:GetMiscCalculator()({}, isFull)
+		end)
+		group.gemList = original
+		build.skillsTab:ProcessSocketGroup(group)
+		if not ok then
+			error(output, 0)
+		end
+		return output
+	end
+
+	local function outputWithLevel(build, isFull, level)
+		local group, skill = mainGroup(build)
+		local gem, place
+		if group then
+			gem, place = mainGem(group, skill)
+		end
+		if not gem or level <= gem.level or level > (gem.gemData.naturalMaxLevel or 0) or not gem.gemData.grantedEffect.levels[level] then
+			error("no such level for the main skill: " .. tostring(level), 0)
+		end
+		local gems = {}
+		for index, other in ipairs(group.gemList) do
+			gems[index] = other
+		end
+		gems[place] = setmetatable({}, getmetatable(gem))
+		for key, value in pairs(gem) do
+			gems[place][key] = value
+		end
+		gems[place].level = level
+		return outputWithList(build, isFull, group, gems)
+	end
+
 	local function outputWithGems(build, isFull, remove, add)
 		local group = mainGroup(build)
 		if not group then
@@ -209,17 +280,7 @@ return function(api, core)
 				gemId = data.id, nameSpec = data.name, skillId = data.grantedEffectId, gemData = data,
 			})
 		end
-		group.gemList = gems
-		local ok, output = pcall(function()
-			build.skillsTab:ProcessSocketGroup(group)
-			return build.calcsTab:GetMiscCalculator()({}, isFull)
-		end)
-		group.gemList = original
-		build.skillsTab:ProcessSocketGroup(group)
-		if not ok then
-			error(output, 0)
-		end
-		return output
+		return outputWithList(build, isFull, group, gems)
 	end
 
 	local function try(trial)
@@ -230,6 +291,8 @@ return function(api, core)
 			output = outputWithPassive(build, loaded.isFull, trial.passive)
 		elseif trial.refund then
 			output = outputWithout(build, loaded.isFull, trial.refund)
+		elseif trial.gemLevel then
+			output = outputWithLevel(build, loaded.isFull, trial.gemLevel)
 		else
 			output = outputWithGems(build, loaded.isFull, trial.remove, trial.add)
 		end

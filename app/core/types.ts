@@ -432,12 +432,31 @@ export type LevelUp = {
   passives: Passive[];
   refunds: Refund[];
   /** The main skill, or null when the build has none. */
-  skill: { name: string; /** The highest tier of support gem on any skill. */ tier: number; gems: { index: number; name: string; tier: number; family: string }[]; supports: Support[] } | null;
+  skill: {
+    name: string;
+    /** The highest tier of support gem on any skill. */
+    tier: number;
+    gems: { index: number; name: string; tier: number; family: string }[];
+    supports: Support[];
+    gem: SkillGem | null;
+  } | null;
 };
 
-/** With a passive and those on the way to it, without one and those behind it, or with other support gems for
- * the main skill. */
-export type LevelUpTrial = { passive?: number; refund?: number; remove?: number; add?: string };
+/** The gem of the main skill. A skill that comes from an item or the weapon has none. */
+export type SkillGem = {
+  name: string;
+  /** Made from an Uncut Spirit Gem instead of an Uncut Skill Gem. */
+  isSpirit: boolean;
+  level: number;
+  /** The higher levels that the character can use. */
+  levels: number[];
+  /** The first one that it cannot use yet. needs: the level of the character. */
+  next: { level: number; needs: number } | null;
+};
+
+/** With a passive and those on the way to it, without one and those behind it, with other support gems for the
+ * main skill, or with the gem of the main skill at a higher level. */
+export type LevelUpTrial = { passive?: number; refund?: number; remove?: number; add?: string; gemLevel?: number };
 export const SUPPORT_TIERS = [1, 2, 3, 4, 5] as const;
 
 /** What one step is worth, in percent like for an item. */
@@ -449,6 +468,14 @@ export type SupportAdvice = Omit<Support, "id" | "family"> & Worth & {
   /** The support gem that it takes the place of, or null when it needs an empty socket. */
   replaces: string | null;
   mana: { before: number; after: number } | null;
+};
+
+export type GemLevelAdvice = Worth & {
+  /** Also the level of the uncut gem that it takes. */
+  level: number;
+  mana: { before: number; after: number } | null;
+  /** The attributes that it lacks for this level. */
+  unmet: Unmet[];
 };
 
 export type LevelUpPlan = {
@@ -469,6 +496,8 @@ export type LevelUpPlan = {
     swaps: SupportAdvice[];
     additions: SupportAdvice[];
   } | null;
+  /** The gem of the main skill at a higher level, the best first. usable: how many higher levels it could have. */
+  gem: Omit<SkillGem, "levels"> & { levels: GemLevelAdvice[]; usable: number } | null;
 };
 
 export type LevelUpAnswer = { ok: true; plan: LevelUpPlan } | { ok: false; message: string };

@@ -3,6 +3,7 @@
 import type { Assistant } from "../assistant.ts";
 import { AppError } from "../core/errors.ts";
 import { describeChange } from "../core/history.ts";
+import { uncutName } from "../core/levelup.ts";
 import { describeEnemy, FOCUS_NAMES, formatDate, formatDay, messageFor } from "../core/messages.ts";
 import { formatNumber, percent, signed } from "../core/numbers.ts";
 import type {
@@ -292,16 +293,24 @@ function describeHistory({ history }: CharacterView, most: number): object {
 const describeWorth = ({ score, durability, dpsChange }: Worth) =>
   ({ nilai: percent(score), ...(dpsChange === null ? {} : { DPS: percent(dpsChange) }), ketahanan: percent(durability) });
 
-function describeLevelUp({ passives, onePoint, refunds, tried, support }: LevelUpPlan): object {
+function describeLevelUp({ passives, onePoint, refunds, tried, support, gem: skillGem }: LevelUpPlan): object {
   const passive = ({ name, points, path, stats, perPoint, hasAttributes, ...worth }: PassiveAdvice) => ({
     nama: name, poin: points, jalur: path, efek: stats, ...describeWorth(worth), nilaiPerPoin: percent(perPoint),
     ...(hasAttributes ? { keterangan: "Passive Attribute di jalurnya belum masuk nilai." } : {}),
   });
+  const cost = (mana: SupportAdvice["mana"]) => (mana ? { manaPerPakai: `${formatNumber(mana.before)} → ${formatNumber(mana.after)}` } : {});
   const gem = ({ name, tier, text, replaces, mana, ...worth }: SupportAdvice) => ({
-    nama: name, tier, efek: text, ...(replaces ? { menggantikan: replaces } : {}), ...describeWorth(worth),
-    ...(mana ? { manaPerPakai: `${formatNumber(mana.before)} → ${formatNumber(mana.after)}` } : {}),
+    nama: name, tier, efek: text, ...(replaces ? { menggantikan: replaces } : {}), ...describeWorth(worth), ...cost(mana),
   });
   return {
+    skillGem: skillGem && {
+      nama: skillGem.name, levelSekarang: skillGem.level,
+      bisaNaikKe: skillGem.levels.map(({ level, mana, unmet, ...worth }) => ({
+        level, butuh: `${uncutName(skillGem)} level ${level}`, ...describeWorth(worth), ...cost(mana),
+        ...(unmet.length ? { atributKurang: unmet.map(({ what, needs, has }) => `${what} ${has} dari ${needs}`) } : {}),
+      })),
+      levelBerikutnya: skillGem.next && { level: skillGem.next.level, butuhLevelKarakter: skillGem.next.needs },
+    },
     passive: { dicoba: tried, terbaikPerPoin: passives.map(passive), untukSatuPoin: onePoint ? passive(onePoint) : null,
       bisaDipindah: refunds.map(({ names, stats, lost }) => ({ nama: names, poin: names.length, efek: stats, nilaiYangHilang: percent(-lost) })) },
     support: support && {

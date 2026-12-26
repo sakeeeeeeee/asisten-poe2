@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LevelUp, LevelUpNumbers, LevelUpTrial } from "../app/core/types.ts";
 import { useEngine } from "./compare-helpers.ts";
-import { dukung, gantiSkill, kuat, reference } from "./fixtures/builds.ts";
+import { dukung, gantiSkill, kuat, reference, ubahSkill } from "./fixtures/builds.ts";
 
 // What the engine knows about passives and support gems that come next.
 
@@ -83,6 +83,42 @@ test("melepas dan mengganti support", async () => {
   assert.deepEqual({ ...tetap.after, FullDPS: 0 }, { ...tetap.before, FullDPS: 0 });
   const semula = await load(dukung(kuat, "Ice Strike", "Rapid Attacks I"));
   assert.deepEqual({ ...lepas.before, FullDPS: 0 }, { ...semula.stats, FullDPS: 0 });
+});
+
+const iceStrike = (level: number, karakter = 60) => ubahSkill(kuat, "Ice Strike", (group) => group.replace('level="13"', `level="${level}"`)).replace('level="60"', `level="${karakter}"`);
+
+test("level skill gem utama: yang sudah bisa dipakai, dan yang berikutnya", async () => {
+  const gem = async (xml: string) => (await load(xml), (await daftar()).skill!.gem);
+  assert.deepEqual(await gem(iceStrike(13)), { name: "Ice Strike", isSpirit: false, level: 13, levels: [14], next: { level: 15, needs: 64 } });
+  // At the level of the owner's Monk.
+  const rendah = await gem(iceStrike(3, 18));
+  assert.deepEqual([rendah!.levels, rendah!.next], [[4, 5, 6], { level: 7, needs: 22 }]);
+  const penuh = await gem(iceStrike(20, 95));
+  assert.deepEqual([penuh!.levels, penuh!.next], [[], null]); // An Uncut Skill Gem goes up to 20.
+  assert.equal((await gem(gantiSkill(kuat, "Herald of Ice")))!.isSpirit, true);
+});
+
+test("skill dari senjata tidak punya gem untuk dinaikkan", async () => {
+  await call("loadBuild", { xml: kuat, skill: { kind: "skill", name: "Quarterstaff Strike", nth: 1 } });
+  const { skill } = await daftar();
+  assert.deepEqual([skill!.name, skill!.gem], ["Quarterstaff Strike", null]);
+  assert.ok("error" in (await coba({ gemLevel: 15 }))[0]);
+});
+
+test("angka level gem sama dengan menaikkannya di PoB", async () => {
+  const semula = await load(dukung(iceStrike(12), "Ice Strike", "Rapid Attacks I"));
+  const hasil = await coba({ gemLevel: 13 }, { gemLevel: 14 }, {}, { gemLevel: 12 }, { gemLevel: 21 }, { gemLevel: 13.5 });
+  assert.deepEqual(hasil.map((r) => "error" in r), [false, false, false, true, true, true]);
+  for (const [i, level] of [13, 14].entries()) {
+    const r = hasil[i];
+    assert.ok("after" in r);
+    const sesudah = await load(dukung(iceStrike(level), "Ice Strike", "Rapid Attacks I"));
+    for (const [nama, nilai] of Object.entries(sesudah.stats)) if (nama !== "FullDPS") assert.ok(Math.abs(r.after[nama as "Life"] - nilai) <= Math.abs(nilai) * 1e-6 + 1e-6, `level ${level}, ${nama}: ${r.after[nama as "Life"]} dan ${nilai}`);
+    assert.ok(r.after.CombinedDPS > r.before.CombinedDPS && r.mana!.after > r.mana!.before);
+  }
+  const tetap = hasil[2];
+  assert.ok("after" in tetap);
+  assert.deepEqual({ ...tetap.after, FullDPS: 0 }, { ...semula.stats, FullDPS: 0 }, "build tidak berubah");
 });
 
 test("yang tidak dikenal hanya menggagalkan percobaannya sendiri", async () => {

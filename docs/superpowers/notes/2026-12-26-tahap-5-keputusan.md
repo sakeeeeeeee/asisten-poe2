@@ -23,7 +23,7 @@ Yang diputuskan:
 - **Jewel dengan banyak soket**: semua soket dicoba dengan hitungan cepat, dan tiga yang terbaik dihitung penuh. Tanpa itu satu cek butuh sampai 8 detik di karakter level 100.
 - **Menghapus karakter juga menghapus riwayat dan salinan build-nya** dari folder data. Sebelumnya tertinggal.
 - **Ekstensi Claude mendapat alat ketujuh**, `naik_level`, tanpa menaikkan `PIPE_VERSION`. Ekstensi yang lama tetap jalan, hanya tanpa alat itu.
-- Nomor versi menjadi 0.5.0, lalu 0.5.1 untuk dua perbaikan di bawah.
+- Nomor versi menjadi 0.5.0, lalu 0.5.1 untuk dua perbaikan di bawah, 0.5.2 untuk dua perbaikan dari [uji menu Beli](2026-12-26-tahap-4-keputusan.md), dan 0.6.0 untuk level skill gem.
 
 ## Terbukti
 
@@ -49,9 +49,18 @@ Yang diputuskan:
 - **Saran untuk musuh lama tetap tampil setelah musuh diganti.** Di "Berikutnya", Elemental Penetration +28,3% masih ada saat DPS sudah dihitung melawan monster level 18. Penyebabnya terbukti lewat tes: `setEnemy` mencatat pilihan baru sebelum hitungannya selesai, jadi layar meminta saran saat mesin masih memegang angka lama. `confirmSkill` punya masalah yang sama. Sekarang pilihan baru dicatat bersamaan dengan angkanya, di `#load`.
 - **Aplikasi menyarankan melepas Crescendo I.** Gem itu bernilai 0 karena PoB tidak menghitung efeknya, yaitu pukulan terakhir yang terjadi dua kali. `planSupports` selalu mengganti gem yang nilainya paling kecil, jadi gem seperti ini yang pertama dilepas. Sekarang gem yang nilainya persis 0 tidak pernah disarankan untuk diganti.
 
+## Level skill gem, sejak 0.6.0
+
+Diminta pemilik setelah pengujian menunjukkan Ice Strike level 5 ke 6 menaikkan DPS-nya sekitar 8%.
+
+- Hanya untuk gem skill utama. Skill dari item, atau serangan bawaan senjata, tidak punya gem yang bisa dinaikkan.
+- Yang dihitung paling banyak tiga level tertinggi yang sudah bisa dipakai di level karakter itu. Level sesudahnya hanya disebut dengan syaratnya.
+- Kalau atributnya kurang, level itu tetap tampil dengan yang kurang, tapi tidak masuk "Berikutnya".
+- Angkanya sama dengan menaikkan level gem itu di PoB, disimpan, dan dibuka lagi (level 13 dan 14, semua angka).
+- Bahwa Uncut Skill Gem menaikkan gem ke level yang sama dengan level uncut-nya berasal dari [wiki pemain](https://www.poe2wiki.net/wiki/Uncut_Skill_Gem) dan [poe2db](https://poe2db.tw/Uncut_Skill_Gems), dicek 27 Des 2026. Belum dicoba di game.
+
 ## Ide dari pengujian
 
-- Saran menaikkan level skill gem. Contohnya Ice Strike level 5 ke 6 menaikkan DPS 8,2%, dan syaratnya sudah terpenuhi di level 18.
 - Saran memindahkan support gem yang sudah dimiliki dari skill lain. Pemilik tidak punya Uncut Support Gem, tapi punya Rapid Attacks I di dua skill lain.
 
 ## Dibiarkan
