@@ -26,16 +26,18 @@ Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.m
 - **Satu quarterstaff dari hasil pencarian sungguhan juga PAKAI**, 26 Des 2026: pencarian Weapon 1 (DPS minimal 80,9) menemukan 700 item. Yang dicek berharga 1 Exalted Orb dan Gold Fee 4.233, dengan DPS 94,98 di situs. Aplikasi menilainya +23,2% (DPS +46,5%).
 - **Satu body armour dari hasil pencarian sungguhan memang lebih baik**, 26 Des 2026: pencarian Body Armour (minimal +5%) menemukan 49 item. Yang dicek bernilai +17,5% (ketahanan +35,0%), dengan jumlah 8,4 di situs. Harganya 510 Divine Orb, karena pencarian tanpa batas belanja menampilkan semua harga.
 - **Situsnya memang menghitung damage fisik dengan quality 20%, dan damage elemental apa adanya.** Kartu quarterstaff itu tanpa quality: damage fisik 7-28 dengan 1,45 serangan per detik adalah 25,375, dan situs menulis 30,45, tepat 1,2 kalinya. Elemental-nya 64,52, sama dengan apa adanya.
+- **Trade baru terbuka kalau akunnya punya satu karakter level 25 atau lebih.** Pemilik (level 18) mencoba membeli pada 27 Des 2026 dan ditolak dengan pesan bahwa akunnya belum bisa memakai fitur itu. Staf Grinding Gear Games menulis syaratnya di forum resmi ([8 Juni 2026](https://www.pathofexile.com/forum/view-thread/3954788), [4 Juni 2026](https://www.pathofexile.com/forum/view-thread/3942709)): karakter mana pun di akun itu boleh, dan mode SSF tidak bisa trade.
 
 ## Bug yang ditemukan saat menguji, belum diperbaiki
 
+- **Menu Beli belum memberi tahu bahwa trade butuh karakter level 25.** Panduannya masih menulis "belum dipastikan", dan tombol pencariannya tetap ditawarkan ke karakter di bawah level itu.
 - **Syarat level item yang punya dua rune sama bisa terlalu tinggi.** Teks dari game hanya memuat jumlahnya, misalnya "32% increased Armour, Evasion and Energy Shield (rune)". PoB menebaknya sebagai 14% + 18% (Greater Iron Rune, level 30), padahal bisa juga 16% + 16% (Iron Rune, level 15). Body armour itu tertulis "Requires: Level 16", tapi aplikasi menjawab SIMPAN sampai level 30. Angka nilainya tidak terpengaruh. Usul: kalau teksnya memuat "Requires: Level", angka itu yang dipakai.
 
 ## Belum terbukti
 
 - `edps` dan syarat resistance belum dibuka di situsnya.
 - Item sungguhan dari situsnya. Tidak ada tombol salin di sana, jadi teksnya harus diketik ulang atau disalin di toko penjual.
-- **Ctrl+C di toko penjual, dan level berapa trade terbuka.** Tombol di kartu itemnya bernama "Travel to Hideout", tapi belum pernah ditekan. Belum ada pembelian yang dilakukan. Panduan di layar berasal dari panduan pemain.
+- **Ctrl+C di toko penjual, dan layar pembeliannya.** Belum ada pembelian yang bisa dilakukan, karena pemilik belum punya karakter level 25. Tombol di kartu itemnya bernama "Travel to Hideout". Panduan di layar berasal dari panduan pemain.
 
 ## Dibiarkan
 
