@@ -22,9 +22,10 @@ Catatan ini berlaku di atas [rencana Tahap 6](../plans/2026-12-27-tahap-6-tanpa-
 - Mesin dari folder yang dipangkas menjawab sama persis dengan PoB yang utuh, dan aplikasi hasil paket menampilkan teks yang sama di komputer tiruan tanpa PoB.
 - Setiap perubahan (level, passive, gear, support, level gem) menghasilkan angka yang sama dengan melakukannya di PoB, disimpan, lalu dibuka lagi, dan sama dengan janji yang tampil sebelumnya.
 - **Build contoh yang disusun ulang dari nol** lewat metode yang sama dengan layarnya punya angka yang sama dengan aslinya.
+- **Karakter pemilik disusun ulang dari nol**, 27 Des 2026: Monk level 18 dengan 10 gear, semua skill dan support-nya, 21 passive, dan 3 hadiah quest. Dibandingkan dengan impornya dari akun: 12 angka sama, 0 beda. Yang dipakai metode mesinnya, bukan diketik di layar.
 
 ## Belum terbukti
 
-- Karakter sungguhan yang diisi tangan dibandingkan dengan impornya dari akun.
+- Mencatat perubahan sungguhan di game, lalu membandingkannya dengan impor baru dari akun.
 - PoB yang lebih baru dari 0.28.1, karena belum ada.
 - Passive khusus weapon set tidak bisa dicatat di aplikasi. Untuk itu impor lewat PoB.
