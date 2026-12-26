@@ -47,11 +47,17 @@ return function(api, core)
 
 	-- With everything that is only connected through it.
 	local function refund(build, id)
-		local node = nodeOf(build, id)
+		local spec, node = build.spec, nodeOf(build, id)
+		if node.alloc and node.isQuestReward then
+			-- Connected to nothing, so nothing goes with it.
+			spec:DeallocSingleNode(node)
+			spec:BuildAllDependsAndPaths()
+			return
+		end
 		if not node.alloc or node.isFreeAllocate or #node.depends == 0 then
 			refuse("this passive cannot be given back: " .. node.dn)
 		end
-		build.spec:DeallocNode(node)
+		spec:DeallocNode(node)
 	end
 
 	-- ---- Gear -----------------------------------------------------------------------
