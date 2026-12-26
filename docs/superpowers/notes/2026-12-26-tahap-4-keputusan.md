@@ -22,6 +22,7 @@ Catatan ini berlaku di atas [rencana Tahap 4](../plans/2026-12-26-tahap-4-beli.m
 - **Situsnya menerima `pdps` dan stat total.** Dibuka di Edge pemilik, 26 Des 2026 pukul 03.41: quarterstaff dengan Physical DPS minimal 70,6 menemukan 92 item, dan belt dengan total Strength minimal 3 menemukan 1 item.
 - Dua yang meleset nilainya 2,1% dan 2,5%, bukan lebih jelek dari gear lama.
 - Satu slot selesai dalam 0,3 sampai 7 detik. Yang paling lama adalah amulet Sorceress level 100.
+- **Satu ring dari hasil pencarian sungguhan ternyata PAKAI**, 26 Des 2026: pencarian Ring 1 (minimal +5%, melawan monster level 18) menemukan lebih dari 2.000 ring. Item pertamanya punya jumlah 6,9 di situs, dan aplikasi menilainya +8,8% (DPS +9,0%, ketahanan +8,6%). Teksnya ditulis ulang dari layar, bukan disalin dari game.
 
 ## Belum terbukti
 
