@@ -76,7 +76,8 @@ return function(api, core)
 		for id, node in pairsSortByKey(words[1] and build.spec.nodes or {}) do
 			local isTaken = node.alloc and not node.isFreeAllocate and #node.depends > 0 or false
 			local isPassive = node.type == "Notable" or node.type == "Normal" or node.type == "Keystone" or node.type == "Socket"
-			if isPassive and (isTaken or not node.alloc and node.path) and not node.isQuestReward and not node.isOnlyWeaponSet and node.dn and hasWords(node, words) then
+			local isMine = not node.ascendancyName or node.ascendancyName == build.spec.curAscendClassBaseName
+			if isPassive and isMine and (isTaken or not node.alloc and node.path) and not node.isQuestReward and not node.isOnlyWeaponSet and node.dn and hasWords(node, words) then
 				local path, hasAttributes = setmetatable({}, { __jsontype = "array" }), false
 				for i = #(isTaken and {} or node.path), 1, -1 do
 					table.insert(path, node.path[i].dn)
@@ -86,7 +87,7 @@ return function(api, core)
 				local inName = hasWords({ dn = node.dn }, words)
 				table.insert(found, {
 					id = id, name = node.dn, kind = node.type, points = isTaken and #node.depends or node.pathDist, path = path, hasAttributes = hasAttributes,
-					stats = stats, uncounted = uncounted, isTaken = isTaken, rank = (inName and 0 or 1000) + (isTaken and 0 or node.pathDist),
+					stats = stats, uncounted = uncounted, isTaken = isTaken, isAscendancy = node.ascendancyName ~= nil, rank = (inName and 0 or 1000) + (isTaken and 0 or node.pathDist),
 				})
 			end
 		end
@@ -175,6 +176,7 @@ return function(api, core)
 	end
 
 	core.mainGem = mainGem
+	core.describeNode = describeNode
 
 	-- The higher levels that the character can use, and as `next` the first one that it cannot.
 	local function describeGem(build, group, skill)

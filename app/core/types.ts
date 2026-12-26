@@ -513,7 +513,7 @@ export type LevelUpNumbers = Omit<TrialNumbers, "weapon"> & { mana: { before: nu
 // ---- Changes that the player made ----------------------------------------------
 
 /** A passive that the player looked for by name. points: how many it takes, or gives back when the character has it. */
-export type FoundPassive = Omit<Passive, "kind"> & { kind: string; isTaken: boolean };
+export type FoundPassive = Omit<Passive, "kind"> & { kind: string; isTaken: boolean; isAscendancy: boolean };
 
 export type FindAnswer = { ok: true; passives: FoundPassive[]; more: number } | { ok: false; message: string };
 
@@ -524,12 +524,42 @@ export type BuildChange = {
   /** 1 to 6, or 7 for the end of the game: what is taken off the resistances. */
   act?: number;
   take?: number; attribute?: Attribute;
+  /** From 1: which form a reward of a quest has, when there are more. */
+  option?: number;
   refund?: number;
   wear?: string; place?: string;
   takeOff?: string;
+  /** For the main skill, or for the skill at `group`. */
   addSupport?: string; removeSupport?: number;
   gemLevel?: number;
+  group?: number;
+  /** gemLevel then is the level of the new gem. */
+  addSkill?: string;
+  removeSkill?: number;
+  /** "None" for none. */
+  ascendancy?: string;
 };
+
+/** What a new character can be. actLevels: from which level on a character usually is in an act. */
+export type StartOptions = { classes: { name: string; ascendancies: string[] }[]; actLevels: number[] };
+
+/** What the player can change by hand. */
+export type BuildParts = {
+  ascendancy: string;
+  ascendancies: string[];
+  /** label: the slot as the app names it. */
+  slots: { slot: string; label: string; name: string | null; rarity: string | null }[];
+  /** maxLevel: null for a skill of an item or the weapon, which has no gem. */
+  skills: { group: number; name: string; level: number; maxLevel: number | null; isMain: boolean; supports: { index: number; name: string }[] }[];
+  /** options: when the player chose between more rewards. option: from 1, the one that the character has. */
+  quests: { id: number; name: string; stats: string[]; isTaken: boolean; options: { name: string; stats: string[] }[]; option: number | null }[];
+  /** The notables, keystones and jewel sockets. points: how many go with it when it is given back. */
+  taken: { id: number; name: string; points: number; isAscendancy: boolean }[];
+};
+
+/** level: the highest that the character can use. */
+export type FoundGem = { id: string; name: string; text: string; level: number; maxLevel: number };
+export type GemsAnswer = { ok: true; gems: FoundGem[]; more: number } | { ok: false; message: string };
 
 // ---- What the app keeps -------------------------------------------------------
 

@@ -934,9 +934,27 @@ local function withCopy(work)
 	return result
 end
 
+-- Gives `work` a new build, with nothing in it. The loaded build is there again afterwards, if there was one.
+local function withNew(work)
+	local previous = loaded
+	loaded = nil
+	local ok, result = pcall(function()
+		return work(openBuild(nil))
+	end)
+	loaded = previous and reload(previous)
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
 core = {
 	loaded = function()
 		return loaded
+	end,
+	withNew = withNew,
+	isGearSlot = function(slot)
+		return GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] and (slot.weaponSet or slot.shown())
 	end,
 	withCopy = withCopy,
 	recalculate = recalculate,
