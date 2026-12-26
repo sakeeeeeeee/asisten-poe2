@@ -10,6 +10,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Semua ang
 |---|---|
 | **Karakterku** | Kondisi karakter, tiga hal yang paling berguna dikerjakan sekarang, dan riwayat perkembangannya |
 | **Naik level** | Passive, support gem, dan level skill gem yang paling menaikkan karaktermu dari posisi sekarang |
+| **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu |
 | **Rak** | Item yang mungkin berguna nanti, dinilai ulang setiap kali karaktermu berubah |
 | **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |
@@ -20,9 +21,10 @@ Panduan lengkapnya ada di [docs/panduan.md](docs/panduan.md).
 
 ## Memasang
 
-1. Pasang [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest), lalu impor karaktermu di sana dan klik Save.
-2. Ekstrak `asisten-poe2.zip`, lalu buka `Asisten PoE2.exe`. Zip-nya dibuat dari kode ini dengan `npm run package`.
-3. Ikuti langkah di layar.
+1. Ekstrak `asisten-poe2.zip`, lalu buka `Asisten PoE2.exe`. Zip-nya dibuat dari kode ini dengan `npm run package`.
+2. Buat karaktermu di layar pertama, atau impor lewat [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest) kalau karaktermu sudah jauh.
+
+PoB tidak wajib dipasang: mesin hitungnya sudah ada di dalam aplikasi. Karakter tidak bisa diambil langsung dari akun, karena Grinding Gear Games [sedang tidak menerima pendaftaran aplikasi baru](https://www.pathofexile.com/developer/docs) (dicek 27 Des 2026).
 
 Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat pertama dibuka.
 
@@ -34,7 +36,7 @@ Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat 
 - **Tidak memakai internet.** Tautan dibuka di browsermu sendiri, dan datamu tetap di laptopmu. Pengecualiannya hanya kalau kamu mengizinkan aplikasi Claude membacanya.
 - **Tidak membeli apa pun.** Kamu sendiri yang membeli.
 
-Ini proyek penggemar dan tidak berhubungan dengan Grinding Gear Games. GGG tidak menjamin alat pihak ketiga mana pun.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Ini proyek penggemar, dan GGG tidak menjamin alat pihak ketiga mana pun.
 
 ## Untuk pengembang
 
@@ -61,4 +63,4 @@ npm start
 
 ## Lisensi
 
-Pemilik belum memilih lisensi untuk kode di repositori ini. Path of Building memakai lisensi MIT dan tidak ikut di sini: aplikasi memakai salinan yang terpasang di laptop pemain. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`.
+Pemilik belum memilih lisensi untuk kode di repositori ini. Path of Building memakai lisensi MIT. Kodenya tidak ada di repositori ini, tapi ikut di dalam zip untuk pemain bersama lisensinya, di `resources/app/engine/pob/LICENSE.md`. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`.

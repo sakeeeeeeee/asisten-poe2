@@ -1,0 +1,30 @@
+# Tahap 6: keputusan dan sisa pekerjaan
+
+Catatan ini berlaku di atas [rencana Tahap 6](../plans/2026-12-27-tahap-6-tanpa-pob.md) kalau keduanya berbeda. Dikerjakan malam 27 Des 2026 di branch `tahap-6-tanpa-pob`, setelah pemilik menyetujui ketiga tahapnya.
+
+## Keputusan yang mengubah rencana
+
+- **Mesin yang disertakan dipakai langsung dari foldernya**, tanpa disalin dan diuji ulang di laptop pemain. Ia sudah diuji sebelum masuk paket. Salinan lama di folder data (sekitar 200 MB) dihapus sendiri.
+- **Paketnya hanya bertambah 6 MB** (152 jadi 158 MB), karena gambar PoB tidak dipakai.
+- **Act ditambahkan.** Setiap act mengurangi resist 10%, dan bawaan PoB adalah akhir game (−60%). PoB menebaknya dari jumlah passive saat mengimpor. Aplikasi tidak menebak diam-diam: ia menawarkan tebakan itu, dan pemain yang memutuskan.
+- **Hadiah quest ditambahkan**, karena bonusnya tetap dan ada di data pohon passive PoB.
+- **"Sudah kupakai" menghapus item lama dari berkas build**, supaya berkasnya tidak terus membesar. Batalkan tetap mengembalikannya.
+- **Charm tanpa tempat kosong** tidak punya tombol "Sudah kupakai" di Cek item, karena aplikasi tidak tahu charm mana yang dilepas. Slotnya dipilih di Ubah karakter.
+- **Impor baru dari PoB menggantikan** semua yang dicatat di aplikasi, dan pemain diberi tahu.
+- Nomor versi: 0.7.0 untuk mesin, 0.8.0 untuk mencatat perubahan, 0.9.0 untuk karakter dari nol.
+
+## Kenapa karakter tidak diambil dari akun
+
+[Dokumen pengembang](https://www.pathofexile.com/developer/docs) Grinding Gear Games, dibaca 27 Des 2026, menulis bahwa pendaftaran aplikasi baru sedang tidak diproses. API-nya sendiri sudah punya karakter PoE2 lengkap dengan gear, passive, dan skill. Satu pendaftaran hanya untuk satu produk, jadi client id milik PoB tidak dipakai. Kalau pendaftarannya dibuka lagi, ini yang paling layak dikerjakan.
+
+## Terbukti
+
+- Mesin dari folder yang dipangkas menjawab sama persis dengan PoB yang utuh, dan aplikasi hasil paket menampilkan teks yang sama di komputer tiruan tanpa PoB.
+- Setiap perubahan (level, passive, gear, support, level gem) menghasilkan angka yang sama dengan melakukannya di PoB, disimpan, lalu dibuka lagi, dan sama dengan janji yang tampil sebelumnya.
+- **Build contoh yang disusun ulang dari nol** lewat metode yang sama dengan layarnya punya angka yang sama dengan aslinya.
+
+## Belum terbukti
+
+- Karakter sungguhan yang diisi tangan dibandingkan dengan impornya dari akun.
+- PoB yang lebih baru dari 0.28.1, karena belum ada.
+- Passive khusus weapon set tidak bisa dicatat di aplikasi. Untuk itu impor lewat PoB.

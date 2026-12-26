@@ -14,13 +14,15 @@ flowchart LR
     assistant --> store[data/store.ts]
   end
   service <-->|JSON per baris| engine[pobhost.exe: PoB tanpa layar]
-  engine --> copy[Salinan PoB per versi]
+  engine --> copy[PoB yang disertakan, atau salinan yang lebih baru]
   files[Build di folder PoB] --> assistant
   claude[Aplikasi Claude] -->|ekstensi dan named pipe| assistant
 ```
 
 - **Mesin** adalah proses terpisah. `engine/host/pobhost.c` memuat LuaJIT dari folder PoB dan menjalankan `engine/lua/bridge.lua`. Kalau macet atau mati, aplikasi menyalakannya lagi dengan build yang sama.
-- **Mesin tidak pernah berjalan dari folder PoB pemain**, karena Windows akan mengunci berkasnya. `guard.ts` menyalin setiap versi baru, mencobanya dengan build contoh, dan kembali ke versi lama kalau gagal.
+- **PoB ikut di dalam paket**, tanpa gambar dan programnya (`scripts/bundle-pob.ts`, 72 MB, atau 6 MB di dalam zip). PoB yang terpasang hanya dipakai kalau versinya lebih baru.
+- **Mesin tidak pernah berjalan dari folder PoB pemain**, karena Windows akan mengunci berkasnya. `guard.ts` menyalin versi yang lebih baru itu, mencobanya dengan build contoh, dan kembali ke yang disertakan kalau gagal.
+- **Perubahan dari pemain** (`edit` di `assistant.ts`) menjadi berkas build baru di folder data aplikasi. File PoB tidak pernah ditulis. Selama `editedAt` lebih baru dari file PoB, versi aplikasi yang dipakai.
 - **Layar tidak punya akses apa pun** selain metode yang tercantum di `app/main/contract.ts`. Halamannya tidak bisa membuka alamat sendiri, dan semua permintaan jaringan dari jendela diblokir.
 
 ## Letak setiap bagian
@@ -55,6 +57,10 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `gearDetails`, `searchData` | `lookup.lua` | Rincian gear dan pencarian di data PoB, untuk Claude |
 | `tradeSlot` | `trade.lua` | Nomor stat dan kategori di situs trade |
 | `levelUp`, `tryLevelUp` | `levelup.lua` | Passive dan support gem yang dekat, level skill gem utama, dan percobaannya |
+| `findPassives` | `levelup.lua` | Passive menurut nama atau efeknya |
+| `editBuild` | `edit.lua` | Menerapkan perubahan pemain, dan mengembalikan build barunya |
+| `describeBuild`, `findGems` | `edit.lua` | Isi layar Ubah karakter |
+| `startOptions`, `newBuild` | `edit.lua` | Karakter baru |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
 
@@ -85,10 +91,11 @@ Di `%APPDATA%\Asisten PoE2`:
 |---|---|
 | `state.json`, `state.bak.json` | Karakter, Rak, resource, dan pilihan, dengan cadangan versi sebelumnya |
 | `history/<id>.jsonl` | Satu baris untuk setiap versi karakter |
-| `builds/<id>.xml` | Build terakhir yang bisa dibaca |
+| `builds/<id>.xml` | Build terakhir yang bisa dibaca, atau yang diubah di aplikasi |
+| `builds/<id>.batal.json` | Versi sebelum sepuluh perubahan terakhir |
 | `craft-rules.json` | Aturan currency yang dimasukkan pemain, kalau ada |
 | `jendela.json` | Ukuran dan posisi jendela |
-| `pob/<versi>/` | Salinan PoB untuk mesin |
+| `pob/<versi>/` | Salinan PoB yang lebih baru dari yang disertakan, kalau ada |
 | `claude.json` | Kunci untuk ekstensi Claude, hanya selama izinnya menyala |
 
 `state.json` punya nomor `schema`. Bidang baru dibuat opsional supaya data lama tetap terbaca. Versi lama menolak membuka data dengan schema yang lebih baru.
@@ -107,7 +114,7 @@ Skrip di `tests/fixtures/*-probe.lua` menambah metode untuk tes, misalnya memasa
 
 ## Setelah patch game
 
-1. Perbarui PoB, lalu buka aplikasinya. Versi barunya dicoba dulu dengan build contoh.
+1. Perbarui PoB, lalu buka aplikasinya. Versi barunya dicoba dulu dengan build contoh. Setelah `npm run setup` dan `npm run package`, versi itu juga ikut di dalam paket.
 2. Cek setiap sumber di `app/core/craft-rules.json`, lalu ubah `patch` dan `checked`.
 3. Untuk mengembangkan dengan PoB baru, jalankan lagi `npm run setup` dan `npm test`. Nomor versi PoB di tes perlu ikut diganti.
 4. Kalau stat di situs trade berubah, `Data/TradeSiteStats.lua` milik PoB yang membawanya.

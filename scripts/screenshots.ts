@@ -1,7 +1,7 @@
 // Takes a picture of every screen, with the example character and a made-up player, in docs/gambar
 // or in the folder that is given. For the documentation, and to compare before and after a change.
 //   npm run screenshots -- [folder] [--width=480]
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,9 +21,7 @@ const home = await mkdtemp(join(tmpdir(), "gambar-"));
 const [appData, documents] = [join(home, "Roaming"), join(home, "Documents")];
 const dataDir = join(appData, "Asisten PoE2");
 const builds = join(documents, "Path of Building (PoE2)", "Builds");
-await Promise.all([join(dataDir, "pob"), builds, out].map((dir) => mkdir(dir, { recursive: true })));
-await symlink(POB, join(appData, "Path of Building Community (PoE2)"), "junction");
-await symlink(POB, join(dataDir, "pob", "0.28.1"), "junction");
+await Promise.all([dataDir, builds, out].map((dir) => mkdir(dir, { recursive: true })));
 
 const base = pakai(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet", helmSoketKosong), "Ring 2", ringImpor)
   .replace("</PathOfBuilding2>", '<Import lastRealm="PoE2" lastLeague="Standard"/></PathOfBuilding2>');
@@ -32,7 +30,7 @@ const save = (xml: string) => writeFile(join(builds, "Contoh.xml"), xml);
 
 const app = await _electron.launch({
   executablePath: electron as unknown as string,
-  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`],
+  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`, `--pob=${POB}`],
 });
 try {
   const page = await app.firstWindow();
@@ -41,7 +39,7 @@ try {
   const shoot = async (name: string) => {
     await page.waitForTimeout(150);
     // As high as the page is, so that nothing falls off.
-    const height = Math.max(600, Math.min(2200, await page.evaluate(() => Math.ceil((document.querySelector("main") as HTMLElement).scrollHeight))));
+    const height = Math.max(600, Math.min(3000, await page.evaluate(() => Math.ceil((document.querySelector("main") as HTMLElement).scrollHeight))));
     await page.setViewportSize({ width, height });
     await page.screenshot({ path: join(out, `${name}.png`) });
     await page.setViewportSize({ width, height: 800 });
@@ -53,6 +51,7 @@ try {
     await page.waitForFunction(() => !/Menghitung|Menghitung ulang/.test(document.body.innerText), null, { timeout: 60_000 });
   };
 
+  await page.getByLabel("Class").selectOption("Monk");
   await shoot("panduan-awal");
   await save(at(57, 0));
   await page.getByRole("button", { name: /Contoh/ }).click({ timeout: 30_000 }).catch(async () => {
@@ -93,6 +92,9 @@ try {
   await tab("Naik level");
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
   await shoot("naik-level");
+  await tab("Ubah karakter");
+  await page.locator("[data-testid=ubah-karakter][aria-busy=false]").waitFor();
+  await shoot("ubah-karakter");
   await tab("Rak");
   await settle();
   await shoot("rak");

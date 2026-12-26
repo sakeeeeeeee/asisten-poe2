@@ -1,23 +1,29 @@
 ASISTEN PoE2
 
 Aplikasi ini membantu memilih upgrade untuk karakter Path of Exile 2.
-Angkanya berasal dari hitungan Path of Building (PoB) di laptopmu.
+Angkanya berasal dari mesin hitung Path of Building (PoB), yang sudah ada di
+dalam aplikasi ini.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any
+way.
 
 
 CARA MEMBUKA
    1. Klik kanan zip-nya, lalu pilih "Extract All" ("Ekstrak Semua").
       Jangan membuka aplikasinya dari dalam zip.
    2. Buka "Asisten PoE2" di folder hasil ekstrak.
-   3. Ikuti langkah di layar. Kalau PoB belum ada, aplikasi menunjukkan cara
-      memasangnya.
+   3. Ikuti langkah di layar. Kamu bisa membuat karaktermu langsung di sana,
+      atau mengimpornya lewat PoB kalau karaktermu sudah jauh.
 
 
 CARA MEMAKAI
    - Di game, arahkan kursor ke item, tekan Ctrl+C, lalu buka aplikasi ini.
      Itemnya langsung dinilai: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai
      level tertentu.
-   - Setelah level naik atau ganti gear, impor lagi karaktermu di PoB, lalu
-     klik Save. Aplikasi ini ikut memperbarui datanya.
+   - Setelah ada yang berubah di game, catat dengan tombol "Naik ke level",
+     "Sudah kuambil", "Sudah kupasang", atau "Sudah kupakai". Salah tekan
+     bisa dibatalkan. Impor lagi lewat PoB juga bisa.
+   - Kalau pindah act, ganti "Sampai di". Setiap act mengurangi resist-mu.
    - Setelah naik level, buka Naik level. Aplikasi menunjukkan passive dan
      support gem yang paling menaikkan karaktermu dari posisi sekarang, dan
      level berapa skill gem utamamu bisa dinaikkan.
@@ -57,8 +63,8 @@ YANG DILAKUKAN APLIKASI INI
      bukan item langsung dibuang.
    - Datamu disimpan di laptop ini, di folder:
      %APPDATA%\Asisten PoE2
-     Isinya juga salinan PoB sekitar 190 MB. Hitungannya dijalankan dari
-     salinan itu, supaya PoB tetap bisa memperbarui diri.
+   - Kalau di laptopmu ada PoB yang lebih baru dari yang ada di dalam
+     aplikasi, aplikasi memakai salinannya (sekitar 200 MB di folder itu).
 
 
 MENGGANTI KE VERSI BARU

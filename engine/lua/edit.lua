@@ -351,9 +351,10 @@ return function(api, core)
 			table.insert(slots, { slot = slotName, label = label, name = item and item.name or json.null, rarity = item and item.rarity or json.null })
 		end
 		local charms = build.calcsTab.mainOutput.CharmLimit or 0
+		local weaponSets = math.max(2, itemsTab:GetWeaponSetCount())
 		for _, slot in ipairs(itemsTab.orderedSlots) do
 			local charm = tonumber(slot.slotName:match("^Charm (%d)$"))
-			if core.isGearSlot(slot) or charm and charm <= charms then
+			if core.isGearSlot(slot) and (slot.weaponSet or 1) <= weaponSets or charm and charm <= charms then
 				add(slot.slotName, slot.slotName)
 			elseif slot.slotName == "Flask 1" or slot.slotName == "Flask 2" then
 				add(slot.slotName, slot.slotName == "Flask 1" and "Life Flask" or "Mana Flask")

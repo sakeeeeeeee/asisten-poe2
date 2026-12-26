@@ -5,6 +5,7 @@ Gambar di halaman ini memakai karakter contoh, bukan karakter sungguhan.
 - [Pertama kali](#pertama-kali)
 - [Karakterku](#karakterku)
 - [Naik level](#naik-level)
+- [Ubah karakter](#ubah-karakter)
 - [Cek item](#cek-item)
 - [Rak](#rak)
 - [Resource](#resource)
@@ -17,14 +18,26 @@ Gambar di halaman ini memakai karakter contoh, bukan karakter sungguhan.
 
 ![Panduan awal](gambar/panduan-awal.png)
 
-Aplikasi ini membaca karaktermu dari Path of Building (PoB). Langkahnya hanya sekali:
+Aplikasi perlu tahu karaktermu. Pilih salah satu cara:
 
-1. Pasang PoB PoE2 dari halaman resminya.
-2. Di PoB, impor karaktermu, lalu klik **Save**.
-3. Pilih karakter itu di aplikasi.
-4. Pilih skill yang paling sering kamu pakai. Semua item dinilai untuk skill ini.
+| Cara | Cocok untuk |
+|---|---|
+| **Buat di sini** | Karakter baru, atau kalau kamu tidak mau memasang program lain. Pilih class, level, dan Act, lalu isi sisanya di [Ubah karakter](#ubah-karakter) |
+| **Impor lewat Path of Building (PoB)** | Karakter yang sudah jauh, karena semuanya terisi dari akunmu. Pasang PoB PoE2, impor karaktermu di sana, klik **Save**, lalu pilih karakter itu di aplikasi |
 
-**Setelah naik level atau ganti gear**, impor lagi karaktermu di PoB lalu klik **Save**. Aplikasi memperbarui datanya sendiri.
+Setelah impor, pilih skill yang paling sering kamu pakai. Semua item dinilai untuk skill ini.
+
+**Setelah ada yang berubah di game**, catat di aplikasi:
+
+| Yang terjadi di game | Yang kamu tekan |
+|---|---|
+| Naik level | **Naik ke level …** di Karakterku atau Naik level |
+| Pindah act | **Sampai di**. Setiap act mengurangi resist 10%, jadi ini berpengaruh besar |
+| Mengambil passive | **Sudah kuambil** di sarannya, atau cari namanya |
+| Ganti gear | Ctrl+C item itu di game, lalu **Sudah kupakai** di Cek item |
+| Memasang atau menaikkan gem | **Sudah kupasang** atau **Sudah kunaikkan** di Naik level |
+
+Salah tekan? **Batalkan** mengembalikan perubahan terakhir, sampai sepuluh langkah ke belakang. Kalau ada yang lupa dicatat, impor lagi di PoB: yang terbaru yang dipakai.
 
 ## Karakterku
 
@@ -51,6 +64,18 @@ Yang perlu diingat:
 - Keystone dan Ascendancy tidak disarankan, karena sering mengubah cara main.
 - Efek seperti Movement Speed, mana, stun, dan area tidak masuk nilai.
 - Support yang tertulis "tidak terlihat di hitungan" belum tentu tidak berguna. PoB hanya tidak menghitung efeknya, jadi aplikasi tidak menyarankan melepasnya. Baca gunanya, lalu putuskan sendiri.
+
+## Ubah karakter
+
+![Ubah karakter](gambar/ubah-karakter.png)
+
+Di sini semuanya bisa diisi dengan tangan:
+
+- **Gear**: setiap slot, termasuk weapon swap, flask, dan charm. Tempel teks item dari game.
+- **Skill gem**: tambah atau hapus skill, atur levelnya, dan pasang support. Skill pertama otomatis jadi skill utama.
+- **Passive**: cari menurut nama atau efeknya. Kalau di jalurnya ada passive Attribute, pilih dulu atributnya.
+- **Hadiah quest**: bonus tetap dari campaign, misalnya resist dan Spirit. Centang yang sudah kamu dapat.
+- **Ascendancy** dan passive-nya.
 
 ## Cek item
 
@@ -125,8 +150,9 @@ Item dinilai apa adanya: quality tidak dinaikkan, dan rune dari item lama tidak 
 | Yang terjadi | Yang bisa dilakukan |
 |---|---|
 | Angkanya beda dari PoB | Lihat **Dihitung melawan**. Kalau bukan "seperti di PoB", perbedaannya wajar |
+| Angkanya beda dari game | Cek **Sampai di** dan hadiah quest di Ubah karakter. Kalau masih beda, impor lagi lewat PoB |
 | "Hitungan aplikasi berbeda dari yang disimpan PoB" | Buka karaktermu di PoB, lalu klik Save lagi |
-| Item tidak dikenali | Mungkin gear dari patch baru. Perbarui PoB dulu |
+| Item tidak dikenali | Mungkin gear dari patch baru. Pakai versi terbaru aplikasi ini, atau pasang PoB versi terbaru: aplikasi memakai yang lebih baru |
 | Saran craft tidak muncul untuk itemmu | Impor karaktermu dari akun di PoB, atau salin lagi item di Rak dengan Advanced Mod Descriptions menyala |
 | "Perubahan terakhir tidak bisa disimpan" | Kosongkan ruang di disk sebelum menutup aplikasi |
 

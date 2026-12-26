@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.9.0 (27 Des 2026)
+
+### Baru
+
+- **Buat karakter tanpa PoB**: pilih class, level, dan Act, lalu isi gear, skill gem, passive, dan hadiah quest di layar **Ubah karakter**. Build contoh yang disusun ulang dengan cara ini angkanya sama persis dengan PoB.
+- Layar **Ubah karakter** juga untuk karakter yang diimpor: slot mana pun termasuk weapon swap, flask, dan charm, support di setiap skill, dan Ascendancy.
+
 ## 0.8.0 (27 Des 2026)
 
 ### Baru

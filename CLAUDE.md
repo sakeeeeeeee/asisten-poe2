@@ -15,8 +15,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 9. `docs/superpowers/notes/2026-12-26-tahap-4-keputusan.md`: keputusan Tahap 4 dan yang belum terbukti. Berlaku di atas rencananya.
 10. `docs/superpowers/plans/2026-12-26-tahap-4-beli.md`: rencana Tahap 4. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-4.html`.
 11. `docs/superpowers/notes/2026-12-26-tahap-5-keputusan.md`: keputusan Tahap 5 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-26-tahap-5-naik-level.md`.
-12. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
-13. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+12. `docs/superpowers/notes/2026-12-27-tahap-6-keputusan.md`: keputusan Tahap 6 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-27-tahap-6-tanpa-pob.md`.
+13. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
+14. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -28,6 +29,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 3 (Tanya Claude) sudah dibuat** di branch `tahap-3-tanya-claude`: ekstensi untuk aplikasi Claude yang membaca data aplikasi ini, dengan izin yang mati secara bawaan. Sudah dipasang di aplikasi Claude pemilik, dan sepuluh pertanyaan uji tidak menghasilkan angka karangan; untuk harga, Claude mencari sendiri di web.
 - **Tahap 4 (Beli) sudah dibuat** di branch `tahap-4-beli`: menu Beli menyusun pencarian di situs trade resmi untuk satu slot, dengan panduan membeli pertama. Dari item acak yang lolos saringannya, 1.090 dari 1.092 memang PAKAI. Tiga item dari pencarian sungguhan (ring, quarterstaff, body armour) juga lebih baik dari gear pemilik. Belum ada pembelian sungguhan: trade baru terbuka kalau akunnya punya karakter level 25, dan pemilik masih level 18. Ini tahap terakhir di rancangan.
 - **Tahap 5 (Naik level) sudah dibuat** di branch `tahap-5-level-up`, dengan kuasa penuh dari pemilik saat ia tidur: passive, support gem, dan level skill gem berikutnya, pilihan musuh, jewel, flask, charm, ringkasan "Berikutnya", riwayat bergambar, tampilan baru, dan dokumentasi. Satu pertukaran support gem di game sungguhan cocok dengan janjinya (12 angka, 0 beda); passive belum dicoba. Dua bug saran yang ditemukan saat itu diperbaiki di 0.5.1. Keputusannya belum ditinjau pemilik.
+- **Tahap 6 (Tanpa PoB) sudah dibuat** di branch `tahap-6-tanpa-pob`: mesin PoB ikut di dalam paket, perubahan dicatat di aplikasi (level, Act, passive, gem, gear, hadiah quest) dengan Batalkan, dan karakter bisa dibuat dari nol. Impor langsung dari akun belum bisa, karena Grinding Gear Games tidak menerima pendaftaran aplikasi.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -62,9 +64,9 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 ## Kode
 
 - `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
-- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `levelup.lua` (passive dan support gem yang dekat, dan level skill gem), `flasks.lua` (angka flask dan charm), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
+- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `levelup.lua` (passive dan support gem yang dekat, dan level skill gem), `flasks.lua` (angka flask dan charm), `edit.lua` (menerapkan perubahan pemain dan membuat build baru), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
 - `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade, `levelup.ts` memilih passive, support gem, dan level skill gem, `next.ts` dan `history.ts` untuk Karakterku.
-- `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (salinan PoB per versi).
+- `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (memilih PoB yang disertakan atau salinan yang lebih baru).
 - `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
 - `app/claude/`: `tools.ts` (alat dan aturan untuk Claude), `answers.ts` (jawabannya), `pipe.ts` (jalan dari aplikasi Claude ke sini), `bridge.ts` (isi ekstensinya). `tools.ts` dan `pipe.ts` ikut masuk ke ekstensi, jadi tidak boleh memuat bagian lain aplikasi.
 - `app/crafts.ts`: menghitung saran craft di latar belakang. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact.

@@ -25,6 +25,9 @@ test("karakter baru: class, level, dan act", async () => {
   assert.equal(info.stats.FireResist, -10);
   assert.ok(info.stats.Life > 100);
   for (const salah of [["Penyihir", 1, 1], ["Monk", 0, 1], ["Monk", 1, 9]] as [string, number, number][]) await assert.rejects(baru(...salah), { code: "bad_change" });
+  const slots = (await bagian()).slots.map((s) => s.label);
+  assert.deepEqual(slots.filter((s) => /^Weapon/.test(s)), ["Weapon 1", "Weapon 1 Swap", "Weapon 2", "Weapon 2 Swap"]);
+  assert.ok(["Helmet", "Ring 2", "Belt", "Life Flask", "Mana Flask"].every((s) => slots.includes(s)) && !slots.some((s) => /Set 3|Arm |Leg /.test(s)), slots.join());
   // The character that was open is still there.
   await load(kuat);
   await baru();

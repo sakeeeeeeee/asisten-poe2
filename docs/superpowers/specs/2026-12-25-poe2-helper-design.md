@@ -131,9 +131,9 @@ PoB tidak menjelaskan cara kerja tiap currency. Aturan itu ditulis dalam satu fi
 
 ## 6. Tahan terhadap patch
 
-- Aplikasi memakai PoB yang terpasang di laptop, jadi memperbarui PoB ikut memperbarui hitungan.
+- Sejak tahap 6 aplikasi membawa mesin PoB sendiri. PoB yang terpasang dipakai kalau versinya lebih baru, jadi memperbarui PoB tetap ikut memperbarui hitungan.
 - Saat versi PoB berubah, aplikasi menguji satu build contoh dulu. Kalau gagal, aplikasi memakai salinan PoB terakhir yang berfungsi dan memberi tahu pemain bahwa datanya mungkin lama.
-- Kalau PoB belum terpasang, aplikasi menampilkan cara memasangnya dari halaman resmi.
+- Tanpa PoB terpasang, karakter dibuat dan diubah di aplikasi (tahap 6). Untuk impor dari akun, aplikasi menampilkan cara memasang PoB dari halaman resmi.
 
 ## 7. Urutan pembuatan
 
