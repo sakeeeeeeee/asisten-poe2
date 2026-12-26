@@ -23,6 +23,8 @@ Catatan ini berlaku di atas [rencana Tahap 6](../plans/2026-12-27-tahap-6-tanpa-
 - Setiap perubahan (level, passive, gear, support, level gem) menghasilkan angka yang sama dengan melakukannya di PoB, disimpan, lalu dibuka lagi, dan sama dengan janji yang tampil sebelumnya.
 - **Build contoh yang disusun ulang dari nol** lewat metode yang sama dengan layarnya punya angka yang sama dengan aslinya.
 - **Karakter pemilik disusun ulang dari nol**, 27 Des 2026: Monk level 18 dengan 10 gear, semua skill dan support-nya, 21 passive, dan 3 hadiah quest. Dibandingkan dengan impornya dari akun: 12 angka sama, 0 beda. Yang dipakai metode mesinnya, bukan diketik di layar.
+- Tes: 432 lulus, 14 dilewati karena butuh Linux atau Wine.
+- **Versi 0.9.0 dipasang dan dibuka di laptop pemilik**, 27 Des 2026 pukul 02.53: karakter, 7 item di Rak, dan DPS 171 tetap sama. Salinan PoB lama di folder datanya terhapus sendiri (sekitar 205 jadi 8 MB).
 
 ## Belum terbukti
 
