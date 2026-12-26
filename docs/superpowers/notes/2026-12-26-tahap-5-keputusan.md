@@ -33,6 +33,7 @@ Yang diputuskan:
 - Memilih musuh tidak mengubah life dan tidak memunculkan peringatan beda angka di keenam build itu.
 - **Dipasang dan dibuka di laptop pemilik**, 26 Des 2026 pukul 04.07: karakter, tujuh item di Rak, dan DPS 54 tetap sama. Pilihan musuhnya dibiarkan untuk pemilik.
 - **Satu pertukaran support gem di game sungguhan**, 26 Des 2026 pukul 22.54: Rapid Attacks I menggantikan Cold Attunement di Ice Strike. Setelah diimpor lagi, 12 angka sama dan 0 beda, dengan DPS 162,8 → 171,4 melawan monster level 18. Yang diuji hitungannya, bukan saran teratas aplikasi waktu itu (lihat Bug yang ditemukan).
+- **Versi 0.5.1 yang terpasang, diuji dengan salinan data pemilik**: empat kali ganti musuh dan dua kali ganti skill tanpa saran basi (34 keadaan layar), semua menu terbuka, dan janji Concussive Attack (+42,0%) serta Concentrated Area (+14,9%) sama dengan PoB setelah diterapkan. Uji yang sama di kode sebelum perbaikan menangkap kedua bug-nya.
 - Tes: 385 lulus di 0.5.0 dan 388 di 0.5.1, 14 dilewati karena butuh Linux atau Wine.
 - Semua layar dibandingkan sebelum dan sesudah di 1100 px, dan layar utamanya di 480 px.
 
