@@ -32,15 +32,26 @@ Yang diputuskan:
 - **Enam build sungguhan** (pemilik, dan lima publik level 100) tanpa galat: Naik level selesai dalam 0,8 sampai 6,1 detik, dan satu permintaan ke mesin paling lama 0,64 detik.
 - Memilih musuh tidak mengubah life dan tidak memunculkan peringatan beda angka di keenam build itu.
 - **Dipasang dan dibuka di laptop pemilik**, 26 Des 2026 pukul 04.07: karakter, tujuh item di Rak, dan DPS 54 tetap sama. Pilihan musuhnya dibiarkan untuk pemilik.
+- **Satu pertukaran support gem di game sungguhan**, 26 Des 2026 pukul 22.54: Rapid Attacks I menggantikan Cold Attunement di Ice Strike. Setelah diimpor lagi, 12 angka sama dan 0 beda, dengan DPS 162,8 → 171,4 melawan monster level 18. Yang diuji hitungannya, bukan saran teratas aplikasi (lihat Bug yang ditemukan).
 - Tes: 385 lulus, 14 dilewati karena butuh Linux atau Wine.
 - Semua layar dibandingkan sebelum dan sesudah di 1100 px, dan layar utamanya di 480 px.
 
 ## Belum terbukti
 
-- **Belum ada saran passive atau support yang dikerjakan di game.** Setelah satu dikerjakan dan karakternya diimpor lagi, DPS di aplikasi harus sama dengan janjinya.
+- **Belum ada saran passive yang dikerjakan di game.** Pemilik belum punya passive point. Setelah satu diambil dan karakternya diimpor lagi, DPS di aplikasi harus sama dengan janjinya.
 - Bahwa tier support gem sama dengan level Uncut Support Gem. Itu dibaca dari data PoB, bukan dari game.
 - Flask, charm, dan jewel yang disalin langsung dari game. Yang dites adalah teks buatan dengan format game.
 - Alat `naik_level` di aplikasi Claude yang asli. Ekstensinya perlu dipasang ulang dulu.
+
+## Bug yang ditemukan saat menguji, belum diperbaiki
+
+- **Saran untuk musuh lama tetap tampil setelah musuh diganti.** Di "Berikutnya", Elemental Penetration +28,3% masih ada saat DPS sudah dihitung melawan monster level 18, sampai layarnya dibuka ulang. Dugaan dari membaca kode, belum dites: `setEnemy` mencatat musuh baru sebelum build selesai dimuat, jadi saran sempat dihitung dari build lama lalu disimpan sebagai saran musuh baru.
+- **"Berikutnya" menyarankan melepas Crescendo I tanpa peringatan.** Gem itu bernilai 0 karena PoB tidak menghitung efeknya, yaitu pukulan terakhir yang terjadi dua kali. `planSupports` selalu mengganti gem yang nilainya paling kecil, jadi gem seperti ini yang pertama dilepas. Kartunya di Naik level sudah memberi peringatan.
+
+## Ide dari pengujian
+
+- Saran menaikkan level skill gem. Contohnya Ice Strike level 5 ke 6 menaikkan DPS 8,2%, dan syaratnya sudah terpenuhi di level 18.
+- Saran memindahkan support gem yang sudah dimiliki dari skill lain. Pemilik tidak punya Uncut Support Gem, tapi punya Rapid Attacks I di dua skill lain.
 
 ## Dibiarkan
 
