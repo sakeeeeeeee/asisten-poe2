@@ -27,6 +27,9 @@ export type BuildInfo = {
   className: string;
   ascendClassName: string;
   level: number;
+  /** The act that the resistances are for, 7 for the end of the game, and PoB's guess from the number of passives. */
+  act: number;
+  actGuess: number;
   /** The skill that the numbers are for. With Full DPS that is only the one selected in PoB. */
   mainSkill: string | null;
   /** What the build file says. Full DPS when the player ticked two or more skills in PoB. */
@@ -518,6 +521,8 @@ export type FindAnswer = { ok: true; passives: FoundPassive[]; more: number } | 
  * "Charm". attribute: what the passives on the way become that let the player choose. */
 export type BuildChange = {
   level?: number;
+  /** 1 to 6, or 7 for the end of the game: what is taken off the resistances. */
+  act?: number;
   take?: number; attribute?: Attribute;
   refund?: number;
   wear?: string; place?: string;

@@ -45,7 +45,31 @@ export function LastChange({ character: { undo } }: { character: CharacterView }
   );
 }
 
-export function LevelBar({ character: { info: { level } } }: { character: CharacterView }) {
+const ACTS = [1, 2, 3, 4, 5, 6, 7];
+const actName = (act: number) => (act === 7 ? "Endgame" : `Act ${act}`);
+
+/** Every act takes something off the resistances, and only the player knows how far the character is. */
+function ActChoice({ act, guess }: { act: number; guess: number }) {
+  const [error, run, isBusy] = useAnswer();
+  const change = (act: number) => run(() => api.edit([{ act }], `Pindah ke ${actName(act)}`));
+  return (
+    <>
+      <label class="row small dim">Sampai di
+        <select value={act} disabled={isBusy} onChange={(e) => void change(Number(e.currentTarget.value))}>
+          {ACTS.map((n) => <option key={n} value={n}>{actName(n)} (resist {n === 1 ? "0" : `−${10 * (n - 1)}`}%)</option>)}
+        </select>
+      </label>
+      {guess > act && (
+        <span class="small">
+          Dari jumlah passive-mu, kamu mungkin sudah di {actName(guess)}. <button class="link" disabled={isBusy} onClick={() => change(guess)}>Ya, ganti ke {actName(guess)}</button>
+        </span>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </>
+  );
+}
+
+export function LevelBar({ character: { info: { level, act, actGuess } } }: { character: CharacterView }) {
   const [isOpen, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const wanted = /^\d{1,3}$/.test(typed) ? Number(typed) : 0;
@@ -62,6 +86,7 @@ export function LevelBar({ character: { info: { level } } }: { character: Charac
           <Did changes={[{ level: wanted }]} what={`Level ${level} jadi ${wanted}`} isDisabled={!isGood} onDone={() => setOpen(false)}>Simpan level</Did>
         </span>
       )}
+      <ActChoice act={act} guess={actGuess} />
     </div>
   );
 }

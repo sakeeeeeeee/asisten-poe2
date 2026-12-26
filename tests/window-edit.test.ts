@@ -96,6 +96,18 @@ test("level lain diketik, dan passive dicari menurut nama", async () => {
   await muat(page);
 });
 
+test("act dipilih, dan resist-nya ikut", async () => {
+  const { page } = await siap(build);
+  const fire = async () => Number(/Fire\s+([−\d]+) \/ \d+%/.exec(await teks(page))![1].replace("−", "-"));
+  const semula = await fire();
+  assert.equal(await page.getByLabel("Sampai di").inputValue(), "7");
+  await page.getByLabel("Sampai di").selectOption("2");
+  await page.getByText("Terakhir dicatat: Pindah ke Act 2").waitFor();
+  assert.equal(await fire(), semula + 50);
+  assert.equal(await page.getByLabel("Sampai di").inputValue(), "2");
+  await muat(page);
+});
+
 test("item yang dipakai masuk ke karakter, dari Cek item dan dari Rak", async () => {
   const { page } = await siap(build);
   await pilihTab(page, "Cek item");

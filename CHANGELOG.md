@@ -1,5 +1,21 @@
 # Catatan perubahan
 
+## 0.8.0 (27 Des 2026)
+
+### Baru
+
+- **Catat perubahan di aplikasi**, tanpa impor ulang di PoB: naik level, Act, passive, support gem, level skill gem, dan gear. Tombolnya ada di Karakterku, Naik level, Cek item, dan Rak.
+- **Batalkan** perubahan terakhir, sampai sepuluh langkah ke belakang, juga setelah aplikasi ditutup.
+- **Cari passive** menurut nama atau efeknya, untuk yang kamu ambil di luar saran.
+- Impor baru dari PoB tetap bisa, dan menggantikan yang dicatat di aplikasi.
+
+## 0.7.0 (27 Des 2026)
+
+### Baru
+
+- **Tidak perlu memasang Path of Building.** Mesin hitungnya sudah ada di dalam aplikasi. PoB yang terpasang tetap dipakai kalau versinya lebih baru.
+- Pernyataan bahwa aplikasi ini tidak berafiliasi dengan Grinding Gear Games.
+
 ## 0.6.0 (27 Des 2026)
 
 ### Baru

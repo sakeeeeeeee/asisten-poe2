@@ -30,6 +30,16 @@ test("naik level", async () => {
   assert.deepEqual(baru.mismatches, []);
 });
 
+test("act menentukan hukuman resist, dan PoB menebaknya dari jumlah passive", async () => {
+  const semula = await load(lengkap);
+  assert.equal(semula.act, 7); // the end of the game, because the file does not say it
+  const dua = await load(await ubah({ act: 2 }));
+  assert.deepEqual([dua.act, dua.stats.FireResist - semula.stats.FireResist, dua.stats.ChaosResist - semula.stats.ChaosResist], [2, 50, 0]);
+  assert.equal(dua.actGuess, semula.actGuess);
+  assert.ok(semula.actGuess >= 1 && semula.actGuess <= 7);
+  assert.equal((await load(await ubah({ act: 7 }))).stats.FireResist, semula.stats.FireResist);
+});
+
 test("passive yang diambil dan dikembalikan: sama dengan janjinya", async () => {
   const semula = await load(lengkap);
   const { passives } = await daftar();
@@ -135,7 +145,7 @@ test("beberapa sekaligus, atau tidak sama sekali", async () => {
   assert.deepEqual([baru.level, baru.passivePoints], [62, semula.passivePoints + p.points]);
   await load(lengkap);
   for (const salah of [
-    { level: 0 }, { level: 101 }, { level: 2.5 }, { take: 1 }, { refund: p.id }, { wear: ringFire30, place: "Helmet" }, { wear: ringFire30, place: "Kaki" },
+    { level: 0 }, { level: 101 }, { level: 2.5 }, { act: 0 }, { act: 8 }, { take: 1 }, { refund: p.id }, { wear: ringFire30, place: "Helmet" }, { wear: ringFire30, place: "Kaki" },
     { takeOff: "Kaki" }, { addSupport: "x" }, { removeSupport: 99 }, { removeSupport: 1 }, { gemLevel: 21 }, {},
   ] as BuildChange[]) {
     await assert.rejects(ubah({ level: 63 }, salah), { code: "bad_change" }, JSON.stringify(salah));

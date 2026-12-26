@@ -161,9 +161,20 @@ return function(api, core)
 		build.configTab:BuildModList()
 	end
 
+	-- See describeAct in api.lua.
+	local function setAct(build, act)
+		if act < 1 or act > 7 or act % 1 ~= 0 then
+			refuse("no such act: " .. act)
+		end
+		build.configTab.configSets[build.configTab.activeConfigSetId].input.resistancePenalty = -10 * (act - 1)
+		build.configTab:BuildModList()
+	end
+
 	local function apply(build, change)
 		if change.level then
 			setLevel(build, change.level)
+		elseif change.act then
+			setAct(build, change.act)
 		elseif change.take then
 			take(build, change.take, change.attribute)
 		elseif change.refund then

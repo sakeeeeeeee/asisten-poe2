@@ -399,6 +399,14 @@ local function listSlots(build)
 	return slotNames
 end
 
+-- The act that the resistances are calculated for: every act takes 10% off, and 7 is the end of the game. guess: where
+-- a character with these passives usually is. PoB takes its guess when it imports a character.
+local function describeAct(build)
+	build:EstimatePlayerProgress()
+	local penalty = build.configTab.configSets[build.configTab.activeConfigSetId].input.resistancePenalty or -60
+	return round(-penalty / 10) + 1, build.Act or 1
+end
+
 -- choice: the skill to calculate for, or nil for the one in the file.
 function api.loadBuild(xml, choice, enemy)
 	loaded = nil
@@ -424,10 +432,13 @@ function api.loadBuild(xml, choice, enemy)
 	local mainSkill = build.calcsTab.mainEnv.player.mainSkill
 	local mainSkillName = mainSkill.socketGroup and build.calcsTab.calcs.getActiveSkillDisplayName(mainSkill)
 	local output = build.calcsTab.mainOutput
+	local act, actGuess = describeAct(build)
 	local info = {
 		className = build.spec.curClassName,
 		ascendClassName = build.spec.curAscendClassName,
 		level = build.characterLevel,
+		act = act,
+		actGuess = actGuess,
 		mainSkill = mainSkillName or json.null,
 		fileSkill = inFile or json.null,
 		skillFound = found,
