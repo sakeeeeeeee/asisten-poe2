@@ -13,6 +13,9 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
   assert.match(await teks(page), /PoB menganggap musuhmu Pinnacle boss level 82, dengan 50% resistance\. Kamu level 18/);
   const dps = async () => Number(/([\d.]+)\s+DPS dihitung untuk skill Ice Strike/.exec(await teks(page))![1].replaceAll(".", ""));
   const semula = await dps();
+  const panel = async () => /Di panel Skills game: sekitar ([\d.]+)\./.exec(await teks(page))?.[1];
+  const diGame = await panel();
+  assert.ok(Number(diGame!.replaceAll(".", "")) > semula);
   // Against the wrong enemy the advice would be wrong too.
   const berikutnya = page.getByRole("region", { name: "Berikutnya" });
   assert.match(await berikutnya.innerText(), /Jawab dulu pertanyaan di atas/);
@@ -21,6 +24,7 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
   await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").waitFor({ state: "detached" });
   assert.equal(await page.getByLabel("Dihitung melawan").inputValue(), "monster");
   await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS dihitung/.exec(document.body.innerText)![1].replaceAll(".", "")) > n, semula);
+  assert.equal(await panel(), diGame, "tidak tergantung musuhnya");
   await berikutnya.getByRole("button").first().waitFor();
   await page.getByLabel("Dihitung melawan").selectOption("pob");
   await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS dihitung/.exec(document.body.innerText)![1].replaceAll(".", "")) === n, semula);

@@ -55,6 +55,8 @@ export function CharacterScreen({ view, character, open }: Props) {
               : `DPS dihitung untuk skill ${character.skillLabel}`}
           </span>{" "}
           {info.skills.length > 1 && !isChoosing && <button class="link small" onClick={() => setChoosing(true)}>Ganti skill</button>}
+          {/* The game rounds up. */}
+          {info.panelDps !== null && <p class="dim small">Di panel Skills game: sekitar {formatNumber(Math.ceil(info.panelDps))}. Di sana armour dan resist musuh tidak dihitung.</p>}
         </div>
       </div>
       <Against character={character} />

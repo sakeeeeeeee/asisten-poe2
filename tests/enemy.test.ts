@@ -30,9 +30,26 @@ test("monster dan boss seleveI karakter", async () => {
   assert.deepEqual(boss.enemy, { kind: "Boss", level: 18, resist: 30 });
   assert.ok(boss.dps.value! < monster.dps.value!);
   // What the player filled in about the enemy in PoB belongs to that enemy.
-  const diisi = rendah.replace(/<Config\b[^>]*>/, (tag) => `${tag}<Input name="enemyLevel" number="70"/><Input name="enemyFireResist" number="60"/>`);
+  const diisi = rendah.replace(/<ConfigSet\b[^>]*>/, (tag) => `${tag}<Input name="enemyLevel" number="70"/><Input name="enemyFireResist" number="60"/>`);
   assert.deepEqual((await muat("monster", diisi)).stats, monster.stats);
   await assert.rejects(muat("naga"), { code: "bad_request" });
+});
+
+test("angka seperti di panel Skills game: tanpa armour dan resist musuh, siapa pun musuhnya", async () => {
+  const polos = rendah.replace(/<ConfigSet\b[^>]*>/, (tag) => `${tag}${["Armour", "FireResist", "ColdResist", "LightningResist", "ChaosResist"].map((name) => `<Input name="enemy${name}" number="0"/>`).join("")}`);
+  const harap = (await muat(undefined, polos)).dps.value!;
+  for (const enemy of [undefined, "monster", "boss"]) {
+    const info = await muat(enemy, rendah);
+    // The DPS of the app also has the damage over time in it: here an Ignite of 0.01.
+    assert.ok(Math.abs(info.panelDps! / harap - 1) < 1e-4, `${enemy}: ${info.panelDps} dan ${harap}`);
+    assert.ok(info.panelDps! > info.dps.value!);
+  }
+  // It is not known what the game shows when attacks can miss, nor for several skills together.
+  const meleset = await muat("monster", denganMod(rendah, "90% less Accuracy Rating"));
+  assert.ok(meleset.dps.value! > 0);
+  assert.equal(meleset.panelDps, null);
+  // Asking for it changes nothing else.
+  assert.deepEqual((await muat("monster", rendah)).stats, (await muat("monster", rendah)).stats);
 });
 
 test("musuhnya tetap sama setelah mesin membuka build itu lagi", async () => {

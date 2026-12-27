@@ -407,6 +407,29 @@ local function describeAct(build)
 	return round(-penalty / 10) + 1, build.Act or 1
 end
 
+-- About the DPS that the game shows with the skill. It leaves out what the enemy stops: checked in the game with three
+-- skills on 27 Dec 2026. Null where that is not known: when attacks can miss, for minions, and for Full DPS.
+local function panelDps(build, isFull)
+	if isFull or pickDps(build, false).kind ~= "skill" then
+		return json.null
+	end
+	local calcs = build.calcsTab.calcs
+	local env = calcs.initEnv(build, "CALCULATOR")
+	for _, stat in ipairs({ "Armour", "PhysicalResist", "FireResist", "ColdResist", "LightningResist", "ChaosResist" }) do
+		env.enemyDB:NewMod(stat, "OVERRIDE", 0, "Asisten PoE2")
+	end
+	calcs.perform(env, true)
+	local output = env.player.output
+	local hands = { output, output.MainHand or {}, output.OffHand or {} }
+	for _, hand in ipairs(hands) do
+		if (hand.HitChance or 100) < 100 then
+			return json.null
+		end
+	end
+	local value = toJsonNumber(output.TotalDPS)
+	return type(value) == "number" and value > 0 and value or json.null
+end
+
 -- choice: the skill to calculate for, or nil for the one in the file.
 function api.loadBuild(xml, choice, enemy)
 	loaded = nil
@@ -444,6 +467,7 @@ function api.loadBuild(xml, choice, enemy)
 		skillFound = found,
 		skills = skills,
 		dps = pickDps(build, isFull),
+		panelDps = panelDps(build, isFull),
 		stats = pickStats(output),
 		resistCaps = pickResistCaps(output),
 		attributes = { Str = toJsonNumber(output.Str), Dex = toJsonNumber(output.Dex), Int = toJsonNumber(output.Int) },

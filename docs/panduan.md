@@ -45,6 +45,7 @@ Salah tekan? **Batalkan** mengembalikan perubahan terakhir, sampai sepuluh langk
 
 - **Berikutnya** berisi paling banyak tiga hal yang bisa kamu lakukan sekarang, dari yang paling menaikkan nilai. Klik salah satu untuk membuka layarnya.
 - **Dihitung melawan** menentukan musuhnya. Bawaan PoB adalah Pinnacle boss level 82, yang terlalu kuat untuk karakter di campaign: penetration dan accuracy terlihat terlalu bagus, dan physical damage terlalu jelek. Pilih **monster biasa** kalau kamu masih naik level. DPS-nya lalu berbeda dari jendela PoB, dan itu wajar. Kalau musuhnya 20 level atau lebih di atasmu, aplikasi bertanya dulu, dan sarannya baru muncul setelah kamu memilih.
+- **Di panel Skills game** adalah angka yang seharusnya tampil di game untuk skill utamamu. Game tidak menghitung armour dan resist musuh, jadi angkanya lebih besar dari DPS di aplikasi. Kalau angka ini jauh berbeda dari yang kamu lihat di game, ada yang belum tercatat: cek gear, gem, passive, dan hadiah quest. Angkanya tidak tampil kalau seranganmu bisa meleset, karena belum diketahui cara game menghitungnya.
 - **Max hit** adalah pukulan terbesar yang masih bisa kamu tahan. Yang ditandai "paling lemah" adalah jenis damage yang paling berbahaya untukmu.
 - **Riwayat** menyebut apa yang berubah di setiap versi. Grafiknya muncul setelah ada tiga versi dengan skill dan musuh yang sama.
 
@@ -150,7 +151,7 @@ Item dinilai apa adanya: quality tidak dinaikkan, dan rune dari item lama tidak 
 | Yang terjadi | Yang bisa dilakukan |
 |---|---|
 | Angkanya beda dari PoB | Lihat **Dihitung melawan**. Kalau bukan "seperti di PoB", perbedaannya wajar |
-| Angkanya beda dari game | Cek **Sampai di** dan hadiah quest di Ubah karakter. Kalau masih beda, impor lagi lewat PoB |
+| Angkanya beda dari game | Bandingkan dengan baris **Di panel Skills game**, bukan dengan DPS besarnya. Kalau tetap beda, cek **Sampai di** dan hadiah quest di Ubah karakter. Kalau masih beda, impor lagi lewat PoB |
 | "Hitungan aplikasi berbeda dari yang disimpan PoB" | Buka karaktermu di PoB, lalu klik Save lagi |
 | Item tidak dikenali | Mungkin gear dari patch baru. Pakai versi terbaru aplikasi ini, atau pasang PoB versi terbaru: aplikasi memakai yang lebih baru |
 | Saran craft tidak muncul untuk itemmu | Impor karaktermu dari akun di PoB, atau salin lagi item di Rak dengan Advanced Mod Descriptions menyala |

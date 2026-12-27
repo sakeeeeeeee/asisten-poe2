@@ -36,6 +36,7 @@ test("karakter: angkanya sama dengan yang tampil di layar", async () => {
   const { character } = app.view;
   const { isi, sumber, aturan } = await tanya(app, "karakter");
   const { stats, dps, level } = character!.info;
+  assert.equal(isi.DPSdiPanelSkillsGame, `sekitar ${formatNumber(Math.ceil(character!.info.panelDps!))}, karena di sana armour dan resist musuh tidak dihitung`);
   assert.deepEqual([isi.level, isi.DPS, isi.life, isi.skillUtama, isi.pukulanTerlemah], [level, formatNumber(dps.value!), formatNumber(stats.Life), "Ice Strike", character!.weakestHit]);
   assert.equal(isi.resist.Fire, `${stats.FireResist}% dari batas ${character!.info.resistCaps.Fire}%`);
   assert.equal(isi.maxHit.Physical, formatNumber(stats.PhysicalMaximumHitTaken));

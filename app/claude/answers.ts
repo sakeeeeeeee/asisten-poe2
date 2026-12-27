@@ -146,6 +146,7 @@ function describeCharacter({ name, info, skillLabel, weakestHit, focus, league }
     level: info.level,
     skillUtama: skillLabel ?? "belum ada",
     DPS: describeDps(info.dps),
+    ...(info.panelDps === null ? {} : { DPSdiPanelSkillsGame: `sekitar ${formatNumber(Math.ceil(info.panelDps))}, karena di sana armour dan resist musuh tidak dihitung` }),
     life: formatNumber(stats.Life),
     energyShield: formatNumber(stats.EnergyShield),
     resist: byName(RESISTS, (type) => `${resist(stats[`${type}Resist`])} dari batas ${resistCaps[type]}%`),

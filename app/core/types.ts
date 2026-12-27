@@ -38,6 +38,9 @@ export type BuildInfo = {
   skillFound: boolean;
   skills: { name: string; nth: number; inFullDps: boolean }[];
   dps: Dps;
+  /** About what the skill panel in the game says, which leaves out the armour and resistances of the enemy. null when that
+   * is not known: attacks that can miss, minions, and several skills together. */
+  panelDps: number | null;
   stats: Stats;
   resistCaps: Record<Resist, number>;
   attributes: Record<Attribute, number>;

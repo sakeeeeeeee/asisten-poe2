@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 0.9.1 (27 Des 2026)
+
+### Baru
+
+- Di bawah DPS ada angka yang seharusnya tampil di **panel Skills game**, supaya kamu bisa mengecek apakah catatan karaktermu masih cocok. Panel itu tidak menghitung armour dan resist musuh, jadi angkanya lebih besar dari DPS di aplikasi.
+
 ## 0.9.0 (27 Des 2026)
 
 ### Baru
