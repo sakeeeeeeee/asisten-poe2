@@ -8,7 +8,7 @@
 
 ### Diperbaiki
 
-- Pilihan "Jendela selalu di atas" bisa hilang kalau aplikasi ditutup saat game menguasai layar.
+- Pilihan "Jendela selalu di atas" bisa hilang kalau aplikasi dibuka saat kamu sedang di dalam game, karena Windows menolaknya saat itu. Sekarang pilihannya tetap diingat, dan diminta lagi begitu kamu mengeklik aplikasinya.
 
 ## 0.9.0 (27 Des 2026)
 

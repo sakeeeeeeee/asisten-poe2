@@ -36,7 +36,7 @@ let assistant: Assistant | undefined;
 let window: BrowserWindow | undefined;
 /** Where the window was asked to be, and where Windows put it: with a scaled screen that differs a little. */
 let asked: { bounds: Place["bounds"]; got: Rectangle } | undefined;
-/** What the player chose. Windows can say something else for a moment, for example while a game has the screen. */
+/** What the player chose. Windows refuses it to a program that opens while the player is busy in a game. */
 let isOnTop = false;
 /** The last item from the clipboard, so that it is offered only once. */
 let lastItem: string | null = null;
@@ -110,6 +110,8 @@ function openWindow(assistant: Assistant): void {
   void window.loadFile(PAGE);
 
   app.on("browser-window-focus", async () => {
+    // Windows grants it now, when it refused before.
+    if (isOnTop) window!.setAlwaysOnTop(true);
     const item = clipboardItem(await clipboard.readText(), lastItem);
     if (item) {
       lastItem = item;

@@ -126,21 +126,27 @@ test("jendela selalu di atas, dan tempatnya diingat", async () => {
   const { page, app } = await buka(k);
   await page.getByRole("button", { name: /monk/ }).click();
   await page.getByRole("button", { name: "Pakai Ice Strike" }).click();
+  const keadaan = (a: typeof app) => a.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getNormalBounds());
+  // What the app asks of Windows. Whether it gets it depends on the program in front: while someone plays, Windows
+  // refuses it to every other program.
+  const catat = (a: typeof app) => a.evaluate(({ BrowserWindow }) => {
+    const [w] = BrowserWindow.getAllWindows();
+    const asli = w.setAlwaysOnTop.bind(w);
+    const diminta: boolean[] = (globalThis as any).diminta = [];
+    w.setAlwaysOnTop = (isOnTop, ...rest) => { diminta.push(isOnTop); asli(isOnTop, ...rest); };
+  });
+  const diminta = (a: typeof app) => a.evaluate(() => (globalThis as any).diminta as boolean[]);
+  const fokus = (a: typeof app) => a.evaluate(({ app, BrowserWindow }) => { app.emit("browser-window-focus", {}, BrowserWindow.getAllWindows()[0]); });
+  await catat(app);
+  await fokus(app);
+  assert.deepEqual(await diminta(app), [], "tidak meminta apa pun kalau pemain tidak memilihnya");
   const pin = page.getByLabel("Jendela selalu di atas");
   assert.equal(await pin.isChecked(), false);
   await pin.check();
-  const keadaan = (a: typeof app) => a.evaluate(({ BrowserWindow }) => { const [w] = BrowserWindow.getAllWindows(); return { ...w.getNormalBounds(), isOnTop: w.isAlwaysOnTop() }; });
-  // While a game is open Windows keeps no hidden window on top, only one that is shown: here outside the screen.
+  for (const sampai = Date.now() + 5000; !(await diminta(app)).length && Date.now() < sampai;) await page.waitForTimeout(50);
+  assert.deepEqual(await diminta(app), [true]);
   await app.evaluate(({ BrowserWindow }) => {
     const [w] = BrowserWindow.getAllWindows();
-    w.setPosition(-9000, -9000);
-    w.showInactive();
-  });
-  for (const sampai = Date.now() + 5000; !(await keadaan(app)).isOnTop && Date.now() < sampai;) await page.waitForTimeout(50);
-  assert.equal((await keadaan(app)).isOnTop, true);
-  await app.evaluate(({ BrowserWindow }) => {
-    const [w] = BrowserWindow.getAllWindows();
-    w.hide();
     w.setBounds({ x: 40, y: 30, width: 700, height: 650 });
     // What Windows makes of it at the moment of closing is not what the player chose.
     w.setAlwaysOnTop(false);
@@ -149,7 +155,11 @@ test("jendela selalu di atas, dan tempatnya diingat", async () => {
   await app.close();
   const lagi = await buka(k);
   const sesudah = await keadaan(lagi.app);
-  assert.equal(sesudah.isOnTop, true);
+  // Opened while a game was in front: Windows refused, so the app asks again as soon as the player comes to it.
+  await lagi.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setAlwaysOnTop(false));
+  await catat(lagi.app);
+  await fokus(lagi.app);
+  assert.deepEqual(await diminta(lagi.app), [true]);
   // With a scaled screen Windows rounds these, but not a little further every time.
   for (const sisi of ["x", "y", "width", "height"] as const) assert.ok(Math.abs(sesudah[sisi] - sebelum[sisi]) <= 10, `${sisi}: ${sesudah[sisi]} dan ${sebelum[sisi]}`);
   const tersimpan = await readFile(join(k.dataDir, "jendela.json"), "utf8");
