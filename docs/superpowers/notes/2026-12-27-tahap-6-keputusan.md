@@ -28,9 +28,10 @@ Catatan ini berlaku di atas [rencana Tahap 6](../plans/2026-12-27-tahap-6-tanpa-
 - **Angkanya cocok dengan panel Skills di game**, dari screenshot pemilik 27 Des 2026 pukul 16.26. Panel itu tidak menghitung armour musuh. Dengan armour musuh 0, PoB memberi Ice Strike 180,32 DPS, shockwave Tempest Bell 60,33, dan ledakan Herald of Ice 88,75. Di game tertulis 181, 61, dan 89, jadi ketiganya sama kalau dibulatkan ke atas. Aplikasi menampilkan 171 untuk Ice Strike karena armour monster level 18 memotong physical damage-nya dari 8 jadi sekitar 4. Sejak 0.9.1 angka panel itu ikut ditampilkan, dibulatkan ke atas, dan hanya kalau serangannya tidak bisa meleset.
 - **Versi 0.9.1 terpasang di laptop pemilik** (27 Des 2026) dan menampilkan 171 DPS dengan "sekitar 181" di bawahnya, sama dengan game.
 - **"Jendela selalu di atas" ditolak Windows selama pemilik bermain.** Yang diukur: jendela terlihat pun tidak menjadi topmost saat game di depan. Aplikasi memintanya lagi saat diklik. Belum dilihat langsung apakah jendelanya lalu bertahan di atas game.
+- **Perubahan sungguhan yang dicatat di aplikasi cocok dengan game**, 27 Des 2026 pukul 17.16: pemilik naik ke level 19, mengambil Tenfold Attacks, dan mencatat keduanya di aplikasi. Aplikasi menampilkan "sekitar 187" (186,24), dan pemilik melihat 187 di panel Skills. Catatannya juga sama dengan impor lama yang level dan passive-nya diubah dengan tangan: 16 angka sama, 0 beda. Dari game yang dicocokkan hanya DPS itu; Life dan Strength belum dilaporkan pemilik.
 
 ## Belum terbukti
 
-- Mencatat perubahan sungguhan di game, lalu membandingkannya dengan impor baru dari akun.
+- Membandingkan catatan di aplikasi dengan impor baru dari akun, setelah perubahan yang sama dikerjakan di game.
 - PoB yang lebih baru dari 0.28.1, karena belum ada.
 - Passive khusus weapon set tidak bisa dicatat di aplikasi. Untuk itu impor lewat PoB.

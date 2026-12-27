@@ -39,7 +39,7 @@ Yang diputuskan:
 
 ## Belum terbukti
 
-- **Belum ada saran passive yang dikerjakan di game.** Pemilik belum punya passive point. Setelah satu diambil dan karakternya diimpor lagi, DPS di aplikasi harus sama dengan janjinya.
+- **Saran passive sudah terbukti di game**, 27 Des 2026: pemilik naik ke level 19, mengambil Tenfold Attacks (1 poin), dan panel Skills menunjukkan 187 DPS, sama dengan yang tampil di aplikasi. Rinciannya di catatan Tahap 6. Saran yang perlu lebih dari 1 poin belum dicoba.
 - Bahwa tier support gem sama dengan level Uncut Support Gem. Itu dibaca dari data PoB, bukan dari game.
 - Flask, charm, dan jewel yang disalin langsung dari game. Yang dites adalah teks buatan dengan format game.
 - Alat `naik_level` di aplikasi Claude yang asli. Ekstensinya perlu dipasang ulang dulu.
