@@ -65,7 +65,8 @@ try {
   for (const [level, life] of [[58, 40], [59, 40], [60, 90]]) {
     await page.waitForTimeout(1200);
     await save(at(level, life));
-    await page.getByText(`level ${level}`, { exact: false }).first().waitFor();
+    // Not just "level 60": at level 59 there is a button "Naik ke level 60".
+    await page.getByText(`Monk level ${level}`, { exact: true }).waitFor();
   }
   await tab("Resource");
   for (const [name, count] of [["Exalted", 12], ["Regal", 3], ["Chaos", 8]] as const) {

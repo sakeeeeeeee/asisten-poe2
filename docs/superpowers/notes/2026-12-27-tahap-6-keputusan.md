@@ -26,6 +26,8 @@ Catatan ini berlaku di atas [rencana Tahap 6](../plans/2026-12-27-tahap-6-tanpa-
 - Tes: 432 lulus, 14 dilewati karena butuh Linux atau Wine.
 - **Versi 0.9.0 dipasang dan dibuka di laptop pemilik**, 27 Des 2026 pukul 02.53: karakter, 7 item di Rak, dan DPS 171 tetap sama. Salinan PoB lama di folder datanya terhapus sendiri (sekitar 205 jadi 8 MB).
 - **Angkanya cocok dengan panel Skills di game**, dari screenshot pemilik 27 Des 2026 pukul 16.26. Panel itu tidak menghitung armour musuh. Dengan armour musuh 0, PoB memberi Ice Strike 180,32 DPS, shockwave Tempest Bell 60,33, dan ledakan Herald of Ice 88,75. Di game tertulis 181, 61, dan 89, jadi ketiganya sama kalau dibulatkan ke atas. Aplikasi menampilkan 171 untuk Ice Strike karena armour monster level 18 memotong physical damage-nya dari 8 jadi sekitar 4. Sejak 0.9.1 angka panel itu ikut ditampilkan, dibulatkan ke atas, dan hanya kalau serangannya tidak bisa meleset.
+- **Versi 0.9.1 terpasang di laptop pemilik** (27 Des 2026) dan menampilkan 171 DPS dengan "sekitar 181" di bawahnya, sama dengan game.
+- **"Jendela selalu di atas" ditolak Windows selama pemilik bermain.** Yang diukur: jendela terlihat pun tidak menjadi topmost saat game di depan. Aplikasi memintanya lagi saat diklik. Belum dilihat langsung apakah jendelanya lalu bertahan di atas game.
 
 ## Belum terbukti
 
