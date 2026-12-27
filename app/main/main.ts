@@ -36,6 +36,8 @@ let assistant: Assistant | undefined;
 let window: BrowserWindow | undefined;
 /** Where the window was asked to be, and where Windows put it: with a scaled screen that differs a little. */
 let asked: { bounds: Place["bounds"]; got: Rectangle } | undefined;
+/** What the player chose. Windows can say something else for a moment, for example while a game has the screen. */
+let isOnTop = false;
 /** The last item from the clipboard, so that it is offered only once. */
 let lastItem: string | null = null;
 
@@ -92,6 +94,7 @@ function openWindow(assistant: Assistant): void {
   // The tests use a hidden window. Drawn off the screen, because Chromium draws a hidden one once a second.
   const isHidden = app.commandLine.hasSwitch("hidden");
   const place = readPlace();
+  isOnTop = place.isOnTop;
   window = new BrowserWindow({
     ...place.bounds, minWidth: 480, minHeight: 600, alwaysOnTop: place.isOnTop,
     title: "Asisten PoE2", icon: join(HERE, "icon.ico"), backgroundColor: "#111417", show: !isHidden,
@@ -139,7 +142,7 @@ function writePlace(window: BrowserWindow): void {
     // Without a move the same as before, or the window would grow a little every time.
     const now = window.getNormalBounds();
     const isMoved = !asked || (["x", "y", "width", "height"] as const).some((side) => now[side] !== asked!.got[side]);
-    writeFileSync(PLACE, JSON.stringify({ bounds: isMoved ? now : asked!.bounds, isOnTop: window.isAlwaysOnTop() } satisfies Place));
+    writeFileSync(PLACE, JSON.stringify({ bounds: isMoved ? now : asked!.bounds, isOnTop } satisfies Place));
   } catch {
     // The window opens at its usual place then.
   }
@@ -152,14 +155,15 @@ function answerScreens(assistant: Assistant): void {
       if (event.senderFrame?.url !== pathToFileURL(PAGE).href) throw new Error("not our page");
       return handler(...args);
     });
-  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem, isOnTop: window?.isAlwaysOnTop() ?? false, version: app.getVersion() }));
+  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem, isOnTop, version: app.getVersion() }));
   for (const method of METHODS) answer(method, (...args) => (assistant[method] as (...args: unknown[]) => unknown)(...args));
   answer("openLink", (name: unknown) => {
     const url = findLink(String(name), assistant);
     return url ? shell.openExternal(url) : undefined;
   });
-  answer("setOnTop", (isOnTop: unknown) => {
-    window!.setAlwaysOnTop(isOnTop === true);
+  answer("setOnTop", (isWanted: unknown) => {
+    isOnTop = isWanted === true;
+    window!.setAlwaysOnTop(isOnTop);
     writePlace(window!);
   });
   answer("choosePobFolder", async () => {

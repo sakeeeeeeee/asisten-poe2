@@ -6,6 +6,10 @@
 
 - Di bawah DPS ada angka yang seharusnya tampil di **panel Skills game**, supaya kamu bisa mengecek apakah catatan karaktermu masih cocok. Panel itu tidak menghitung armour dan resist musuh, jadi angkanya lebih besar dari DPS di aplikasi.
 
+### Diperbaiki
+
+- Pilihan "Jendela selalu di atas" bisa hilang kalau aplikasi ditutup saat game menguasai layar.
+
 ## 0.9.0 (27 Des 2026)
 
 ### Baru
