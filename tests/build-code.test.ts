@@ -61,6 +61,8 @@ test("build diunduh sekali, tanpa mengikuti pengalihan", async () => {
   assert.equal(minta[0].init.redirect, "error");
   assert.ok(minta[0].init.signal, "ada batas waktunya");
   assert.equal(minta[0].init.credentials, "omit");
+  // Both sites ask programs to say who they are and where to reach them. The owner chose this address.
+  assert.match((minta[0].init.headers as Record<string, string>)["User-Agent"], /^asisten-poe2\/\d+\.\d+\.\d+ \(contact: https:\/\/github\.com\/sakeeeeeeee\/asisten-poe2\)$/);
 
   await assert.rejects(downloadBuild("https://pobb.in/a/raw", dengan(() => new Response("", { status: 404 }))), kode("link_missing"));
   await assert.rejects(downloadBuild("https://pobb.in/a/raw", dengan(() => new Response("", { status: 503 }))), kode("no_internet"));

@@ -18,7 +18,7 @@
 
 PoB sendiri memakai lebih banyak situs. Untuk yang lain, aplikasi meminta pemain menyalin kodenya.
 
-**User-Agent-nya umum** (`poe2-build-reader/1.0`). Kedua situs meminta nama aplikasi dan alamat kontak, tapi kontak itu data pemilik. Tinggal mengganti satu baris di `app/data/build-links.ts` kalau pemilik memilih alamatnya.
+**User-Agent-nya** menyebut nama aplikasi, versinya, dan alamat repo ini, karena kedua situs memintanya. Alamat itu dipilih pemilik, 28 Des 2026. Versi 0.11.0 masih memakai nama umum.
 
 ## Keputusan lain
 

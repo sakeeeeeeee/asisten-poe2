@@ -1,5 +1,6 @@
 // Fetches the build behind a link that the player pasted. This is the only place where the app uses the internet, and only
 // for the sites that say in public which address is for programs. See docs/superpowers/specs/2026-12-28-impor-ekspor-design.md.
+import app from "../../package.json" with { type: "json" };
 import { AppError } from "../core/errors.ts";
 
 export type BuildLink = { site: string; url: string };
@@ -11,8 +12,8 @@ const SITES = [
 
 export const LINK_SITES = SITES.map(({ site }) => site);
 
-/** Both sites ask programs to say who they are. The owner of this app has not chosen an address to be reached at yet. */
-const USER_AGENT = "poe2-build-reader/1.0";
+/** Both sites ask programs to say who they are and where to reach them. The owner chose this address. */
+const USER_AGENT = `asisten-poe2/${app.version} (contact: https://github.com/sakeeeeeeee/asisten-poe2)`;
 const TIMEOUT = 15_000;
 const MOST_BYTES = 5_000_000;
 
