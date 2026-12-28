@@ -2,7 +2,7 @@
 // change. The fast calculator looks at everything; what the player gets to see is then checked by
 // really putting the items on.
 import {
-  type Advice, bestBases, canPay, type Candidate, choose, confirm, type CraftItem, type CraftOptions, type Evaluation, hintTrials, isShelfCut, itemId,
+  type Advice, bestBases, canPay, type Candidate, choose, confirm, type CraftItem, type CraftOptions, type Evaluation, type HintAim, hintTrials, isShelfCut, itemId,
   listCandidates, listUnreadable, pickItems, rankHints, removalTrials, uncountedMods,
 } from "./core/craft.ts";
 import { type CraftRules, ruleFor } from "./core/craft-rules.ts";
@@ -44,7 +44,7 @@ const TRIALS = { fast: { most: 40, first: 10 }, exact: { most: 2, first: 1 } };
 /** What the engine has answered about one build. */
 class Answers {
   targets: { shelf: string; list: CraftTarget[] } | null = null;
-  readonly hints = new Map<Focus, GrindHint[]>();
+  readonly hints = new Map<HintAim, GrindHint[]>();
   /** How many trials to put in the next request. */
   readonly size = { fast: TRIALS.fast.first, exact: TRIALS.exact.first };
   readonly #byTarget = new Map<string, Map<string, unknown>>();
@@ -114,11 +114,11 @@ export class CraftAdvisor {
   }
 
   /** What to look for with another focus than the player's, by slot, the best first. Fails with `superseded` when the character changes meanwhile. */
-  async hints(focus: Focus): Promise<GrindHint[]> {
+  async hints(aim: HintAim): Promise<GrindHint[]> {
     const [input, answers] = [this.#input, this.#answers];
     if (!input) throw new AppError("no_build", "no character is loaded");
     const work = new Work(this.#engine, answers, input, () => answers === this.#answers);
-    return work.hints(focus).catch((error) => {
+    return work.hints(aim).catch((error) => {
       throw error === STOPPED ? new AppError("superseded", "the character has changed") : error;
     });
   }
@@ -238,25 +238,25 @@ class Work {
   }
 
   /** What to look for, by slot, the best first. */
-  async hints(focus: Focus, all?: CraftTarget[]): Promise<GrindHint[]> {
-    if (!this.#answers.hints.has(focus)) {
+  async hints(aim: HintAim, all?: CraftTarget[]): Promise<GrindHint[]> {
+    if (!this.#answers.hints.has(aim)) {
       const targets = all ?? (await this.#targets());
       const bases = await this.#once("bases", "all", () => this.#engine.craftBases());
       const now = await this.#try(bases.map(({ id }) => ({ target: id, change: {} })), "fast");
       const slots = [];
-      for (const { base, score } of bestBases(bases, now, targets.filter(({ id }) => id.startsWith("worn:")), focus)) {
+      for (const { base, score } of bestBases(bases, now, targets.filter(({ id }) => id.startsWith("worn:")), aim)) {
         const pool = await this.#pool(base.id, false);
         const worn = targets.find(({ id }) => id === `worn:${base.slot}`)?.itemName ?? null;
         slots.push({ base, score, worn, pool, results: await this.#try(hintTrials(base, pool), "fast") });
       }
       const hints: GrindHint[] = [];
-      for (const found of rankHints(slots, focus)) {
+      for (const found of rankHints(slots, aim)) {
         const worn = targets.find(({ id }) => id === `worn:${found.slot}`);
         hints.push({ ...found, uncounted: worn ? uncountedMods(worn, await this.#try(worn.open ? removalTrials(worn) : [], "fast")) : [] });
       }
-      this.#answers.hints.set(focus, hints);
+      this.#answers.hints.set(aim, hints);
     }
-    return this.#answers.hints.get(focus)!;
+    return this.#answers.hints.get(aim)!;
   }
 
   #pool(targetId: string, anySide: boolean): Promise<PoolEntry[]> {

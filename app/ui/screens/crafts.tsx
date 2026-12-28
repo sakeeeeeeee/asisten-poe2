@@ -17,7 +17,7 @@ export function Crafts({ view, openBuy }: { view: View; openBuy: () => void }) {
         <h2>Langkah berikutnya</h2>
         <span class="dim small" role="status">{status === "busy" && suggestions.length > 0 ? "Menghitung ulang…" : ""}</span>
       </div>
-      <p class="dim small">Paling banyak tiga. Yang hasilnya pasti didahulukan, lalu yang acak. Kerjakan satu, lalu perbarui karaktermu di PoB.</p>
+      <p class="dim small">Paling banyak tiga. Yang hasilnya pasti didahulukan, lalu yang acak. Kerjakan satu, lalu catat item barunya lewat Cek item.</p>
       {craft.rules.isOutdated && <Outdated craft={craft} />}
       {done && (
         <div class="card">

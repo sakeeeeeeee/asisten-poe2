@@ -805,7 +805,7 @@ export class Assistant {
   /** Which gear helps the most to survive. What the player asks for goes first, so this can take a while. */
   async toughSlots(): Promise<ToughSlotsAnswer> {
     try {
-      return { ok: true, slots: await this.#forCharacter(async () => (await this.#advisor.hints("tahan")).slice(0, thresholds.outlook.slots)) };
+      return { ok: true, slots: await this.#forCharacter(async () => (await this.#advisor.hints("durability")).slice(0, thresholds.outlook.slots)) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

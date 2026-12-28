@@ -199,7 +199,7 @@ Simpan item yang lumayan dari hasil Cek item. Semuanya dinilai ulang setiap kali
 
 Tulis currency, essence, dan rune yang kamu punya. Aplikasi menyarankan paling banyak tiga langkah, dengan hasil, biaya, risiko, dan kapan berhenti. Yang hasilnya pasti didahulukan.
 
-Peluang tiap stat tidak ditampilkan, karena game tidak membukanya. Setelah mengerjakan satu langkah, klik **Sudah kulakukan**, lalu perbarui karaktermu di PoB.
+Peluang tiap stat tidak ditampilkan, karena game tidak membukanya. Setelah mengerjakan satu langkah, klik **Sudah kulakukan**, lalu catat item barunya lewat Cek item.
 
 ## Beli
 

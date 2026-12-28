@@ -174,15 +174,18 @@ export function notAdvised(resources: Resources, rules: CraftRules): string | nu
 /** Trying modifiers on a base in every slot would take too long. */
 const MAX_HINT_SLOTS = 4;
 const HINT_STATS = 3;
+/** What a hint has to raise: the value for a focus, or only what the character survives. */
+export type HintAim = Focus | "durability";
+const valueFor = (result: Parameters<typeof weigh>[0], aim: HintAim): number => (aim === "durability" ? weigh(result, "tahan").durability : weigh(result, aim).score);
 
 /** The best base for each slot, the slot with the best one first. results: of every base as it is.
  * Not for the slot of a unique, or of an item with lines that PoB does not read: how good those are is
  * often not in the numbers, and then every other item seems better. */
-export function bestBases(bases: BaseTarget[], results: TrialResult[], worn: CraftTarget[], focus: Focus): { base: BaseTarget; score: number }[] {
+export function bestBases(bases: BaseTarget[], results: TrialResult[], worn: CraftTarget[], aim: HintAim): { base: BaseTarget; score: number }[] {
   const unknown = worn.filter(({ rarity, unread }) => ["UNIQUE", "RELIC"].includes(rarity) || unread.length > 0).map(({ slot }) => slot);
   const usable = bases.flatMap((base, i) => {
     const result = results[i];
-    return isUsable(result) && !unknown.includes(base.slot) ? [{ base, score: weigh(result, focus).score }] : [];
+    return isUsable(result) && !unknown.includes(base.slot) ? [{ base, score: valueFor(result, aim) }] : [];
   }).sort((a, b) => b.score - a.score);
   return usable.filter(({ base }, i) => i === usable.findIndex((other) => other.base.slot === base.slot)).slice(0, MAX_HINT_SLOTS);
 }
@@ -194,11 +197,11 @@ export const hintTrials = (base: BaseTarget, pool: PoolEntry[]): Trial[] =>
 type HintSlot = { base: BaseTarget; score: number; worn: string | null; pool: PoolEntry[]; results: TrialResult[] };
 
 /** The slots where a base with only one good modifier already wins, the one that wins the most first. */
-export function rankHints(slots: HintSlot[], focus: Focus): Omit<GrindHint, "uncounted">[] {
+export function rankHints(slots: HintSlot[], aim: HintAim): Omit<GrindHint, "uncounted">[] {
   const hints = slots.flatMap(({ base, score, worn, pool, results }): Omit<GrindHint, "uncounted">[] => {
     const good = pool.flatMap(({ high }, i) => {
       const result = results[i];
-      const value = isUsable(result) ? weigh(result, focus).score : score;
+      const value = isUsable(result) ? valueFor(result, aim) : score;
       return value > score ? [{ stat: withoutNumbers(high.text), value }] : [];
     }).sort((a, b) => b.value - a.value);
     if (!good[0] || good[0].value < USEFUL) return [];

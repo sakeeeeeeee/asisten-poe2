@@ -29,7 +29,7 @@ function ToughSlots() {
       ) : (
         <ol class="toughen">
           {slots.map(({ slot, worn, base, scoreWithStat, stats }) => (
-            <li key={slot}><b>{slot}</b> dengan {stats[0]}, misalnya di {base}. <span class="dim">Nilai {percent(scoreWithStat)} dibanding {worn ?? "slot yang kosong"}, dengan fokus Lebih tahan.</span></li>
+            <li key={slot}><b>{slot}</b> dengan {stats[0]}, misalnya di {base}. <span class="dim">Ketahanan {percent(scoreWithStat)} dibanding {worn ?? "slot yang kosong"}.</span></li>
           ))}
         </ol>
       )}

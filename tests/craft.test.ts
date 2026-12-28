@@ -403,6 +403,14 @@ test("petunjuk grinding: slot dengan perbaikan terbesar, dengan tiga stat", () =
   assert.deepEqual(rankHints([{ ...armour, results: [nilai(8), nilai(3.3), nilai(1), { error: "x" }, nilai(9, levelKurang)] }], "seimbang")[0].stats, ["maximum Life"]);
 });
 
+test("petunjuk untuk ketahanan tidak menyarankan damage, seberapa pun kecilnya DPS sekarang", () => {
+  const dps = { before: { kind: "skill" as const, value: 4 }, after: { kind: "skill" as const, value: 12 } };
+  const pool = [jenis("Kilat", "Prefix", "Adds 1 to 9 Lightning damage to Attacks", "Adds 1 to 9 Lightning damage to Attacks"), jenis("Life", "Prefix", "+20 to maximum Life", "+45 to maximum Life")];
+  const slot = { base: dasar("Iron Ring", "Ring 1"), score: 0, worn: null, pool, results: [{ ...nilai(0), dps }, nilai(6)] };
+  assert.match(rankHints([slot], "tahan")[0].stats[0], /Lightning damage/, "dengan fokus, DPS ikut dihitung");
+  assert.deepEqual(rankHints([slot], "durability")[0].stats, ["maximum Life"]);
+});
+
 test("petunjuk grinding: menyebut efek lama yang tidak masuk nilai", () => {
   const boots = item({ mods: [mod("+30 to maximum Life", "Prefix", "IncreasedLife"), mod("20% increased Movement Speed", "Prefix", "MovementVelocity")] }).target;
   assert.deepEqual(uncountedMods(boots, [nilai(0), nilai(-5), nilai(0)]), ["20% increased Movement Speed"]);

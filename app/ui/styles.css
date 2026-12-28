@@ -231,7 +231,7 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .steps-ahead .named { font: 800 18px/1.2 var(--named); color: var(--title); } .steps-ahead .next > .no { background: radial-gradient(circle, #ffe7a0, #e8941f); color: #2a1602; } .steps-ahead .done { padding: 4px 0; } .steps-ahead .done > .no { border-color: #6b5529; color: var(--gold); } .steps-ahead .done .link { color: var(--dim); }
 .took { margin-top: 10px; }
 .create { margin: 8px 0 14px; } .create .main { margin-top: 12px; }
-.gear-edit { width: 100%; margin-top: 10px; } .gear-edit th { color: var(--dim); width: 150px; }
+.gear-edit .link { min-width: 32px; text-align: right; } .gear-edit { width: 100%; margin-top: 10px; } .gear-edit th { color: var(--dim); width: 150px; }
 .quests { grid-template-columns: minmax(0, 1fr); } .quests > label > .end { max-width: 60%; text-align: right; } .quests select { width: 60%; min-width: 0; text-align: left; }
 .find { width: 260px; max-width: 100%; }
 .ways { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
