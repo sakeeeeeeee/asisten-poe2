@@ -92,6 +92,7 @@ try {
   for (const item of [ringFire30, flaskBagus, quarterstaff]) {
     await page.getByLabel("Teks item").fill(item);
     await page.getByTestId("putusan").waitFor();
+    await page.getByTestId("memastikan").waitFor({ state: "detached" });
     if (item === ringFire30) {
       await page.getByRole("button", { name: "Lihat rincian" }).click();
       const opened = app.waitForEvent("window");
