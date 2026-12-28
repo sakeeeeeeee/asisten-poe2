@@ -22,7 +22,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 | **Catat otomatis** | Level dan Act dicatat sendiri dari log game, kalau kamu menyalakannya. Ada juga pengingat poin passive yang belum dicatat |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu. Dengan **Putusan kilat**, putusannya muncul beberapa detik di atas game |
 | **Rak** | Item yang mungkin berguna nanti, dinilai ulang setiap kali karaktermu berubah |
-| **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |
+| **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya, dan **filter loot** untuk game yang sesuai karaktermu |
 | **Beli** | Membuka situs trade resmi dengan pencarian yang sudah terisi untuk karaktermu |
 | **Tanya Claude** | Bertanya di aplikasi Claude dengan data dari aplikasi ini. Boleh dilewati |
 | **Impor & ekspor** | Memasukkan build dari kode, link, atau berkas, dan mengirim karaktermu ke PoB atau ke build planner di game |
@@ -49,6 +49,7 @@ Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat 
 - **Tidak mengubah file PoB atau build-mu.** Hanya membacanya.
 - **Tidak mengarang angka, peluang, atau harga.** Kalau PoB tidak punya datanya, aplikasi mengatakannya.
 - **Tidak mengirim datamu ke mana pun.** Internet hanya dipakai saat kamu sendiri menempel link build dari pobb.in atau poe2db.tw, untuk membaca build itu. Tautan lain dibuka di browsermu. Datamu tetap di laptopmu, kecuali kamu mengizinkan aplikasi Claude membacanya.
+- **Tidak menyembunyikan item.** Filter loot-nya hanya menonjolkan dan meredupkan.
 - **Tidak membeli apa pun.** Kamu sendiri yang membeli.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Ini proyek penggemar, dan GGG tidak menjamin alat pihak ketiga mana pun.
@@ -71,6 +72,7 @@ npm start
 | `npm run screenshots` | Memotret ulang gambar di `docs/gambar` dengan karakter contoh |
 | `npm run icon` | Membuat ulang ikon dari `packaging/icon.png` |
 
+- [docs/uji-di-game.md](docs/uji-di-game.md): yang masih harus dicoba di game sungguhan
 - [docs/arsitektur.md](docs/arsitektur.md): cara kerjanya dan letak setiap bagian
 - [packaging/tampilan/](packaging/tampilan/): gambar aplikasi, dan cara merendernya ulang
 - [CHANGELOG.md](CHANGELOG.md): perubahan di setiap versi

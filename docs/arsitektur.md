@@ -70,6 +70,7 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `describeBuild`, `findGems` | `edit.lua` | Isi layar Ubah karakter |
 | `startOptions`, `newBuild` | `edit.lua` | Karakter baru |
 | `inspectBuild` | `transfer.lua` | Isi build lain, tanpa menutup build yang terbuka |
+| `lootFilter` | `filter.lua` | Kelas item, jenis defence, dan base yang cocok untuk karakter, untuk filter loot |
 | `outlook` | `outlook.lua` | Berapa pukulan boss biasa yang bisa ditahan sekarang dan di Act berikutnya |
 | `plannerFile` | `transfer.lua` | Berkas `.build` untuk build planner di game, dibuat modul milik PoB |
 
@@ -98,6 +99,10 @@ Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 
 - `assistant.ts` mencatat lewat `edit` yang sama dengan tombol pemain, jadi Batalkan, riwayat, dan rencana ikut jalan. `readTo` di karakter mengingat sampai mana log sudah dicatat, supaya yang dibatalkan tidak tercatat lagi.
 - Poin yang belum dicatat = level − 1 + poin quest di log − `spentPoints`, dengan cara PoB menghitung passive di weapon set.
 
+## Filter loot
+
+`filter.lua` mengumpulkan fakta dari PoB, dan `core/loot-filter.ts` menulis berkasnya. Satu nama yang tidak dikenal game membuat seluruh berkas ditolak, jadi armour dikenali dari angka defence-nya, dan nama base hanya dipakai untuk senjata dan flask. Tesnya membaca berkasnya kembali menurut [aturan resmi](https://www.pathofexile.com/item-filter/about) dan mencocokkan item contoh. Tidak pernah ada blok `Hide`.
+
 ## Aturan yang memilih
 
 Aturan di `app/core/` tidak memanggil mesin. Yang butuh percobaan ditulis sebagai *generator*: ia meminta daftar percobaan, menerima hasilnya, lalu meminta lagi atau selesai.
@@ -116,6 +121,8 @@ Dengan begitu aturannya bisa dites dengan mesin tiruan, dan `followPlan` memecah
 | `levelup.ts` | Passive, support gem, dan level skill gem berikutnya |
 | `next.ts` | Tiga hal di "Berikutnya" |
 | `outlook.ts` | Siap atau belum ke Act berikutnya |
+| `loot-filter.ts` | Isi berkas filter untuk game |
+| `health.ts` | Isi Periksa aplikasi, dan laporannya |
 | `history.ts` | Apa yang berubah di antara dua versi |
 
 ## Tampilan

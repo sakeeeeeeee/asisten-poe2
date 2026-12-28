@@ -14,7 +14,7 @@ Janjinya: resist dan max hit setelah pindah, slot yang mudah dibenahi, dan item 
 - **Dibandingkan dengan sekarang**, bukan dengan batas mutlak, karena boss di PoB hanya perkiraan. Kecuali di bawah 1 pukulan: itu selalu dikatakan "Belum".
 - **Batas 1,25** (`thresholds.json`): lebih rapuh dari itu disebut belum setahan sekarang. Angkanya pilihan kita, belum diuji dengan pengalaman bermain.
 - **Karakternya apa adanya.** Tidak ada perkiraan level atau gear nanti; yang ditulis hanya berapa level lagi.
-- **Slotnya memakai petunjuk grinding yang sudah ada**, dengan fokus Lebih tahan dan di Act sekarang. Slot milik unique dan item dengan efek yang tidak terbaca PoB dilewati, seperti di Resource.
+- **Slotnya memakai petunjuk grinding yang sudah ada**, di Act sekarang, dan hanya menghitung ketahanan. Dengan fokus Lebih tahan DPS masih ikut seperempatnya, dan itu menyarankan damage untuk karakter level rendah (diperbaiki di 0.16.0). Slot milik unique dan item dengan efek yang tidak terbaca PoB dilewati, seperti di Resource.
 - **Kesimpulannya didahulukan dari hitungan latar.** Tanpa itu ia baru muncul 9,5 detik setelah aplikasi dibuka, sekarang 0,8 detik. Slotnya menyusul.
 
 ## Terbukti

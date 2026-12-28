@@ -1,0 +1,49 @@
+# Tahap 13 (Filter loot dan perapian akhir): keputusan
+
+29 Des 2026. Berlaku di atas rencananya. Pemilik menyetujui keempat bagiannya sekaligus di chat ("boleh men"), untuk dikerjakan sampai terpasang dan di-push.
+
+## Filter loot
+
+- **Tidak pernah ada blok `Hide`.** Filter tidak tahu isi item, jadi menyembunyikan sesuatu bisa membuat pemain kehilangan barang bagus.
+- **Aturannya dari [dokumentasi resmi](https://www.pathofexile.com/item-filter/about)**, dibaca 29 Des 2026. Dokumentasinya tidak menyebut nama kelas PoE2, dan hanya menandai sebagian kondisi yang khusus PoE2.
+- **Nama kelas, currency, dan bentuk kondisi dicocokkan dengan filter PoE2 milik [NeverSink](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2)** (0-SOFT 1.0.3b). Hanya fakta namanya yang dipakai. `DropLevel` tidak dipakai di sana, jadi di sini juga tidak.
+- **Armour dikenali dari defence-nya** (`BaseEvasion` dan sejenisnya), bukan dari namanya. Nama base hanya untuk senjata dan flask, karena satu nama yang salah membuat seluruh berkas ditolak.
+- **Jenis armour yang cocok** adalah yang attribute-nya terpenuhi pada base yang tidak lebih dari 8 level di bawah base terbaik untuk level itu. Senjata di weapon set lain juga dihitung dipakai.
+- **Foldernya `Documents\My Games\Path of Exile 2`**, menurut petunjuk NeverSink. Kalau folder itu tidak ada, dialognya terbuka di Documents.
+
+## Periksa aplikasi
+
+- **"Menunggu" dibedakan dari "Bermasalah"**: yang belum pernah terlihat jalan belum tentu rusak.
+- **Game dikenali dari judul atau jenis jendelanya.** Jenisnya (`POEWindowClass`) belum dilihat langsung di laptop ini. Kalau salah, judulnya tetap dipakai.
+- **Laporannya tanpa nama karakter dan folder**, supaya aman dikirim ke orang lain.
+
+## Tahan patch baru
+
+- Diuji: PoB dengan nomor versi lebih baru yang dipasang pemain dipakai begitu aplikasi dibuka lagi, dengan karakter yang sama.
+- Gear yang tidak dikenal PoB dianggap tanda game-nya lebih baru. Currency dan gem tidak, karena memang tidak bisa dicek.
+- Kalau PoB yang baru tidak bisa dijalankan aplikasi ini, yang disertakan tetap dipakai dan pemain diberi tahu (sejak Tahap 6).
+
+## Pemeriksaan ulang
+
+Kode sejak Tahap 10 dibaca ulang dua kali, lalu aplikasinya dicoba sebagai pemain baru di komputer kosong. Yang diperbaiki:
+
+- Catat otomatis bisa menurunkan level yang baru dicatat atau diimpor pemain. Sekarang dibandingkan lagi tepat sebelum dicatat.
+- Setelah impor baru dari PoB, act dari log tidak dipakai lagi. Sekarang log dibaca lagi dari awal untuk impor yang belum pernah dilihat aplikasi.
+- Filter meredupkan senjata di weapon set kedua, dan menonjolkan armour yang tidak bisa dipakai sama sekali.
+- Saran ketahanan menyarankan damage untuk karakter level rendah.
+
+## Terbukti
+
+- Pemain baru tanpa PoB, tanpa game, dan tanpa data: semua layar terbuka tanpa galat, di lebar 1100 dan 480.
+- Memori mesin tidak naik setelah puluhan cek item, perubahan, dan pembatalan: 675 MB di awal, 674 MB di akhir.
+- Setiap baris filter sah menurut aturan resminya, dibaca balik oleh tesnya.
+
+## Belum terbukti
+
+Semuanya butuh game terbuka. Langkahnya di `docs/uji-di-game.md`.
+
+- Filter loot dimuat game tanpa ditolak.
+- Putusan kilat di atas game, dan Catat otomatis selama game berjalan.
+- Passive tree saat game terbuka, dan berkas `.build` di build planner game.
+- Seberapa dekat "boss biasa" PoB dengan boss di campaign.
+- Gear, support, dan level gem yang dicatat di aplikasi dibanding impor baru, Ice Strike level 6, dan pembelian pertama di level 25.

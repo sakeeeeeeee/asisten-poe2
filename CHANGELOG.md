@@ -1,5 +1,20 @@
 # Catatan perubahan
 
+## 0.16.0 (29 Des 2026)
+
+### Baru
+
+- **Filter loot untuk game** di Resource: menonjolkan currency berharga, rare di slot yang paling perlu diperbaiki, uncut gem untuk skill utamamu, dan base yang lebih baik. Tidak ada item yang disembunyikan.
+- **Periksa aplikasi** di kolom karakter: apakah game terlihat, Ctrl+C terbaca, kotaknya tampil, dan log-nya tercatat. Laporannya bisa disalin tanpa data pribadi.
+- Aplikasi memberi tahu kalau data game-nya mungkin sudah lama, dan memakai PoB yang lebih baru begitu kamu memasangnya.
+
+### Diperbaiki
+
+- Catat otomatis tidak lagi menurunkan level yang baru kamu catat atau impor sendiri.
+- Setelah impor baru dari PoB, Act dilengkapi lagi dari log. PoB hanya menebaknya dari jumlah passive.
+- "Yang paling menambah ketahananmu" bisa menyarankan damage untuk karakter level rendah. Sekarang yang dihitung hanya ketahanannya.
+- Game tetap dikenali kalau judul jendelanya sedikit berbeda.
+
 ## 0.15.0 (29 Des 2026)
 
 ### Baru

@@ -41,6 +41,8 @@ CARA MEMAKAI
    - Di Resource, tulis currency, essence, dan rune yang kamu punya. Aplikasi
      menunjukkan paling banyak tiga langkah craft yang berguna, dan apa yang
      dicari sambil grinding.
+   - Di bagian bawah Resource kamu bisa membuat filter loot untuk game, sesuai
+     karaktermu. Tidak ada item yang disembunyikan.
    - Di Beli, pilih slot yang susah diperbaiki sendiri. Aplikasi membuka
      situs trade resmi di browsermu dengan pencarian yang sudah terisi. Kamu
      sendiri yang membeli, dan langkahnya ada di layar itu.

@@ -71,6 +71,7 @@ Selalu ada di samping, di semua layar. Di jendela yang sempit isinya satu baris 
 - **Di panel Skills game** adalah angka yang seharusnya tampil di game untuk skill utamamu. Game tidak menghitung armour dan resist musuh, jadi angkanya lebih besar dari DPS di aplikasi. Kalau angka ini jauh berbeda dari yang kamu lihat di game, ada yang belum tercatat: cek gear, gem, passive, dan hadiah quest. Angkanya tidak tampil kalau seranganmu bisa meleset, karena belum diketahui cara game menghitungnya.
 - **Max hit** adalah pukulan terbesar yang masih bisa kamu tahan. Yang ditandai "paling lemah" adalah jenis damage yang paling berbahaya untukmu.
 - **Ganti karakter** juga untuk menambah dan menghapus karakter.
+- **Periksa aplikasi** menunjukkan bagian mana yang sudah jalan bersama game, dan apa yang harus dilakukan kalau belum. **Salin laporan** menyalin isinya, tanpa nama karakter atau folder.
 
 ## Karakterku
 
@@ -200,6 +201,27 @@ Simpan item yang lumayan dari hasil Cek item. Semuanya dinilai ulang setiap kali
 Tulis currency, essence, dan rune yang kamu punya. Aplikasi menyarankan paling banyak tiga langkah, dengan hasil, biaya, risiko, dan kapan berhenti. Yang hasilnya pasti didahulukan.
 
 Peluang tiap stat tidak ditampilkan, karena game tidak membukanya. Setelah mengerjakan satu langkah, klik **Sudah kulakukan**, lalu catat item barunya lewat Cek item.
+
+### Filter loot untuk game
+
+Di bagian bawah Resource, **Simpan filter…** membuat berkas yang mewarnai item di tanah sesuai karaktermu.
+
+| Yang kamu lihat | Artinya |
+|---|---|
+| Label emas terang | Currency berharga |
+| Label hijau terang | Rare di slot yang paling perlu diperbaiki, dan uncut gem yang bisa menaikkan skill utamamu |
+| Label jingga | Unique |
+| Tulisan kuning | Rare lain yang bisa kamu pakai, dan jewel |
+| Garis hijau | Base atau flask yang lebih baik dari yang kamu pakai |
+| Kecil dan redup | Tidak cocok untukmu. Tetap bisa diambil |
+
+1. Simpan berkasnya di folder yang diusulkan.
+2. Di game, tekan Esc, buka **Options**, cari **Item Filter**, lalu pilih berkas itu.
+
+- **Tidak ada yang disembunyikan**, jadi tebakan yang salah tidak membuatmu kehilangan item.
+- **"Bisa dipakai"** dilihat dari jenis senjatamu, termasuk weapon set kedua, dan jenis armour yang attribute-nya kamu penuhi.
+- Filternya tidak berubah sendiri. Buat lagi setelah naik sekitar lima level, atau ganti jenis senjata. Berkas yang lama tidak ditimpa.
+- Filter hanya melihat jenis, level, dan rarity. Bagus tidaknya efeknya dicek di Cek item.
 
 ## Beli
 

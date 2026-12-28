@@ -1,0 +1,35 @@
+# Uji di game
+
+Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi menunjukkan sendiri mana yang sudah jalan: buka **Periksa aplikasi** di kolom karakter, dan biarkan terbuka.
+
+## 1. Putusan kilat
+
+1. Di aplikasi, buka Cek item, gulir ke bawah, dan centang **Tampilkan putusan di atas game setelah Ctrl+C**.
+2. Masuk ke game. Pastikan modenya **Windowed Fullscreen** (Options, Display).
+3. Tekan **Ctrl+C** di atas satu item. Kotak putusan harus muncul dalam satu sampai dua detik, dan hilang setelah enam detik.
+4. Klik sesuatu di bawah kotaknya selama ia tampil. Kliknya harus tetap masuk ke game.
+
+| Kalau | Coba |
+|---|---|
+| "Game dikenali" tetap Menunggu | Klik **Salin laporan** dan simpan isinya. Judul jendela game-nya mungkin berbeda |
+| "Ctrl+C di game" Jalan, tapi kotaknya tidak terlihat | Buka jendela aplikasi sekali, lalu kembali ke game |
+| Game terasa tersendat saat kotaknya tampil | Matikan centangnya |
+
+## 2. Catat otomatis
+
+1. Klik **Catat otomatis dari game** di kolom karakter, lalu **Cari namaku di log**, dan pilih namamu.
+2. Naik satu level, atau masuk Act baru. Beberapa detik kemudian level di aplikasi ikut berubah.
+3. Kalau salah, klik **Batalkan**.
+
+## 3. Filter loot
+
+1. Buka Resource, gulir ke bawah, dan klik **Simpan filter…**. Simpan di folder yang diusulkan.
+2. Di game: Esc, Options, lalu cari **Item Filter**. Pilih berkas "Asisten PoE2 …".
+3. Kalau game menolaknya, catat nomor baris yang disebutnya, lalu pilih kembali filter yang lama. Item yang jatuh tidak terpengaruh.
+
+## 4. Rencana build
+
+1. Di Naik level, pilih satu arah, lalu klik **Simpan untuk game (.build)…**.
+2. Buka build planner di game dan cari namanya.
+
+Hasilnya dicatat di `docs/superpowers/notes/2026-12-29-tahap-13-keputusan.md`, di bagian Belum terbukti.
