@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { deflateSync } from "node:zlib";
 import { formatNumber, percent } from "../app/core/numbers.ts";
 import { decodeBuildCode } from "../app/core/build-code.ts";
-import { itemLines, looksLikeItem } from "../app/core/item-text.ts";
+import { isGear, itemLines, looksLikeItem } from "../app/core/item-text.ts";
 import { reference } from "./fixtures/builds.ts";
 import { belumBisaDipakai, flask, ringAdvanced, ringFire30 } from "./fixtures/items.ts";
 
@@ -60,4 +60,9 @@ begitulah ceritanya
   // Without the descriptions only the story of a unique item has no number in it.
   assert.deepEqual(itemLines(lengkap.replace(/^\{.*\n/gm, "")), itemLines(lengkap));
   assert.deepEqual(itemLines("bukan item"), []);
+});
+
+test("gear dibedakan dari currency, gem, dan waystone", () => {
+  for (const kelas of ["Rings", "Quarterstaves", "Staves", "Crossbows", "Tower Shields", "Two Hand Maces", "Life Flasks", "Charms", "Jewels"]) assert.ok(isGear(`Item Class: ${kelas}\r\nRarity: Rare\r\nX`), kelas);
+  for (const kelas of ["Stackable Currency", "Skill Gems", "Waystones", "Augment", "Omen"]) assert.ok(!isGear(`Item Class: ${kelas}\nRarity: Normal\nX`), kelas);
 });

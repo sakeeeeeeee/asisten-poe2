@@ -4,6 +4,8 @@ import type { PobStatus } from "./types.ts";
 
 /** Times are null when it has not happened since the app was opened. */
 export type Health = {
+  /** hasUnknown: the player checked gear that this PoB does not know, so the game is probably newer. */
+  data: { hasUnknown: boolean };
   quick: { isOn: boolean; problem: string | null; /** null: nobody looks. */ game: "closed" | "open" | "front" | null; copiedAt: number | null; shownAt: number | null };
   /** writtenAt: when the game last wrote to its log. notedAt: when the app last wrote something down from it. */
   log: { isOn: boolean; problem: string | null; writtenAt: number | null; notedAt: number | null };
@@ -13,10 +15,13 @@ export type Health = {
 /** ok: it was seen working. waiting: nothing is wrong, but it has not been seen working. */
 export type Check = { name: string; state: "ok" | "waiting" | "problem" | "off"; text: string };
 
-export function listChecks(pob: PobStatus, { quick, log, claude }: Health): Check[] {
+export function listChecks(pob: PobStatus, { data, quick, log, claude }: Health): Check[] {
   const checks: Check[] = [pob.kind === "ok"
     ? { name: "Mesin hitung", state: "ok", text: `Jalan, dengan PoB ${pob.version}${pob.isBundled ? " yang ikut di aplikasi ini" : " yang kamu pasang"}.` }
     : { name: "Mesin hitung", state: "problem", text: "Path of Building belum siap. Ikuti langkahnya di layar utama." }];
+  if (pob.kind === "ok") checks.push(data.hasUnknown
+    ? { name: "Data game", state: "problem", text: `Kamu mengecek gear yang belum dikenal PoB ${pob.version}, jadi game-nya mungkin sudah di-update. Pasang PoB PoE2 yang terbaru, lalu buka lagi aplikasi ini.` }
+    : { name: "Data game", state: "ok", text: "Setelah patch besar, pasang PoB PoE2 yang terbaru. Aplikasi ini memakainya sendiri begitu dibuka lagi." });
 
   if (!quick.isOn) checks.push({ name: "Putusan kilat", state: "off", text: "Mati. Nyalakan di bagian bawah Cek item." });
   else if (quick.problem) checks.push({ name: "Putusan kilat", state: "problem", text: quick.problem });

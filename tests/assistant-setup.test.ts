@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, open, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { encodeBuildCode } from "../app/core/build-code.ts";
@@ -163,4 +163,34 @@ test("data dari aplikasi yang lebih baru: berhenti sebelum mengubah apa pun", as
   const path = join(k.dataDir, "state.json");
   await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, "utf8")), schema: 2 }));
   await assert.rejects(buka(k), { code: "newer_state" });
+});
+
+test("PoB baru yang dipasang pemain dipakai saat aplikasi dibuka lagi, dan gear yang tidak dikenal memberi tahu game-nya lebih baru", async () => {
+  const k = await komputerBaru();
+  k.bundled = POB_DIR;
+  const app = await buka(k);
+  await app.ready;
+  assert.deepEqual(await app.createCharacter({ name: "Baru", className: "Monk", level: 5, act: 1 }), { ok: true });
+  assert.deepEqual([app.view.pob.kind === "ok" && app.view.pob.version, app.health.data.hasUnknown], ["0.28.1", false]);
+  const { ok } = await app.check("Item Class: Stackable Currency\nRarity: Currency\nOrb of Masa Depan\n--------\nStack Size: 1/20\n");
+  assert.deepEqual([ok, app.health.data.hasUnknown], [false, false]);
+  const baru = await app.check("Item Class: Boots\nRarity: Normal\nSepatu Masa Depan\n--------\nItem Level: 80\n");
+  assert.ok(!baru.ok && /pasang Path of Building PoE2 yang terbaru/.test(baru.message));
+  assert.equal(app.health.data.hasUnknown, true);
+  await app.close();
+
+  // A release of later: the same program with another number, in the folder where PoB installs itself.
+  await mkdir(k.pobDir, { recursive: true });
+  for (const entry of await readdir(POB_DIR, { withFileTypes: true })) {
+    const [from, to] = [join(POB_DIR, entry.name), join(k.pobDir, entry.name)];
+    if (entry.name === "manifest.xml") await writeFile(to, (await readFile(from, "utf8")).replace(/number="0\.28\.1"/, 'number="0.29.0"'));
+    else if (entry.isDirectory()) await symlink(from, to, "junction");
+    else await cp(from, to);
+  }
+  const lagi = await buka(k);
+  await lagi.ready;
+  assert.deepEqual(lagi.view.pob.kind === "ok" && [lagi.view.pob.version, lagi.view.pob.isBundled], ["0.29.0", false]);
+  assert.equal(lagi.view.character!.name, "Baru");
+  assert.ok((await lagi.check(ringFire30)).ok || lagi.view.setup !== "done");
+  assert.equal(lagi.health.data.hasUnknown, false);
 });

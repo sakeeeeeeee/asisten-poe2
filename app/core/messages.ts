@@ -7,7 +7,7 @@ export const DIRECTION_NAMES: Record<Direction, string> = { sakit: "Sakit dulu",
 
 const MESSAGES: Record<string, string> = {
   not_an_item: "Teks ini bukan item. Tekan Ctrl+C saat kursor ada di atas item dalam game, lalu coba lagi.",
-  unknown_base: "PoB belum mengenal jenis item ini. Yang bisa dicek: senjata, off-hand, armour, ring, amulet, belt, jewel, flask, dan charm. Kalau itu gear baru dari patch terakhir, perbarui PoB dulu.",
+  unknown_base: "PoB belum mengenal jenis item ini. Yang bisa dicek: senjata, off-hand, armour, ring, amulet, belt, jewel, flask, dan charm. Kalau itu gear baru dari patch terakhir, pasang Path of Building PoE2 yang terbaru. Aplikasi memakainya sendiri setelah dibuka lagi.",
   unidentified: "Item ini belum diidentifikasi, jadi efeknya belum diketahui. Identifikasi dulu di game, lalu tekan Ctrl+C lagi.",
   internal: "PoB gagal menghitung item ini. Item lain tetap bisa dicek.",
   engine_stopped: "Mesin hitung berhenti saat mencoba ini, lalu dinyalakan lagi. Coba sekali lagi; item lain tetap bisa dicek.",

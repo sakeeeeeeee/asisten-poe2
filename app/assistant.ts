@@ -17,7 +17,7 @@ import { encodeBuildCode, readBuildText } from "./core/build-code.ts";
 import { compareBuilds } from "./core/build-diff.ts";
 import { listPlayers, progressOf } from "./core/game-log.ts";
 import type { Health } from "./core/health.ts";
-import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
+import { isGear, isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
   LogbookView, OutlookAnswer, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
@@ -123,6 +123,8 @@ export class Assistant {
   readonly #logbook: Logbook;
   /** What the quests gave to the character that is open, as far as the log says. */
   #questPoints: { characterId: string; points: number } | null = null;
+  /** The player checked gear that this PoB does not know. */
+  #hasUnknown = false;
   /** When something from the log was last written down, since the app was opened. */
   #notedAt: number | null = null;
   /** Writing down what the log says, one after the other. */
@@ -177,9 +179,10 @@ export class Assistant {
   }
 
   /** For Periksa aplikasi. */
-  get health(): Pick<Health, "log" | "claude"> {
+  get health(): Pick<Health, "data" | "log" | "claude"> {
     const { logbook, claude } = this.#view.character ? { logbook: this.#view.character.logbook, claude: this.#view.claude } : { logbook: null, claude: this.#view.claude };
     return {
+      data: { hasUnknown: this.#hasUnknown },
       log: { isOn: logbook !== null, problem: logbook?.problem ?? null, writtenAt: logbook && this.#logbook.writtenAt, notedAt: this.#notedAt },
       claude: { isAllowed: claude.isAllowed, problem: claude.problem, readAt: claude.lastRead?.at ?? null },
     };
@@ -588,6 +591,7 @@ export class Assistant {
       const evaluation = await this.#evaluate(text, later);
       return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
     } catch (error) {
+      if (error instanceof AppError && error.code === "unknown_base" && isGear(text)) this.#hasUnknown = true;
       return { ok: false, message: messageFor(error) };
     }
   }

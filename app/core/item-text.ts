@@ -10,6 +10,10 @@ export function clipboardItem(text: string, last: string | null): string | null 
   return text !== last && looksLikeItem(text) ? text : null;
 }
 
+/** Whether PoB should know the item: something to wear, and no currency, gem or map. */
+export const isGear = (text: string): boolean =>
+  /^\s*Item Class: (Body Armours|Helmets|Gloves|Boots|Rings|Amulets|Belts|.*Shields|Targes|Bucklers|Foci|Quivers|.*[Ss]taves|.*[Bb]ows|Spears|Wands|Sceptres|Daggers|Claws|Flails|Talismans|Traps|.*(Maces|Swords|Axes)|Jewels|(Life|Mana) Flasks|Charms)\r?\n/.test(text);
+
 /** Whether the game still hides the mods of the item. */
 export const isUnidentified = (text: string): boolean => /^Unidentified\s*$/m.test(text);
 

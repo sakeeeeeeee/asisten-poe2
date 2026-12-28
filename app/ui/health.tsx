@@ -32,6 +32,7 @@ export function HealthPanel({ view, onClose }: { view: View; onClose: () => void
       )}
       <div class="row">
         <button onClick={() => void api.copyReport().then(() => setCopied(true))}>{isCopied ? "Tersalin" : "Salin laporan"}</button>
+        <button onClick={() => void api.openLink("pob-release")}>Buka halaman unduhan PoB</button>
         <button class="link" onClick={onClose}>Tutup</button>
       </div>
       <p class="dim small">Laporannya hanya berisi yang tampil di sini, versi aplikasi, dan versi Windows. Tidak ada nama karakter atau folder.</p>
