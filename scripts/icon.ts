@@ -1,4 +1,4 @@
-// Makes packaging/icon.ico from packaging/icon.svg. Only needed after a change of the drawing:
+// Makes packaging/icon.ico from packaging/icon.png, which comes from packaging/tampilan. Only needed after a change of the picture:
 //   npm run icon
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -8,15 +8,15 @@ import { _electron } from "playwright-core";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SIZES = [16, 24, 32, 48, 64, 128, 256];
-const svg = await readFile(join(ROOT, "packaging/icon.svg"), "utf8");
+const source = (await readFile(join(ROOT, "packaging/icon.png"))).toString("base64");
 
 const app = await _electron.launch({ executablePath: electron as unknown as string, args: ["-e", ""] });
-const images = await app.evaluate(async ({ BrowserWindow }, { svg, sizes }) => {
+const images = await app.evaluate(async ({ BrowserWindow }, { source, sizes }) => {
   const window = new BrowserWindow({ show: false, width: 300, height: 300 });
   await window.loadURL("about:blank");
   const pngs: string[] = await window.webContents.executeJavaScript(`(async () => {
     const image = new Image();
-    image.src = "data:image/svg+xml;base64," + btoa(${JSON.stringify(svg)});
+    image.src = "data:image/png;base64,${source}";
     await image.decode();
     return ${JSON.stringify(sizes)}.map((size) => {
       const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
@@ -28,7 +28,7 @@ const images = await app.evaluate(async ({ BrowserWindow }, { svg, sizes }) => {
   })()`);
   window.destroy();
   return pngs;
-}, { svg, sizes: SIZES });
+}, { source, sizes: SIZES });
 await app.close();
 
 // An .ico is a list of pictures: a header, 16 bytes about each one, and then the files themselves.

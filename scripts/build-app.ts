@@ -10,6 +10,13 @@ import { zip } from "./zip.ts";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = join(ROOT, "app/dist");
 
+/** The typefaces of the screens, in the weights that styles.css uses. */
+const FONTS = [
+  { family: "Alegreya SC", from: "alegreya-sc", weights: [800] },
+  { family: "Barlow", from: "barlow", weights: [400, 500, 600] },
+  { family: "Barlow Condensed", from: "barlow-condensed", weights: [600, 700] },
+];
+
 await rm(DIST, { recursive: true, force: true });
 await mkdir(join(DIST, "ui"), { recursive: true });
 
@@ -35,16 +42,31 @@ const extension = await build({
 const manifest = JSON.parse(await readFile(join(ROOT, "app/claude/manifest.json"), "utf8"));
 await writeFile(join(EXTENSION, "manifest.json"), JSON.stringify({ ...manifest, version, tools: TOOLS.map(({ name, title }) => ({ name, description: title })) }, null, 2));
 await writeFile(join(EXTENSION, "LICENSES.txt"), await readLicenses([extension.metafile]));
-await writeFile(join(DIST, "LICENSES.txt"), await readLicenses(bundles.map(({ metafile }) => metafile)));
+await writeFile(join(DIST, "LICENSES.txt"), await readLicenses(bundles.map(({ metafile }) => metafile), FONTS.map(({ from }) => `@fontsource/${from}`)));
 if (process.platform === "win32") await zip(join(DIST, "claude/asisten-poe2.mcpb"), EXTENSION, ["manifest.json", "server", "LICENSES.txt"]);
 await rm(EXTENSION, { recursive: true, force: true });
 
 /** The licenses of the packages that are in these bundles: they have to go along. */
-async function readLicenses(metafiles: Metafile[]): Promise<string> {
-  const names = new Set(metafiles.flatMap(({ inputs }) => Object.keys(inputs)).flatMap((path) => /^.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(path)?.[1] ?? []));
+async function readLicenses(metafiles: Metafile[], others: string[] = []): Promise<string> {
+  const names = new Set(others.concat(metafiles.flatMap(({ inputs }) => Object.keys(inputs)).flatMap((path) => /^.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(path)?.[1] ?? [])));
   const texts = [...names].sort().map(async (name) => `==== ${name} ====\n\n${await readFile(join(ROOT, "node_modules", name, "LICENSE"), "utf8")}`);
   return (await Promise.all(texts)).join("\n\n");
 }
+
+/** The typefaces go along as files, because the window has no internet. */
+async function copyFonts(): Promise<void> {
+  await mkdir(join(DIST, "ui/fonts"), { recursive: true });
+  const rules = await Promise.all(FONTS.flatMap(({ family, from, weights }) => weights.flatMap((weight) => ["latin-ext", "latin"].map(async (subset) => {
+    const folder = join(ROOT, "node_modules/@fontsource", from);
+    const file = `${from}-${subset}-${weight}-normal.woff2`;
+    await cp(join(folder, "files", file), join(DIST, "ui/fonts", file));
+    // The package says for which letters each file is.
+    const range = new RegExp(`${file.replaceAll(".", "\\.")}[^}]*unicode-range: ([^;}]+)`).exec(await readFile(join(folder, `${weight}.css`), "utf8"))![1];
+    return `@font-face { font-family: "${family}"; font-weight: ${weight}; font-display: block; src: url(fonts/${file}) format("woff2"); unicode-range: ${range}; }`;
+  }))));
+  await writeFile(join(DIST, "ui/fonts.css"), rules.join("\n"));
+}
+await copyFonts();
 
 await writeFile(join(DIST, "package.json"), JSON.stringify({ name: "asisten-poe2", productName: "Asisten PoE2", version, type: "module", main: "main.js" }));
 
@@ -52,6 +74,8 @@ const host = process.platform === "win32" ? "pobhost.exe" : "pobhost";
 for (const [from, to] of [
   ["app/ui/index.html", "ui/index.html"],
   ["app/ui/styles.css", "ui/styles.css"],
+  ["app/ui/assets/label.webp", "ui/assets/label.webp"],
+  ["app/ui/assets/tombol.webp", "ui/assets/tombol.webp"],
   ["packaging/icon.ico", "icon.ico"],
   [`.dev/bin/${host}`, `engine/${host}`],
   ["engine/lua", "engine/lua"],

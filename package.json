@@ -21,6 +21,9 @@
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
     "@electron/packager": "20.3.1",
+    "@fontsource/alegreya-sc": "6.0.1",
+    "@fontsource/barlow": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/server": "2.6.0",
     "@types/node": "24.19.5",
