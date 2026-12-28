@@ -23,7 +23,7 @@
 
 ## Terbukti
 
-- Dengan salinan data dan salinan log pemilik: menambah baris level 20 tercatat dalam 4 detik, dengan 1 poin tersisa. Masuk area Act 3 mengurangi resist 10. Batalkan dua kali mengembalikan level 19, Act 2, dan DPS 177.
+- Dengan salinan data dan salinan log pemilik: menambah baris level 20 tercatat dalam 4 detik, dengan 1 poin tersisa. Masuk area Act 3 mengurangi resist 10. Batalkan dua kali mengembalikan level 19, Act 2, dan DPS 177. Hasilnya sama di aplikasi hasil paket, dan log aslinya tidak berubah.
 - Log 70 MB dibaca dalam 0,4 detik, dan log pemilik (1,6 MB) dalam 0,02 detik.
 
 ## Belum terbukti
