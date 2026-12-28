@@ -622,7 +622,7 @@ export type TreeSearch = {
   tried: number;
   /** The character as it is, or null before that is known. */
   start: PlanNumbers | null;
-  /** The passives that the character does not have in one of the trees that were tried just now. */
+  /** What the character does not have in the trees that were tried just now. */
   trying: number[];
   /** The fewest points first. Empty until the search is done, and also when nothing better was found. */
   options: Rearrangement[];

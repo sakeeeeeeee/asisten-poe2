@@ -15,11 +15,11 @@ type Asking<R> = Generator<LevelUpTrial[], R, Result[]>;
 type Change = { damage: number; ehp: number; hits: number; each: number[] };
 type Found = { own: Set<number>; value: number; change: Change; end: PlanNumbers };
 export type Search = {
-  tried: number; part: number; start: PlanNumbers | null; trying: number[];
+  tried: number; part: number; start: PlanNumbers | null;
   /** The best for every number of points that move. */
   best: Map<number, Found>;
 };
-export const newSearch = (): Search => ({ tried: 0, part: 0, start: null, trying: [], best: new Map() });
+export const newSearch = (): Search => ({ tried: 0, part: 0, start: null, best: new Map() });
 
 const growth = (from: number, to: number) => (from > 0 && to > 0 ? Math.log(to / from) : 0);
 const NOTHING: Change = { damage: 0, ehp: 0, hits: 0, each: HITS.map(() => 0) };
@@ -247,8 +247,6 @@ export function* searchTrees(tree: PassiveTree, wanted: Direction, search: Searc
       }
       if (value > bestBase.value + 1e-6) bestBase = { value, own: trial, change: result.change };
     });
-    const shown = proposals.toSorted((a, b) => b.value - a.value)[0]?.own;
-    if (shown) search.trying = [...shown].filter((id) => !had.has(id));
     base = bestBase;
     stalls = isBetter ? 0 : stalls + 1;
     search.part = (round + 1) / LIMITS.rounds;

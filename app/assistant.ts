@@ -20,7 +20,7 @@ import type { Health } from "./core/health.ts";
 import { isGear, isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
-  LogbookView, OutlookAnswer, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
+  LogbookView, OutlookAnswer, PlayersAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -859,6 +859,17 @@ export class Assistant {
   async tryPassive(id: number): Promise<PassiveAnswer> {
     try {
       return { ok: true, passive: await this.#forCharacter(({ info }, { plan }) => this.#planner.tryPassive(info, id, new Set(plan?.steps.flatMap(({ nodes }) => nodes)))) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Looks a little further for a better place for the points that the character has: until it is done, the screen asks again. Without that
+   * it stops. again: goes on from the best that was found. */
+  async rearrange(direction: Direction, again: boolean): Promise<RearrangeAnswer> {
+    try {
+      if (!DIRECTIONS.includes(direction)) throw new AppError("bad_params", String(direction));
+      return { ok: true, search: await this.#forCharacter(({ info }) => this.#planner.rearrange(info, direction, again === true, (xml) => this.#inspect(xml))) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

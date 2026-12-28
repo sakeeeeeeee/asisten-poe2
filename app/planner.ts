@@ -4,9 +4,10 @@ import { measureAround, planRoutes } from "./core/build-plan.ts";
 import { AppError } from "./core/errors.ts";
 import { round1 } from "./core/numbers.ts";
 import { dependents, type Graph, makeGraph, pathTo } from "./core/passive-tree.ts";
-import type { Around, BuildInfo, LevelUpTrial, PassiveTree, Route, TreePassive } from "./core/types.ts";
+import type { Around, BuildInfo, Direction, Inspected, LevelUpTrial, PassiveTree, Route, TreePassive, TreeSearch } from "./core/types.ts";
 import { followPlan } from "./crafts.ts";
 import type { EngineService } from "./engine/service.ts";
+import { Rearranging } from "./rearranging.ts";
 
 export class RoutePlanner {
   readonly #service: EngineService;
@@ -27,6 +28,12 @@ export class RoutePlanner {
 
   routes(info: BuildInfo, points: number): Promise<Route[]> {
     return this.#once(info, `routes ${points}`, async () => followPlan(planRoutes(await this.tree(info), await this.around(info), points), this.#try));
+  }
+
+  /** Looks a little further for a better place for the points. again: goes on from the best when it was over. */
+  async rearrange(info: BuildInfo, direction: Direction, again: boolean, inspect: (xml: string) => Promise<Inspected>): Promise<TreeSearch> {
+    const search = await this.#once(info, `rearrange ${direction}`, async () => new Rearranging(this.#service, await this.tree(info), direction, inspect));
+    return search.advance(again);
   }
 
   /** What one passive would do with everything on the way to it, or what goes when it is given back.
