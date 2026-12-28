@@ -1032,5 +1032,6 @@ dofile(directory .. "/edit.lua")(api, core)
 dofile(directory .. "/tree.lua")(api, core)
 dofile(directory .. "/transfer.lua")(api, core)
 dofile(directory .. "/outlook.lua")(api, core)
+dofile(directory .. "/filter.lua")(api, core)
 
 return api

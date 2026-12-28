@@ -28,8 +28,17 @@ const appData = folder("app-data", app.getPath("appData"));
 const documents = folder("documents", app.getPath("documents"));
 const dataDir = folder("data-dir", join(appData, "Asisten PoE2"));
 const PLACE = join(dataDir, "jendela.json");
+/** Where the game looks for item filters. */
+const GAME = join(documents, "My Games", "Path of Exile 2");
 /** Where the game looks for builds of others, says https://www.pathofexile.com/developer/docs/game. */
-const PLANNER = join(documents, "My Games", "Path of Exile 2", "BuildPlanner");
+const PLANNER = join(GAME, "BuildPlanner");
+/** What can be saved, for the dialog. folder: where the game reads it, when that is there. */
+const FILES = {
+  pob: { title: "Simpan berkas build PoB", folder: null, type: { name: "Build PoB", extensions: ["xml"] } },
+  game: { title: "Simpan untuk build planner di game", folder: PLANNER, type: { name: "Build planner PoE2", extensions: ["build"] } },
+  plan: { title: "Simpan untuk build planner di game", folder: PLANNER, type: { name: "Build planner PoE2", extensions: ["build"] } },
+  filter: { title: "Simpan filter loot untuk game", folder: GAME, type: { name: "Filter loot PoE2", extensions: ["filter"] } },
+};
 /** Where the game is installed, to find its log. The tests have a folder of their own, with a made-up one. */
 const PROGRAM_FILES = app.commandLine.getSwitchValue("program-files").split(";").concat(app.commandLine.hasSwitch("program-files") ? [] : [process.env["ProgramFiles(x86)"] ?? "", process.env.ProgramFiles ?? ""]).filter(Boolean);
 /** Far more than any build. */
@@ -245,13 +254,12 @@ function answerScreens(assistant: Assistant): void {
     return { ok: true };
   });
   answer("saveBuild", async (kind: unknown): Promise<SaveAnswer> => {
-    if (kind !== "pob" && kind !== "game" && kind !== "plan") return refusal("bad_params");
-    const build = await assistant.exportBuild(kind);
+    if (typeof kind !== "string" || !Object.hasOwn(FILES, kind)) return refusal("bad_params");
+    const { title, folder, type } = FILES[kind as keyof typeof FILES];
+    const build = await assistant.exportBuild(kind as keyof typeof FILES);
     if (!build.ok) return build;
     const { filePath } = await dialog.showSaveDialog(window!, {
-      title: kind !== "pob" ? "Simpan untuk build planner di game" : "Simpan berkas build PoB",
-      defaultPath: freePath(kind !== "pob" && existsSync(PLANNER) ? PLANNER : documents, build.fileName),
-      filters: [kind !== "pob" ? { name: "Build planner PoE2", extensions: ["build"] } : { name: "Build PoB", extensions: ["xml"] }],
+      title, defaultPath: freePath(folder && existsSync(folder) ? folder : documents, build.fileName), filters: [type],
     });
     if (!filePath) return { ok: true, path: null };
     try {

@@ -181,6 +181,7 @@ return function(api, core)
 	end
 
 	core.normalItem = normalItem
+	core.isDropped = isDropped
 
 	-- What the character could wear in each slot instead: only the kind of weapon and off-hand that it has now.
 	-- output: with the attributes that count.

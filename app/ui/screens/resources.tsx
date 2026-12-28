@@ -4,6 +4,7 @@ import { CURRENCIES, type View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { ErrorText, useAnswer, useDraft } from "../parts.tsx";
 import { Crafts, GamePatch } from "./crafts.tsx";
+import { LootFilter } from "./loot-filter.tsx";
 
 export function ResourceScreen({ view, openBuy }: { view: View; openBuy: () => void }) {
   const { resources, craftNames } = view;
@@ -38,6 +39,7 @@ export function ResourceScreen({ view, openBuy }: { view: View; openBuy: () => v
       </ul>
       <ErrorText>{error}</ErrorText>
       <Crafts view={view} openBuy={openBuy} />
+      {view.character && <LootFilter key={view.character.id} character={view.character} />}
     </>
   );
 }

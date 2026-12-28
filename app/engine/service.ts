@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FilterGear, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -197,6 +197,11 @@ export class EngineService {
   /** What the next act will be like. null: there is none. Takes about 1.5 seconds. */
   outlook(): Promise<Outlook | null> {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "outlook") });
+  }
+
+  /** What the item filter of the game has to know about the character. */
+  lootFilter(): Promise<FilterGear> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "lootFilter") });
   }
 
   /** The names of all runes and essences that PoB knows. */

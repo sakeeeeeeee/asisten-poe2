@@ -46,8 +46,8 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   chooseBuildFile(): Promise<ImportAnswer | null>;
   /** Copies the character as a code for PoB. */
   copyBuildCode(): Promise<Answer>;
-  /** Saves the character where the player chooses, for PoB or for the build planner in the game. Never over another file. */
-  saveBuild(kind: "pob" | "game" | "plan"): Promise<SaveAnswer>;
+  /** Saves the character where the player chooses: for PoB, for the build planner in the game, or as an item filter. Never over another file. */
+  saveBuild(kind: "pob" | "game" | "plan" | "filter"): Promise<SaveAnswer>;
   /** Shows the extension for the Claude app in the file manager, to drag it from there. */
   showClaudeExtension(): Promise<void>;
   /** Opens the search on the trade site in the player's browser. The page never sees its address. */

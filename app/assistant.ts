@@ -9,7 +9,8 @@ import { AppError } from "./core/errors.ts";
 import { listOwned, notAdvised, spend } from "./core/craft.ts";
 import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
 import { FOCUS_OF, follow, planOne } from "./core/build-plan.ts";
-import { planLevelUp } from "./core/levelup.ts";
+import { planLevelUp, uncutName } from "./core/levelup.ts";
+import { writeFilter } from "./core/loot-filter.ts";
 import { planTrade, type TradeSearch, tradeUrl } from "./core/trade.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { encodeBuildCode, readBuildText } from "./core/build-code.ts";
@@ -302,12 +303,22 @@ export class Assistant {
         if (steps.length === 0) throw new AppError("no_plan", "there is nothing left of a plan");
         return { ok: true, text: await this.#service.plannerFile(`${character.name} rencana`, steps), fileName: fileName("build") };
       }
+      if (kind === "filter") return { ok: true, text: await this.#writeFilter(character), fileName: `Asisten PoE2 ${fileName("filter")}` };
       if (kind === "pob") return { ok: true, text: loaded.xml, fileName: fileName("xml") };
       if (kind === "code") return { ok: true, text: encodeBuildCode(loaded.xml), fileName: fileName("txt") };
       throw new AppError("bad_params", String(kind));
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }
+  }
+
+  /** The item filter of the game, with what the character needs now on top. */
+  async #writeFilter({ focus }: Character): Promise<string> {
+    const [gear, levelUp, hints] = await Promise.all([this.#service.lootFilter(), this.#service.levelUp(), this.#advisor.hints(focus)]);
+    const gem = levelUp.skill?.gem;
+    const level = gem?.levels[0] ?? gem?.next?.level;
+    const { className, level: own } = this.#loaded!.info;
+    return writeFilter(gear, { slots: hints.map(({ slot }) => slot), gem: gem && level ? { base: uncutName(gem), level } : null, title: `${className} level ${own}` });
   }
 
   /** What a new character can be. */

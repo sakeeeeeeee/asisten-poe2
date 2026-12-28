@@ -723,7 +723,19 @@ export type ImportPreview = {
 export type ImportAnswer = { ok: true; preview: ImportPreview } | { ok: false; message: string };
 
 /** A code for PoB, a build file of PoB, and for the build planner in the game a file with the character, or with the plan. */
-export const EXPORT_KINDS = ["code", "pob", "game", "plan"] as const;
+/** Defences that go together on a piece of armour that the character can wear. least: from a base that is not too old. better: what
+ * the base in use has of that stat, or null when that is of another kind. */
+export type FilterKind = { armour: boolean; evasion: boolean; energyShield: boolean; least: { stat: "BaseArmour" | "BaseEvasion" | "BaseEnergyShield"; value: number }; better: number | null };
+/** For the item filter of the game. className: as the game calls it. better: names of weapon bases above the one in use. */
+export type FilterGear = {
+  level: number;
+  gear: { className: string; slots: string[]; kinds: FilterKind[]; better: string[] }[];
+  /** The classes that the character does not use. */
+  others: string[];
+  flasks: { className: string; better: string[] }[];
+};
+
+export const EXPORT_KINDS = ["code", "pob", "game", "plan", "filter"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 export type ExportAnswer = { ok: true; text: string; fileName: string } | { ok: false; message: string };
 
