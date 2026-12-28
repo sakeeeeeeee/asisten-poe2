@@ -16,6 +16,7 @@ const POB = join(ROOT, ".dev/pob-installed");
 
 const { encodeBuildCode } = await import("../app/core/build-code.ts");
 const { denganMod, dukung, kuat, pakai } = await import("../tests/fixtures/builds.ts");
+const { log } = await import("../tests/fixtures/logs.ts");
 const { flaskBagus, helmSoketKosong, quarterstaff, ringFire30, ringImpor } = await import("../tests/fixtures/items.ts");
 
 const home = await mkdtemp(join(tmpdir(), "gambar-"));
@@ -29,12 +30,18 @@ const base = pakai(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet"
 const at = (level: number, life: number) => denganMod(base, `+${life} to maximum Life`).replace('level="60"', `level="${level}"`);
 const save = (xml: string) => writeFile(join(builds, "Contoh.xml"), xml);
 
+// A log of the game, with made-up names.
+const PROGRAM_FILES = join(home, "Program Files (x86)");
+const LOGS = join(PROGRAM_FILES, "Grinding Gear Games/Path of Exile 2/logs");
+await mkdir(LOGS, { recursive: true });
+await writeFile(join(LOGS, "Client.txt"), log([["19:02:11", "level", "ContohPenyihir", "Witch", 34], ["20:41:07", "level", "ContohMonk", "Monk", 60]]));
+
 // Says that something was copied in the game, when this script writes that down next to it.
 await cp(join(ROOT, "tests/fixtures/watch-file.lua"), join(home, "watch-file.lua"));
 
 const launch = () => _electron.launch({
   executablePath: electron as unknown as string,
-  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`, `--pob=${POB}`, `--watcher=${join(home, "watch-file.lua")}`],
+  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`, `--pob=${POB}`, `--watcher=${join(home, "watch-file.lua")}`, `--program-files=${PROGRAM_FILES}`],
 });
 let app = await launch();
 try {
@@ -109,6 +116,12 @@ try {
   await tab("Karakterku");
   await settle();
   await shoot("karakterku");
+  await page.getByRole("button", { name: "Catat otomatis dari game" }).click();
+  await page.getByRole("button", { name: "Cari namaku di log" }).click();
+  await page.getByText("Yang mana kamu di game?").waitFor();
+  await page.screenshot({ path: join(out, "catat-otomatis.png"), clip: { x: 0, y: 0, width, height: 560 } });
+  console.log("catat-otomatis");
+  await page.getByRole("region", { name: "Catat otomatis dari game" }).getByRole("button", { name: "Batal" }).click();
   await tab("Naik level");
   await page.setViewportSize({ width: Math.max(width, 1440), height: 900 });
   await page.getByRole("button", { name: /^Pakai arah/ }).click();

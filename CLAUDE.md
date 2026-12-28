@@ -20,8 +20,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 14. `docs/superpowers/notes/2026-12-28-tahap-8-keputusan.md`: keputusan Tahap 8 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-8-impor-ekspor.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-impor-ekspor-design.md`.
 15. `docs/superpowers/notes/2026-12-28-tahap-9-keputusan.md`: keputusan Tahap 9 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-9-pohon-rencana.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-pohon-dan-rencana-design.md`.
 16. `docs/superpowers/notes/2026-12-28-tahap-10-keputusan.md`: keputusan Tahap 10 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-10-putusan-kilat.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-putusan-kilat-design.md`.
-17. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
-18. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+17. `docs/superpowers/notes/2026-12-28-tahap-11-keputusan.md`: keputusan Tahap 11 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-11-catatan-otomatis.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-catatan-otomatis-design.md`.
+18. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
+19. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -38,6 +39,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 8 (Impor & ekspor) sudah dibuat** di branch `tahap-8-impor-ekspor`: impor dari kode, link, dan berkas dengan ringkasan dulu, dan ekspor ke kode, berkas PoB, dan `.build` untuk build planner di game. Impor langsung dari akun tetap belum bisa.
 - **Tahap 9 (Passive tree dan Rencana build) sudah dibuat** di branch `tahap-9-pohon-rencana`: passive tree lengkap di Naik level, dan sampai tiga arah untuk poin berikutnya yang dihitung dari stat karakter, bisa diikuti dan disimpan untuk game. Jarak di pohon sama dengan PoB untuk semua passive. Belum dicoba di game sungguhan.
 - **Tahap 10 (Putusan kilat) sudah dibuat** di branch `tahap-10-putusan-kilat`: putusan item muncul beberapa detik di atas game langsung setelah Ctrl+C, kalau pemain menyalakannya di Cek item. Terbukti di atas jendela tiruan yang memenuhi layar, belum di atas game sungguhan.
+- **Tahap 11 (Catatan otomatis) sudah dibuat** di branch `tahap-11-catatan-otomatis`: level dan Act dicatat sendiri dari log game kalau pemain menyalakannya, dengan pengingat poin passive. Cocok dengan log asli pemilik sampai level 19; belum dicoba selama game berjalan.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -67,6 +69,7 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 - Aplikasi hanya membaca file PoB dan build pemilik, tidak pernah mengubahnya.
 - Tidak menyentuh game: tidak membaca memori, tidak mengirim klik atau tombol.
 - Clipboard dibaca hanya saat jendela aplikasi dibuka, dan kalau Putusan kilat menyala, tepat satu kali untuk setiap Ctrl+C di game. Salinan di program lain tidak dibaca, dan keyboard tidak dipantau. Ini dari aturan GGG; melanggarnya bisa membuat akun pemilik ditutup.
+- Log game dibaca hanya kalau pemain menyalakan Catat otomatis, dan tidak pernah diubah. Yang dipakai hanya baris level, area, dan poin. Isi chat tidak disimpan, ditampilkan, atau dikirim, juga tidak saat memeriksa sesuatu untuk pemilik.
 - Tidak mengarang angka, peluang, atau harga. Kalau datanya tidak ada, katakan tidak ada.
 - Item dinilai apa adanya: quality tidak dinaikkan dan rune dari item lama tidak disalin.
 - Internet hanya untuk link build yang ditempel pemain, dan hanya lewat `app/data/build-links.ts`. Tidak ada data pemain yang dikirim, dan tidak ada berkas yang ditimpa.
@@ -75,11 +78,11 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 
 - `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
 - `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `levelup.lua` (passive dan support gem yang dekat, dan level skill gem), `flasks.lua` (angka flask dan charm), `edit.lua` (menerapkan perubahan pemain dan membuat build baru), `transfer.lua` (meninjau build lain, dan berkas untuk build planner di game), `tree.lua` (seluruh passive tree), `watch.lua` dan `copies.lua` (mengenali Ctrl+C di game untuk Putusan kilat, tanpa membuka clipboard), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
-- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade, `levelup.ts` memilih passive, support gem, dan level skill gem, `next.ts` dan `history.ts` untuk Karakterku, `build-code.ts` dan `build-diff.ts` untuk Impor & ekspor, `passive-tree.ts` (jalan di pohon) dan `build-plan.ts` (arah build) untuk Naik level, `quick.ts` isi dan letak kotak Putusan kilat.
+- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade, `levelup.ts` memilih passive, support gem, dan level skill gem, `next.ts` dan `history.ts` untuk Karakterku, `build-code.ts` dan `build-diff.ts` untuk Impor & ekspor, `passive-tree.ts` (jalan di pohon) dan `build-plan.ts` (arah build) untuk Naik level, `quick.ts` isi dan letak kotak Putusan kilat, `game-log.ts` arti baris log game.
 - `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (memilih PoB yang disertakan atau salinan yang lebih baru), `copies.ts` (proses pengamat salinan).
-- `app/data/`: `pob-files.ts` (mencari PoB dan build), `build-links.ts` (membaca link build), `store.ts` (data pemain).
+- `app/data/`: `pob-files.ts` (mencari PoB dan build), `build-links.ts` (membaca link build), `game-log.ts` (mencari dan membaca log game), `store.ts` (data pemain).
 - `app/claude/`: `tools.ts` (alat dan aturan untuk Claude), `answers.ts` (jawabannya), `pipe.ts` (jalan dari aplikasi Claude ke sini), `bridge.ts` (isi ekstensinya). `tools.ts` dan `pipe.ts` ikut masuk ke ekstensi, jadi tidak boleh memuat bagian lain aplikasi.
-- `app/crafts.ts`: menghitung saran craft di latar belakang. `app/planner.ts`: pohon dan arah build untuk karakter yang terbuka. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/quick.ts`: Putusan kilat tanpa jendelanya. `app/main/`: jendela Electron, dan kotak di atas game (`quick-boxes.ts`). `app/ui/`: layar Preact; `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak, `passives/` gambar passive tree (jangan tertukar dengan `tree.ts`, pohon di layar loading). Gambarnya dari `packaging/tampilan/` (Blender).
+- `app/crafts.ts`: menghitung saran craft di latar belakang. `app/planner.ts`: pohon dan arah build untuk karakter yang terbuka. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/logbook.ts`: mengikuti log game. `app/quick.ts`: Putusan kilat tanpa jendelanya. `app/main/`: jendela Electron, dan kotak di atas game (`quick-boxes.ts`). `app/ui/`: layar Preact; `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak, `passives/` gambar passive tree (jangan tertukar dengan `tree.ts`, pohon di layar loading). Gambarnya dari `packaging/tampilan/` (Blender).
 
 ## Perintah di laptop ini
 

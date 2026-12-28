@@ -26,6 +26,8 @@ CARA MEMAKAI
    - Setelah ada yang berubah di game, catat dengan tombol "Naik ke level",
      "Sudah kuambil", "Sudah kupasang", atau "Sudah kupakai". Salah tekan
      bisa dibatalkan. Impor lagi lewat PoB juga bisa.
+   - Level dan act juga bisa dicatat sendiri dari log game. Nyalakan lewat
+     "Catat otomatis dari game" di kolom karakter.
    - Kalau pindah act, ganti "Sampai di". Setiap act mengurangi resist-mu.
    - Setelah naik level, buka Naik level. Di sana ada passive tree lengkap,
      dengan sampai tiga arah untuk poin berikutnya yang dihitung dari
@@ -72,6 +74,9 @@ YANG DILAKUKAN APLIKASI INI
      clipboard juga dibaca satu kali untuk setiap Ctrl+C di game. Yang kamu
      salin di program lain tidak dibaca.
    - Tidak mengirim klik atau tombol ke game.
+   - Log game hanya dibaca kalau "Catat otomatis dari game" kamu nyalakan.
+     Yang dipakai hanya baris tentang level, area, dan poin. Chat di log itu
+     dilewati, tidak disimpan, dan tidak dikirim.
    - Datamu disimpan di laptop ini, di folder:
      %APPDATA%\Asisten PoE2
    - Kalau di laptopmu ada PoB yang lebih baru dari yang ada di dalam

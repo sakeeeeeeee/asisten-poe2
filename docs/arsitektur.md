@@ -36,11 +36,12 @@ flowchart LR
 | `engine/lua/` | Semua yang bisa diminta dari PoB, lihat tabel berikutnya |
 | `app/core/` | Aturan murni tanpa mesin, disk, atau layar. Batas angkanya di `thresholds.json` |
 | `app/engine/` | `client.ts` satu proses, `service.ts` antrean dan nyala ulang, `guard.ts` salinan PoB |
-| `app/data/` | `pob-files.ts` mencari PoB dan build, `build-links.ts` membaca link build, `store.ts` data pemain |
+| `app/data/` | `pob-files.ts` mencari PoB dan build, `build-links.ts` membaca link build, `game-log.ts` mencari dan membaca log game, `store.ts` data pemain |
 | `app/claude/` | Alat dan jawaban untuk aplikasi Claude, dan isi ekstensinya |
 | `app/assistant.ts` | Seluruh aplikasi tanpa jendela |
 | `app/crafts.ts` | Saran craft di latar belakang |
 | `app/planner.ts` | Isi passive tree dan arah build untuk karakter yang terbuka, dihitung sekali sampai karakternya berubah |
+| `app/logbook.ts` | Catat otomatis: mengikuti log game selama karakternya memakainya |
 | `app/quick.ts` | Putusan kilat tanpa jendelanya: membaca clipboard sekali dan meminta putusannya |
 | `app/main/` | Jendela Electron, clipboard, dan izin untuk layar. `quick-boxes.ts` kotak putusan di atas game |
 | `app/ui/` | Layar dan gaya. `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak, `passives/` gambar passive tree |
@@ -87,6 +88,14 @@ Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 
 - Yang dikirim ke aplikasi hanya satu baris, `game <x> <y>` atau `other`. `engine/copies.ts` membacanya, dan `quick.ts` membaca clipboard satu kali untuk setiap `game`.
 - `quick.ts` hanya menghitung item terakhir kalau beberapa disalin berurutan. Item itu disimpan sampai ada salinan lain, jadi membuka jendela aplikasi tidak membaca clipboard lagi.
 - `main/quick-boxes.ts` memegang jendelanya: tanpa fokus, ditembus klik, dan disembunyikan setelah enam detik. Halamannya (`ui/quick.tsx`) hanya bisa menerima isi kotak, tidak bisa meminta apa pun.
+
+## Catat otomatis
+
+- `core/game-log.ts` mengubah satu baris log menjadi kejadian, atau membuangnya. Log juga memuat chat, jadi polanya harus persis sama dengan baris milik game. Baris chat selalu diawali nama pengirimnya, sehingga tidak bisa menirunya.
+- `progressOf()` menyimpulkan level, act, dan poin quest untuk satu nama. Baris area tidak menyebut nama, jadi hanya dipakai kalau sesi bermainnya (di antara dua login) jelas milik karakter itu. Kode areanya dari `Data/WorldAreas.lua` di PoB, dan tesnya memeriksa semuanya.
+- `data/game-log.ts` mencari `logs/Client.txt` di Steam dan versi tanpa Steam, lalu membaca yang baru saja. `logbook.ts` melihatnya setiap dua detik.
+- `assistant.ts` mencatat lewat `edit` yang sama dengan tombol pemain, jadi Batalkan, riwayat, dan rencana ikut jalan. `readTo` di karakter mengingat sampai mana log sudah dicatat, supaya yang dibatalkan tidak tercatat lagi.
+- Poin yang belum dicatat = level − 1 + poin quest di log − `spentPoints`, dengan cara PoB menghitung passive di weapon set.
 
 ## Aturan yang memilih
 

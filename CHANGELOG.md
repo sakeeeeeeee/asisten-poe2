@@ -1,5 +1,14 @@
 # Catatan perubahan
 
+## 0.14.0 (28 Des 2026)
+
+### Baru
+
+- **Catat otomatis dari game**: level dan Act dicatat sendiri begitu kamu naik level atau masuk Act baru, dan bisa dibatalkan. Yang terjadi selama aplikasi tertutup ikut dicatat saat dibuka. Nyalakan di kolom karakter, lalu pilih namamu.
+- **Pengingat poin passive**: berapa poin yang belum kamu catat, dan langkah berikutnya dari rencanamu.
+
+Bawaannya mati. Kalau menyala, aplikasi membaca log yang ditulis game di laptopmu. Yang dipakai hanya baris tentang level, area, dan poin. Chat di log itu dilewati. Passive, gem, dan gear tidak ada di log, jadi tetap dicatat dengan tombol.
+
 ## 0.13.0 (28 Des 2026)
 
 ### Baru

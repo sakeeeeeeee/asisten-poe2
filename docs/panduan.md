@@ -43,6 +43,23 @@ Setelah impor, pilih skill yang paling sering kamu pakai. Semua item dinilai unt
 
 Salah tekan? **Batalkan** mengembalikan perubahan terakhir, sampai sepuluh langkah ke belakang. Kalau ada yang lupa dicatat, impor lagi di PoB: yang terbaru yang dipakai.
 
+### Catat otomatis dari game
+
+![Memilih nama di log game](gambar/catat-otomatis.png)
+
+Level dan Act tidak harus kamu catat sendiri. Selama kamu main, game menulis log di laptopmu, dan aplikasi bisa membacanya.
+
+1. Klik **Catat otomatis dari game** di kolom karakter, lalu **Cari namaku di log**.
+2. Pilih namamu di game. Yang paling cocok ada di atas.
+
+Setelah itu level dan Act berubah sendiri beberapa detik setelah kejadiannya, dan **Batalkan** tetap bisa dipakai. Yang terjadi selama aplikasi tertutup ikut dicatat saat aplikasi dibuka. Kalau kamu punya poin passive yang belum dicatat, jumlahnya tampil di atas layar.
+
+- **Yang tetap kamu catat sendiri:** passive, gem, gear, dan hadiah quest seperti resist. Itu tidak ada di log.
+- **Yang dibaca:** hanya baris tentang level, area, dan poin. Log itu juga memuat chat; barisnya dilewati, tidak disimpan, dan tidak dikirim ke mana pun. Log-nya tidak pernah diubah. [Grinding Gear Games membolehkan](https://www.pathofexile.com/developer/docs) log dibaca selama kamu tahu datanya dipakai untuk apa (dicek 28 Des 2026).
+- **Kalau log-nya tidak ditemukan**, pilih sendiri `Client.txt` di folder `logs` milik game.
+- **Kalau kamu punya beberapa karakter**, log tidak selalu menyebut siapa yang sedang bermain. Act-nya kadang baru tercatat setelah karakter itu naik level.
+- Hanya untuk game berbahasa Inggris.
+
 ## Kolom karakter
 
 Selalu ada di samping, di semua layar. Di jendela yang sempit isinya satu baris di atas, dan **Rincian karakter** membuka sisanya.

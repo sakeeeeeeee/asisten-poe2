@@ -19,6 +19,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 | **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, gear yang dipakai, dan riwayat perkembangannya |
 | **Naik level** | Passive tree lengkap dengan tiga arah untuk poin berikutnya, dan support gem serta level skill gem yang paling berguna |
 | **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
+| **Catat otomatis** | Level dan Act dicatat sendiri dari log game, kalau kamu menyalakannya. Ada juga pengingat poin passive yang belum dicatat |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu. Dengan **Putusan kilat**, putusannya muncul beberapa detik di atas game |
 | **Rak** | Item yang mungkin berguna nanti, dinilai ulang setiap kali karaktermu berubah |
 | **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |
@@ -42,6 +43,7 @@ Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat 
 ## Yang tidak dilakukan
 
 - **Tidak menyentuh game.** Tidak membaca memori, dan tidak mengirim klik atau tombol.
+- **Tidak membaca log game**, kecuali kamu menyalakan Catat otomatis. Yang dipakai hanya baris tentang level, area, dan poin; chat di log itu dilewati. Log-nya tidak pernah diubah.
 - **Tidak menampilkan apa pun di atas game**, kecuali kamu menyalakan Putusan kilat. Itu jendela biasa milik aplikasi ini, dan bawaannya mati. Batas yang dipakainya ada di [panduan](docs/panduan.md#putusan-kilat).
 - **Tidak membaca clipboard diam-diam.** Clipboard dibaca saat kamu membuka jendela aplikasi. Kalau Putusan kilat menyala, juga satu kali untuk setiap Ctrl+C di game. Yang bukan item langsung dibuang.
 - **Tidak mengubah file PoB atau build-mu.** Hanya membacanya.
