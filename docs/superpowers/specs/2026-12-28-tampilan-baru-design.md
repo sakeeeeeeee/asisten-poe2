@@ -1,6 +1,6 @@
 # Rancangan tampilan baru (versi 0.10.0)
 
-Status: menunggu persetujuan pemilik.
+Status: pemilik memilih konsep loading **Pohon passive** pada 28 Des 2026. Menunggu persetujuannya untuk menerapkannya ke aplikasi.
 
 ## Kenapa
 
@@ -8,24 +8,26 @@ Pemilik menilai tampilan sekarang "AI slop". Penyebabnya: semua isi dibungkus ko
 
 ## Arah yang dibandingkan
 
-| Arah | Untung | Rugi |
-|---|---|---|
-| **Label loot (dipilih)** | Bahasa visualnya dikenal pemain, angka karakter selalu terlihat | Padat, kurang mewah |
-| Tooltip | Paling mirip panel game | Huruf klasik lebih lambat dibaca, gaya emas-gelap umum |
-| Satu langkah | Paling cepat dipahami | Paling jauh dari rasa Path of Exile |
+| Arah | Hasil |
+|---|---|
+| **Label loot** | Dipilih untuk susunan layarnya dan animasinya |
+| Tooltip, Satu langkah | Tidak dipilih |
+| Label loot dengan kotak CSS | Ditolak: "terlalu AI banget". Datar, tanpa bahan dan cahaya |
+| Besi tempa (dirender di Blender) | Disukai, tapi tidak dipilih untuk loading |
+| **Pohon passive (dirender di Blender)** | Dipilih. Batu hitam bertepi emas, cahayanya mengikuti kemajuan loading |
 
-Contoh hidupnya di `.superpowers/tampilan/gerak.html` (tidak ikut Git, karena memakai karakter pemilik).
+Contoh hidup dan skrip Blender-nya di `.superpowers/tampilan/` (tidak ikut Git, karena memakai karakter pemilik). Skrip dan bahannya dipindah ke `packaging/tampilan/` saat diterapkan.
 
 ## Aturan tampilan
 
-- **Label** (kotak siku, latar hampir hitam, garis tepi sewarna teksnya) hanya untuk benda dari game: item, gem, passive. Warnanya seperti di game: kuning rare, biru magic, jingga unique, teal gem, putih passive. Benda lain tidak memakai label.
+- **Bahan:** batu tulis hitam dan emas tua, dirender di Blender dan disimpan sebagai gambar. Label, kotak item, cap putusan, dan tombol memakai satu gambar pelat yang ditarik menurut ukurannya.
+- **Label** hanya untuk benda dari game: item, gem, passive. Warna tulisannya seperti di game: kuning rare, biru magic, jingga unique, teal gem, krem passive.
 - **Ukuran label mengikuti nilainya**, seperti loot filter. Saran terbaik paling besar.
-- **Putusan** adalah cap: PAKAI hijau penuh, TERGANTUNG kuning penuh, SIMPAN bergaris biru, LEWATI bergaris abu-abu dengan item yang diredupkan. Tulisannya selalu ada, jadi tidak bergantung pada warna.
-- **Jarak ke passive** digambar sebagai titik, satu titik per poin, dan titik besar untuk notable.
-- **Gear** disusun 3 x 3 seperti di inventory. Slot yang paling mudah diperbaiki bergaris putus-putus.
-- Tidak ada kotak di dalam kotak, bayangan, gradasi hiasan, atau ikon di menu. Bagian dipisah dengan jarak dan judul.
-- Warna: dasar `#2b2824`, kolom karakter `#211e1b`, teks `#efe9dd`, teks redup `#b9af9e`, naik `#8fd07a`, turun `#ec8a78`. Semua teks minimal 4,5:1, garis tombol minimal 3:1.
-- Huruf: Barlow Condensed untuk label, judul, dan angka besar; Barlow untuk isi. Keduanya gratis (OFL), ikut di paket, teks terkecil 13 px. Lisensinya ditambahkan ke `LICENSES.txt`.
+- **Putusan** adalah cap: PAKAI berpendar hijau, TERGANTUNG kuning, SIMPAN biru, LEWATI redup bersama itemnya. Tulisannya selalu ada, jadi tidak bergantung pada warna.
+- **Jarak ke passive** digambar sebagai titik, satu titik per poin, dan titik besar untuk notable. Titiknya menyala saat diambil.
+- **Gear** disusun 3 x 3 seperti di inventory. Slot yang paling mudah diperbaiki ditandai.
+- Bagian lain polos: dasar `#12141a`, kolom karakter `#0c0e13`, garis emas ganda, tanpa kotak di dalam kotak dan tanpa ikon di menu. Teks `#efe9dc`, teks redup `#b3ac9c`, judul emas `#dcb667`, naik `#97d47f`, turun `#ec8a78`. Semua teks minimal 4,5:1, juga di atas gambar.
+- Huruf: Alegreya SC untuk nama dan judul, Barlow Condensed untuk angka besar, Barlow untuk isi. Ketiganya gratis (OFL), ikut di paket, teks terkecil 13 px. Lisensinya ditambahkan ke `LICENSES.txt`.
 
 ## Susunan
 
@@ -48,23 +50,24 @@ Contoh hidupnya di `.superpowers/tampilan/gerak.html` (tidak ikut Git, karena me
 
 Diukur di laptop pemilik (28 Des 2026, versi 0.9.1): karakter tampil 2,9 detik setelah aplikasi dijalankan, saran tampil sekitar 9 detik.
 
-- Sorot cahaya jatuh ke label bernama karakter pemain. Tanpa karakter, labelnya "Asisten PoE2".
-- Satu titik menyala tiap tahap yang benar-benar selesai: mesin hitung, lalu karakter. Tidak ada persentase, karena kemajuannya tidak diketahui.
-- Setelah siap, labelnya pindah menjadi judul di kolom karakter dan angkanya mulai berputar.
-- Selama saran dihitung, tempatnya sudah ada sebagai garis putus-putus.
-- Loading screen tidak menambah waktu tunggu: begitu siap, layarnya langsung bisa dipakai.
+- Piringan batu berukir pohon passive di lantai kuil, dikelilingi lilin. Namanya sudah terukir sejak awal, dan bisa nama apa pun. Tanpa karakter, tulisannya "Asisten PoE2".
+- Cahaya emas berjalan dari kluster di tepi, lewat cabang dan cincin, ke nama. Ia menunggu di depan tahap yang belum selesai (mesin hitung, lalu karakter), jadi tidak pernah mendahului. Tidak ada persentase.
+- Setelah siap, namanya menyala dari tengah, terangkat dari batu, dan menjadi judul di kolom karakter. Angkanya mulai berputar.
+- Dibuat dari dua gambar (gelap dan terang), satu peta urutan cahaya, dan satu gambar lilin redup, disatukan di WebGL. Kalau WebGL tidak ada: gambar terang dengan nama biasa.
+- Selama saran dihitung, tempat labelnya sudah ada dan berkedip pelan.
+- Loading screen tidak menambah waktu tunggu lebih dari satu detik, dan bisa dilewati dengan klik atau tombol apa pun.
 
 ## Logo
 
-Sorot cahaya yang jatuh ke label kuning, di atas dasar gelap. Digambar pada kisi 16 piksel supaya tetap jelas di taskbar. Mengganti `packaging/icon.svg` dan tanda di aplikasi. Tidak memakai gambar atau logo dari Grinding Gear Games.
+Medali batu hitam berbingkai kepang emas dengan huruf A yang menyala, dari bahan yang sama. Terbaca sampai 16 piksel. Mengganti `packaging/icon.svg` dan tanda di aplikasi. Polanya rancangan sendiri, tidak memakai gambar atau logo dari Grinding Gear Games.
 
 ## Yang tidak berubah
 
-Mesin, hitungan, putusan, data pemain, isi teks, dan alat untuk Claude. Tidak ada library baru di aplikasi.
+Mesin, hitungan, putusan, data pemain, isi teks, dan alat untuk Claude. Tidak ada library baru di aplikasi, dan pemain tidak perlu memasang Blender. Tekstur dari Poly Haven (CC0).
 
 ## Dianggap berhasil kalau
 
 - Semua tes lulus, termasuk tes kontras, keyboard, dan jendela 480 px.
 - Karakter tampil tidak lebih lambat dari sekarang, dan saat diam bebannya hampir nol, juga saat game terbuka.
-- Paketnya bertambah kurang dari 1 MB.
+- Paketnya bertambah kurang dari 3 MB (gambarnya sekarang sekitar 0,9 MB).
 - Pemilik melihatnya di aplikasi sungguhan dan tidak lagi menyebutnya AI slop.
