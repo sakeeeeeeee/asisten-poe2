@@ -67,13 +67,14 @@ const ukuran = (blok: Blok[], barang: Barang) => Number(lihat(blok, barang)?.gay
 const gear: FilterGear = {
   level: 19,
   gear: [
-    { className: "Quarterstaves", slots: ["Weapon 1"], kinds: [], better: ["Crescent Quarterstaff", "Crackling Quarterstaff"] },
-    { className: "Boots", slots: ["Boots"], better: [], kinds: [
+    { className: "Quarterstaves", slots: ["Weapon 1"], hasDefences: false, kinds: [], better: ["Crescent Quarterstaff", "Crackling Quarterstaff"] },
+    { className: "Boots", slots: ["Boots"], hasDefences: true, better: [], kinds: [
       { armour: false, evasion: true, energyShield: false, least: { stat: "BaseEvasion", value: 40 }, better: null },
       { armour: false, evasion: true, energyShield: true, least: { stat: "BaseEvasion", value: 15 }, better: 22 },
     ] },
-    { className: "Rings", slots: ["Ring 1", "Ring 2"], kinds: [], better: [] },
-    { className: "Belts", slots: ["Belt"], kinds: [], better: [] },
+    { className: "Rings", slots: ["Ring 1", "Ring 2"], hasDefences: false, kinds: [], better: [] },
+    { className: "Belts", slots: ["Belt"], hasDefences: false, kinds: [], better: [] },
+    { className: "Gloves", slots: ["Gloves"], hasDefences: true, kinds: [], better: [] },
   ],
   others: ["Bows", "Wands", "Two Hand Maces"],
   flasks: [{ className: "Life Flasks", better: ["Giant Life Flask"] }, { className: "Mana Flasks", better: [] }],
@@ -136,4 +137,9 @@ test("karakter tanpa senjata, flask, atau petunjuk tetap memberi filter yang sah
   for (const { syarat } of [...kosong, ...blok]) assert.ok(syarat.length > 0, "blok tanpa syarat cocok dengan semuanya");
   // A name with other letters stays out of the file.
   baca(writeFilter(gear, { ...wishes, title: "Bücher \"é\" #1\nHide" }));
+});
+
+test("armour yang tidak satu jenis pun bisa dipakai tidak ditonjolkan, juga kalau slotnya dicari", () => {
+  for (const isi of [blok, baca(writeFilter(gear, { ...wishes, slots: ["Gloves"] }))])
+    for (const Rarity of ["Magic", "Rare"] as const) assert.ok(ukuran(isi, { Class: "Gloves", BaseType: "Apa Saja", Rarity, BaseArmour: 90 }) < 32, Rarity);
 });

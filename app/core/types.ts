@@ -729,7 +729,8 @@ export type FilterKind = { armour: boolean; evasion: boolean; energyShield: bool
 /** For the item filter of the game. className: as the game calls it. better: names of weapon bases above the one in use. */
 export type FilterGear = {
   level: number;
-  gear: { className: string; slots: string[]; kinds: FilterKind[]; better: string[] }[];
+  /** hasDefences: false for rings and the like. With defences and without kinds the character can wear none of it. */
+  gear: { className: string; slots: string[]; hasDefences: boolean; kinds: FilterKind[]; better: string[] }[];
   /** The classes that the character does not use. */
   others: string[];
   flasks: { className: string; better: string[] }[];

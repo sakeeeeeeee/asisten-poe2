@@ -402,18 +402,21 @@ export class Assistant {
   /** Brings what the player did in the game into the character. what: the change, for the player to recognize it.
    * shelfId: the item of the shelf that is worn now. */
   edit(changes: BuildChange[], what: string, shelfId?: string): Promise<Answer> {
-    return this.#answer(() => this.#change(async () => {
-      const character = this.#active();
-      const loaded = this.#loaded;
-      if (!character || !loaded) throw new AppError("no_build", "no character is loaded");
-      if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
-      const shelfItem = this.#store.state.shelf.find(({ id }) => id === shelfId);
-      const xml = await this.#service.editBuild(changes);
-      // The first skill of a character becomes its main skill, which only the new file says.
-      const isNew = changes.some(({ addSkill }) => addSkill) && isSameSkill(character.skill, loaded.info.fileSkill);
-      await this.#replace(character, loaded, xml, { what: what.slice(0, 200), shelfItem }, isNew ? { skill: null } : {}, true);
-      await this.#save((state) => void (state.shelf = state.shelf.filter((item) => item !== shelfItem)));
-    }));
+    return this.#answer(() => this.#change(() => this.#editNow(changes, what, shelfId)));
+  }
+
+  /** Only inside a `#change`: nothing else may change the character meanwhile. */
+  async #editNow(changes: BuildChange[], what: string, shelfId?: string): Promise<void> {
+    const character = this.#active();
+    const loaded = this.#loaded;
+    if (!character || !loaded) throw new AppError("no_build", "no character is loaded");
+    if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
+    const shelfItem = this.#store.state.shelf.find(({ id }) => id === shelfId);
+    const xml = await this.#service.editBuild(changes);
+    // The first skill of a character becomes its main skill, which only the new file says.
+    const isNew = changes.some(({ addSkill }) => addSkill) && isSameSkill(character.skill, loaded.info.fileSkill);
+    await this.#replace(character, loaded, xml, { what: what.slice(0, 200), shelfItem }, isNew ? { skill: null } : {}, true);
+    await this.#save((state) => void (state.shelf = state.shelf.filter((item) => item !== shelfItem)));
   }
 
   /** Puts a new version in the place of the loaded one, as a step that the player can take back.
@@ -502,23 +505,45 @@ export class Assistant {
 
   /** Writes down how far the character is by now, as a change that the player can take back. */
   async #noteNext(): Promise<void> {
+    const news = this.#logNews();
+    if (!news) return;
+    if (this.#logbook.events.length > 0) this.#questPoints = { characterId: news.character.id, points: news.questPoints };
+    // A change of the player or an import can still be going on, and what the log says is only new when it is more than that.
+    // When it is refused, the next thing in the log or the next change tries it again.
+    if (news.changes.length > 0 || news.isRead) await this.#change(async () => {
+      const news = this.#logNews();
+      if (!news) return;
+      if (news.changes.length > 0) {
+        await this.#editNow(news.changes, news.what);
+        this.#notedAt = Date.now();
+      }
+      const { character, who, readTo } = news;
+      if (character.logbook?.who === who) await this.#save(() => void (character.logbook = { who, readTo }));
+    });
+    this.#emit();
+  }
+
+  /** What the log has for the character that is open and that is not written down yet, or null when it follows no log.
+   * isRead: the log goes on, also when nothing in it changes the character. */
+  #logNews(): { character: Character; who: string; readTo: number; questPoints: number; changes: BuildChange[]; what: string; isRead: boolean } | null {
     const character = this.#active();
     const loaded = this.#loaded;
-    if (!character?.logbook || loaded?.id !== character.id || this.#setupStep(loaded) !== "done") return;
+    if (!character?.logbook || loaded?.id !== character.id || this.#setupStep(loaded) !== "done") return null;
     const { who, readTo: before } = character.logbook;
     const { level, act, questPoints, readTo } = progressOf(this.#logbook.events, who, before, Date.now() - this.#logbook.settleMs);
-    if (this.#logbook.events.length > 0) this.#questPoints = { characterId: character.id, points: questPoints };
     const { info } = loaded;
-    const [newLevel, newAct] = [level !== null && level > info.level ? level : null, act !== null && act > info.act ? act : null];
-    if (newLevel !== null || newAct !== null) {
-      const parts = [...(newLevel === null ? [] : [`naik ke level ${newLevel}`]), ...(newAct === null ? [] : [`masuk ${newAct === 7 ? "endgame" : `Act ${newAct}`}`])].join(" dan ");
-      const changes: BuildChange[] = [...(newLevel === null ? [] : [{ level: newLevel }]), ...(newAct === null ? [] : [{ act: newAct }])];
-      // When it is refused, the next thing in the log or the next change tries it again.
-      if (!(await this.edit(changes, `${parts[0].toUpperCase()}${parts.slice(1)}, dari game`)).ok) return;
-      this.#notedAt = Date.now();
+    const changes: BuildChange[] = [];
+    const parts: string[] = [];
+    if (level !== null && level > info.level) {
+      changes.push({ level });
+      parts.push(`naik ke level ${level}`);
     }
-    if (readTo !== before && character.logbook?.who === who) await this.#save(() => void (character.logbook = { who, readTo }));
-    this.#emit();
+    if (act !== null && act > info.act) {
+      changes.push({ act });
+      parts.push(act === 7 ? "masuk endgame" : `masuk Act ${act}`);
+    }
+    const what = `${parts.join(" dan ")}, dari game`;
+    return { character, who, readTo, questPoints, changes, what: `${what[0].toUpperCase()}${what.slice(1)}`, isRead: readTo !== before };
   }
 
   /** Passives by name, for what the player took without the advice of the app. */
@@ -1151,6 +1176,10 @@ export class Assistant {
   /** The character as PoB saved it now. It takes the place of what the player changed here. */
   async #loadImport(character: Character, xml: string, savedAt: number): Promise<void> {
     const wasEdited = character.editedAt !== undefined;
+    // PoB guesses the act, and what the log said before is replaced too. Not for a version that the app has seen: there the
+    // player may have taken a note back.
+    const [last] = await this.#store.history(character.id);
+    if (character.logbook && savedAt > (last?.savedAt ?? 0)) character.logbook = { ...character.logbook, readTo: 0 };
     await this.#load(character, xml, savedAt, { editedAt: undefined });
     this.#notices.delete("replaced");
     if (!wasEdited) return;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BuildInfo, FilterGear } from "../app/core/types.ts";
 import { useEngine } from "./compare-helpers.ts";
-import { kuat, reference } from "./fixtures/builds.ts";
+import { kuat, pakai, reference } from "./fixtures/builds.ts";
 
 const { call } = useEngine();
 const lihat = async (xml: string) => (await call<BuildInfo>("loadBuild", { xml }), call<FilterGear>("lootFilter"));
@@ -52,4 +52,21 @@ test("karakter baru tanpa apa-apa dan build contoh tetap memberi data", async ()
   assert.ok(!data.gear.some(({ className }) => /Weapon/.test(className)));
   assert.equal(data.level, 5);
   assert.ok((await lihat(reference)).gear.length > 5);
+});
+
+test("senjata di weapon set kedua ikut dihitung dipakai", async () => {
+  const { gear, others } = await lihat(pakai(kuat, "Weapon 1 Swap", "Rarity: NORMAL\nCrude Bow\nItem Level: 10\nImplicits: 0\n"));
+  assert.ok(gear.some(({ className }) => className === "Bows"), others.join());
+  assert.ok(gear.some(({ className }) => className === "Quarterstaves"));
+  assert.ok(!others.includes("Bows"));
+});
+
+test("armour yang tidak ada jenisnya yang bisa dipakai dibedakan dari gear tanpa defence", async () => {
+  const { gear } = await lihat(kuat);
+  const punya = (nama: string) => gear.find(({ className }) => className === nama)!.hasDefences;
+  assert.deepEqual([punya("Boots"), punya("Rings"), punya("Quarterstaves")], [true, false, false]);
+  // Of level 90 without any gear for the attributes.
+  const lemah = await lihat((await call<string>("newBuild", { className: "Witch", level: 90, act: 6 })));
+  const boots = lemah.gear.find(({ className }) => className === "Boots")!;
+  assert.deepEqual([boots.hasDefences, boots.kinds], [true, []]);
 });

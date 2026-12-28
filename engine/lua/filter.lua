@@ -58,7 +58,7 @@ return function(api, core)
 		return names
 	end
 
-	-- The combinations of defences that the character can wear in bases of about its level.
+	-- The combinations of defences that the character can wear in bases of about its level, and whether the type has defences.
 	local function kindsOf(baseType, worn, level, output)
 		local bySubType = {}
 		for _, base in ipairs(basesOf(baseType)) do
@@ -97,7 +97,7 @@ return function(api, core)
 				end
 			end
 		end
-		return kinds
+		return kinds, next(bySubType) ~= nil
 	end
 
 	function api.methods.lootFilter()
@@ -108,7 +108,17 @@ return function(api, core)
 		local build = loaded.build
 		local itemsTab, output, level = build.itemsTab, build.calcsTab.mainOutput, build.characterLevel
 		local gear, byClass = array(), {}
+		local slotNames = {}
 		for _, slotName in ipairs(core.usedSlots(build)) do
+			table.insert(slotNames, slotName)
+		end
+		-- The character also uses the weapons of its other sets, when there are any.
+		for _, slot in ipairs(itemsTab.orderedSlots) do
+			if slot.weaponSet and slot.weaponSet ~= build.calcsTab.mainEnv.weaponSet and itemsTab.items[slot.selItemId] then
+				table.insert(slotNames, slot.slotName)
+			end
+		end
+		for _, slotName in ipairs(slotNames) do
 			local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
 			local baseType = worn and worn.base.type or slotName:gsub(" %d$", "")
 			local className = CLASSES[baseType]
@@ -116,8 +126,9 @@ return function(api, core)
 				table.insert(byClass[className].slots, slotName)
 			elseif className then
 				local isWeapon = slotName:match("^Weapon") ~= nil and worn and worn.base.weapon ~= nil
+				local kinds, hasDefences = kindsOf(baseType, worn, level, output)
 				local entry = {
-					className = className, slots = array({ slotName }), kinds = kindsOf(baseType, worn, level, output),
+					className = className, slots = array({ slotName }), hasDefences = hasDefences, kinds = kinds,
 					better = isWeapon and betterThan(worn, basesOf(baseType), level) or array(),
 				}
 				byClass[className] = entry

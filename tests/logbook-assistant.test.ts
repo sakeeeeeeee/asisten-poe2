@@ -149,3 +149,28 @@ test("log yang tidak ada, kosong, dipilih sendiri, dan hilang dikatakan", async 
   await jeda();
   assert.equal(karakter(app).info.level, 26);
 });
+
+test("level yang baru dicatat pemain tidak diturunkan oleh baris log yang lebih lama", async () => {
+  const { k, app } = await siap();
+  await ikuti(app);
+  // The log says 21 while the player's own change is still being worked out.
+  await tulis(k, log([["11:00:00", "level", "Budi", "Monk", 21]]));
+  const sendiri = app.edit([{ level: 30 }], "Level 20 jadi 30");
+  await jeda(150);
+  assert.deepEqual(await sendiri, { ok: true });
+  await app.idle();
+  await jeda(300);
+  assert.deepEqual(keadaan(app), [30, 1, "Level 20 jadi 30"]);
+});
+
+test("impor baru dari PoB dilengkapi lagi dengan act dari log", async () => {
+  const { k, app } = await siap();
+  await ikuti(app);
+  await tulis(k, log([["11:00:00", "area", "G3_1", 33]]));
+  await sampai(app, ({ character }) => character!.info.act === 3);
+  // PoB guesses the act from the number of passives, and is one behind.
+  await jeda(1100);
+  await k.simpan("monk", kuat.replace('level="60"', 'level="22"').replace(/<ConfigSet\b[^>]*>/, (tag) => `${tag}<Input name="resistancePenalty" number="-10"/>`));
+  await sampai(app, ({ character }) => character!.info.level === 22 && character!.info.act === 3);
+  assert.equal(karakter(app).undo, "Masuk Act 3, dari game");
+});

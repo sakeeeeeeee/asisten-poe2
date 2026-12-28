@@ -38,9 +38,9 @@ export function writeFilter({ gear, others, flasks, level }: FilterGear, { slots
   const say = (text: string) => lines.push("", `# ${text}`);
   const show = (look: Look, ...conditions: string[]) => lines.push("Show", ...conditions.map((line) => `\t${line}`), ...LOOKS[look].map((line) => `\t${line}`));
   const isWanted = (item: FilterGear["gear"][number]) => item.slots.some((slot) => slots.includes(slot));
-  /** One block for all of them that have no defences, and one for every combination of the others. */
+  /** One block for all of them that have no defences, and one for every combination of the others that the character can wear. */
   const pieces = (list: FilterGear["gear"], look: Look, rarity: string) => {
-    const plain = list.filter(({ kinds }) => kinds.length === 0).map(({ className }) => className);
+    const plain = list.filter(({ hasDefences }) => !hasDefences).map(({ className }) => className);
     if (plain.length > 0) show(look, isClass(...plain), rarity);
     for (const { className, kinds } of list) for (const kind of kinds) show(look, isClass(className), rarity, ...defences(kind));
   };
