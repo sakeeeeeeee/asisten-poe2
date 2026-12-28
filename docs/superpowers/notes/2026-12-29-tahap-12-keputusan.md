@@ -21,7 +21,7 @@ Janjinya: resist dan max hit setelah pindah, slot yang mudah dibenahi, dan item 
 
 - Karakter yang sama memberi angka yang sama persis, dilihat dari Act 2 dan saat benar-benar ada di Act 3.
 - Untuk pemilik (Monk level 19): 3,2 pukulan sekarang, 1,6 di akhir Act 2, dan 1,3 di awal Act 3. Slotnya Ring 1, Body Armour, dan Amulet, semuanya dengan maximum Life.
-- Cek item saat hitungan ini berjalan: 1,6 detik, dibanding 1,5 detik biasanya.
+- Cek item saat hitungan ini berjalan menunggu sampai 0,7 detik lebih lama: 1,8 detik, dibanding 1,1 detik biasanya. Diukur di aplikasi hasil paket dengan salinan data pemilik, dan datanya tidak berubah.
 
 ## Belum terbukti
 
