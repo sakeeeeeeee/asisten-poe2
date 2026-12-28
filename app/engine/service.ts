@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -192,6 +192,11 @@ export class EngineService {
   /** About 5 ms for each trial, and 20 ms for a character with much on it. later: lets the requests of the player go first. */
   tryLevelUp(trials: LevelUpTrial[], { later = false } = {}): Promise<(LevelUpNumbers | { error: string })[]> {
     return this.#enqueue({ later, build: this.#buildNumber, run: (engine) => this.#call(engine, "tryLevelUp", { trials }) });
+  }
+
+  /** What the next act will be like. null: there is none. Takes about 1.5 seconds. */
+  outlook(): Promise<Outlook | null> {
+    return this.#enqueue({ later: true, build: this.#buildNumber, run: (engine) => this.#call(engine, "outlook") });
   }
 
   /** The names of all runes and essences that PoB knows. */

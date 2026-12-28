@@ -256,8 +256,8 @@ local function isAboutEnemy(name)
 		or name == "enemyArmour" or name == "enemyEvasion" or name == "enemySpeed" or name == "enemyCritChance" or name == "enemyPhysicalOverwhelm"
 end
 
--- Lets PoB calculate against another enemy than the one in the build file.
-local function applyEnemy(build, enemy)
+-- Lets PoB calculate against another enemy than the one in the build file. level: nil for that of the character.
+local function applyEnemy(build, enemy, level)
 	local set = build.configTab.configSets[build.configTab.activeConfigSetId]
 	for _, values in ipairs({ set.input, set.placeholder }) do
 		for name in pairs(copyTable(values, true)) do
@@ -267,6 +267,7 @@ local function applyEnemy(build, enemy)
 		end
 	end
 	set.input.enemyIsBoss = ENEMIES[enemy]
+	set.input.enemyLevel = level
 	-- The first time PoB finds out what this enemy is like, and the second time it uses all of that.
 	build.configTab:BuildModList()
 	build.configTab:BuildModList()
@@ -1002,6 +1003,9 @@ core = {
 	end,
 	withCopy = withCopy,
 	recalculate = recalculate,
+	applyEnemy = applyEnemy,
+	describeAct = describeAct,
+	toJsonNumber = toJsonNumber,
 	wear = wear,
 	jewelSlot = jewelSlot,
 	parseItem = parseItem,
@@ -1027,5 +1031,6 @@ dofile(directory .. "/flasks.lua")(api, core)
 dofile(directory .. "/edit.lua")(api, core)
 dofile(directory .. "/tree.lua")(api, core)
 dofile(directory .. "/transfer.lua")(api, core)
+dofile(directory .. "/outlook.lua")(api, core)
 
 return api

@@ -258,6 +258,7 @@ return function(api, core)
 		build.configTab.configSets[build.configTab.activeConfigSetId].input.resistancePenalty = -10 * (act - 1)
 		build.configTab:BuildModList()
 	end
+	core.setAct = setAct
 
 	-- choice.group: the group of the main skill in the file.
 	local function apply(build, change, choice)

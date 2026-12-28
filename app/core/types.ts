@@ -626,6 +626,12 @@ export type FoundPassive = Omit<Passive, "kind"> & { kind: string; isTaken: bool
 
 export type FindAnswer = { ok: true; passives: FoundPassive[]; more: number } | { ok: false; message: string };
 
+/** hits: how many of a boss of that level the character survives, on average. level: of the boss. now: at the level of the
+ * character. end: in the last area of the act. next: in the first area of the next act. */
+export type OutlookStage = { id: "now" | "end" | "next"; act: number; level: number; hits: number; resists: Record<Resist, number> };
+/** act, next: 7 is the end of the game. */
+export type Outlook = { act: number; next: number; stages: OutlookStage[] };
+
 /** One thing that the player did in the game. place: a slot like the app names it, also "Jewel Socket 1", "Life Flask" and
  * "Charm". attribute: what the passives on the way become that let the player choose. */
 export type BuildChange = {

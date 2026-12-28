@@ -187,14 +187,14 @@ export function bestBases(bases: BaseTarget[], results: TrialResult[], worn: Cra
   return usable.filter(({ base }, i) => i === usable.findIndex((other) => other.base.slot === base.slot)).slice(0, MAX_HINT_SLOTS);
 }
 
-/** The trials for `pickHint`: the base with one modifier, of the highest tier but with its lowest value. */
+/** The trials for `rankHints`: the base with one modifier, of the highest tier but with its lowest value. */
 export const hintTrials = (base: BaseTarget, pool: PoolEntry[]): Trial[] =>
   pool.map(({ high }) => ({ target: base.id, change: { toRare: true, add: [{ modId: high.modId, roll: 0 }] } }));
 
 type HintSlot = { base: BaseTarget; score: number; worn: string | null; pool: PoolEntry[]; results: TrialResult[] };
 
-/** The slot where a base with only one good modifier already wins the most, or null when none does. */
-export function pickHint(slots: HintSlot[], focus: Focus): Omit<GrindHint, "uncounted"> | null {
+/** The slots where a base with only one good modifier already wins, the one that wins the most first. */
+export function rankHints(slots: HintSlot[], focus: Focus): Omit<GrindHint, "uncounted">[] {
   const hints = slots.flatMap(({ base, score, worn, pool, results }): Omit<GrindHint, "uncounted">[] => {
     const good = pool.flatMap(({ high }, i) => {
       const result = results[i];
@@ -205,7 +205,7 @@ export function pickHint(slots: HintSlot[], focus: Focus): Omit<GrindHint, "unco
     const stats = [...new Set(good.map(({ stat }) => stat))].slice(0, HINT_STATS);
     return [{ slot: base.slot, worn, base: base.base, score, scoreWithStat: good[0].value, stats }];
   });
-  return hints.sort((a, b) => b.scoreWithStat - a.scoreWithStat)[0] ?? null;
+  return hints.sort((a, b) => b.scoreWithStat - a.scoreWithStat);
 }
 
 /** The trials for `uncountedMods`: the item as it is, and without each of its modifiers. */

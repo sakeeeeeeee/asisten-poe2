@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bundledRules } from "../app/core/craft-rules.ts";
 import {
-  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, listUnreadable, notAdvised, pickHint, pickItems, spend, uncountedMods,
+  type Advice, bestBases, type CraftItem, type CraftOptions, choose, confirm, listCandidates, listUnreadable, notAdvised, pickItems, rankHints, spend, uncountedMods,
 } from "../app/core/craft.ts";
 import type { CraftTarget, PoolEntry, Resources, Side, Stats, Suggestion, Trial, TrialNumbers, TrialResult } from "../app/core/types.ts";
 
@@ -387,18 +387,20 @@ test("petunjuk grinding: slot dengan perbaikan terbesar, dengan tiga stat", () =
     jenis("ES", "Prefix", "15% increased Energy Shield", "40% increased Energy Shield"), jenis("Att", "Prefix", "Adds 1 to 2 Fire damage to Attacks", "Adds 5 to 9 Fire damage to Attacks"),
     jenis("Hybrid", "Prefix", "+5 to maximum Life / +5 to maximum Mana", "+9 to maximum Life / +9.5 to maximum Mana"),
   ];
-  const label = (text: string) => pickHint([{ base: dasar("X", "Belt"), score: 0, worn: null, pool: [jenis("A", "Prefix", text, text)], results: [nilai(9)] }], "seimbang")!.stats[0];
+  const label = (text: string) => rankHints([{ base: dasar("X", "Belt"), score: 0, worn: null, pool: [jenis("A", "Prefix", text, text)], results: [nilai(9)] }], "seimbang")[0].stats[0];
   assert.equal(label("5% of Damage is taken from Mana before Life"), "Damage is taken from Mana before Life");
   assert.equal(label("+3 to Level of all Fire Spell Skills"), "Level of all Fire Spell Skills");
 
   const armour = { base: dasar("Bone Raiment", "Body Armour"), score: 3.3, worn: "Pain Shelter", pool, results: [nilai(8), nilai(4), nilai(6), nilai(3.3), nilai(5)] };
   const helm = { base: dasar("Hood", "Helmet"), score: 2, worn: null, pool: [pool[0], pool[3], pool[4]], results: [nilai(3), nilai(6), nilai(5)] };
-  assert.deepEqual(pickHint([helm, armour], "seimbang"), {
+  const [terbaik, ...lain] = rankHints([helm, armour], "seimbang");
+  assert.deepEqual(lain.map(({ slot, scoreWithStat }) => [slot, scoreWithStat]), [["Helmet", 6]]);
+  assert.deepEqual(terbaik, {
     slot: "Body Armour", worn: "Pain Shelter", base: "Bone Raiment", score: 3.3, scoreWithStat: 8, stats: ["maximum Life", "increased Energy Shield", "maximum Life dan maximum Mana"],
   });
-  assert.deepEqual(pickHint([helm], "seimbang")!.stats, ["Adds Fire damage to Attacks", "maximum Life dan maximum Mana", "maximum Life"]);
+  assert.deepEqual(rankHints([helm], "seimbang")[0].stats, ["Adds Fire damage to Attacks", "maximum Life dan maximum Mana", "maximum Life"]);
   // Only what helps is mentioned.
-  assert.deepEqual(pickHint([{ ...armour, results: [nilai(8), nilai(3.3), nilai(1), { error: "x" }, nilai(9, levelKurang)] }], "seimbang")!.stats, ["maximum Life"]);
+  assert.deepEqual(rankHints([{ ...armour, results: [nilai(8), nilai(3.3), nilai(1), { error: "x" }, nilai(9, levelKurang)] }], "seimbang")[0].stats, ["maximum Life"]);
 });
 
 test("petunjuk grinding: menyebut efek lama yang tidak masuk nilai", () => {
@@ -410,7 +412,7 @@ test("petunjuk grinding: menyebut efek lama yang tidak masuk nilai", () => {
 
 test("petunjuk grinding: tidak ada kalau dasar terbaik dengan satu stat pun belum menang", () => {
   const slot = { base: dasar("Hood", "Helmet"), score: -20, worn: "Rare Lama", pool: [jenis("A")], results: [nilai(0.9)] };
-  assert.equal(pickHint([slot], "seimbang"), null);
-  assert.equal(pickHint([{ ...slot, results: [nilai(1)] }], "seimbang")!.scoreWithStat, 1);
-  assert.equal(pickHint([], "seimbang"), null);
+  assert.deepEqual(rankHints([slot], "seimbang"), []);
+  assert.equal(rankHints([{ ...slot, results: [nilai(1)] }], "seimbang")[0].scoreWithStat, 1);
+  assert.deepEqual(rankHints([], "seimbang"), []);
 });
