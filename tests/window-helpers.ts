@@ -75,16 +75,20 @@ export const putusan = (page: Page) => page.getByTestId("putusan");
 export async function masalah(page: Page): Promise<string[]> {
   const rincian = page.getByRole("button", { name: "Rincian karakter" });
   if (await rincian.isVisible() && (await rincian.getAttribute("aria-expanded")) === "false") await rincian.click();
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("button, input, select, textarea, td, dd, li, p, h3")].filter((el) => el.checkVisibility()).flatMap((el) => {
+  return page.evaluate(() => {
+    // Without the scroll bar.
+    const wide = document.documentElement.clientWidth;
+    const canSlide = [document.documentElement, document.querySelector(".side")!].some((el) => el.scrollWidth > el.clientWidth);
+    return [...document.querySelectorAll<HTMLElement>("button, input, select, textarea, td, dd, li, p, h3")].filter((el) => el.checkVisibility()).flatMap((el) => {
       const isControl = el.matches("button, input, select, textarea");
       const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
       // The whole line of a radio button or a checkbox can be clicked.
       const { width, height, right } = (el.matches("[type=radio], [type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
       return [
         ...(nama?.trim() || !isControl ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
-        ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
+        ...(right > wide + 0.5 ? [`terpotong: ${nama}`] : []),
         ...(isControl && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
       ];
-    }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
+    }).concat(canSlide ? ["layar atau kolomnya bisa digeser ke samping"] : []);
+  });
 }

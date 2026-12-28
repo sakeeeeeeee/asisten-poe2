@@ -122,6 +122,7 @@ test("setiap kontrol punya nama, dan tidak ada yang terpotong di jendela sempit"
     await page.setViewportSize({ width, height });
     for (const tab of ["Karakterku", "Cek item", "Rak", "Resource", "Tanya Claude"]) {
       await pilihTab(page, tab);
+      if (tab === "Cek item") await page.getByText(/^Kalau dipasang di/).waitFor();
       assert.deepEqual(await masalah(page), [], `${tab} di ${width} px`);
     }
   }
