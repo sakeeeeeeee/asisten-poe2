@@ -130,7 +130,7 @@ Yang perlu diingat:
 
 Klik **Susun ulang** di samping Poin berikutnya. Jumlah poinnya tetap, hanya tempatnya yang dicari.
 
-1. Pilih yang kamu mau: Sakit dulu, Dua-duanya, atau Tahan dulu. Lalu klik **Cari susunan terbaik**. Biasanya 5 sampai 15 detik, dan bisa setengah menit untuk karakter dengan 100 poin lebih.
+1. Pilih yang kamu mau: Sakit dulu, Dua-duanya, atau Tahan dulu. Lalu klik **Cari susunan terbaik**. Biasanya 10 sampai 15 detik, lebih lama tepat setelah aplikasi dibuka, dan bisa setengah menit untuk karakter dengan 100 poin lebih.
 2. Pilih dari paling banyak tiga susunan. Yang memindah sedikit poin lebih hemat gold, yang banyak biasanya lebih kuat. Di pohon, yang merah dikembalikan dan yang menyala diambil.
 3. Kerjakan di game menurut daftarnya: **Kembalikan dulu** dari atas ke bawah, **Lalu ambil** dari atas ke bawah. Dengan urutan itu tidak ada yang terputus.
 4. Setelah selesai, klik **Sudah kupindah semuanya**. Salah tekan bisa dibatalkan.

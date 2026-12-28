@@ -7,6 +7,8 @@ import type { EngineService } from "./engine/service.ts";
 
 /** In milliseconds: how long the player waits for a sign of life, and how long the engine works on one request. */
 const [PART_MS, REQUEST_MS] = [400, 200];
+/** In milliseconds: after so long without a pause everything else in the app gets its turn. */
+const BREATH_MS = 12;
 /** How many of the passives that are being tried are worth showing. */
 const MOST_SHOWN = 60;
 
@@ -54,10 +56,13 @@ export class Rearranging {
       this.#steps = searchTrees(this.#tree, this.#direction, this.#search, this.#random);
     }
     const start = performance.now();
+    let paused = start;
     this.#trying = [];
     while (!this.#options && performance.now() - start < PART_MS) {
-      if (this.#asked && this.#answers.length < this.#asked.length) await this.#ask(this.#asked);
-      else if (this.#found) {
+      if (this.#asked && this.#answers.length < this.#asked.length) {
+        await this.#ask(this.#asked);
+        paused = performance.now();
+      } else if (this.#found) {
         await this.#confirm(this.#found);
         break;
       } else if (!this.#next()) {
@@ -66,7 +71,10 @@ export class Rearranging {
           this.#trying = this.#found[0].take;
           break;
         }
-      } else if (this.#asked!.length === 0) await new Promise((resolve) => setImmediate(resolve));
+      } else if (this.#asked!.length === 0 && performance.now() - paused > BREATH_MS) {
+        await new Promise((resolve) => setImmediate(resolve));
+        paused = performance.now();
+      }
     }
     const { part, start: numbers } = this.#search;
     // Not over before the options are certain.

@@ -476,17 +476,25 @@ export function* searchTrees(tree: PassiveTree, wanted: Direction, search: Searc
   /** What did nothing at first is not tried again. */
   const silent = new Set([""]);
 
+  type Answer = { change: Change; end: PlanNumbers; isLacking: boolean } | null;
+  /** What PoB has said already: many trees come up again in a later round. */
+  const known = new Map<string, Answer>();
   /** PoB calculates these trees. null: it cannot. isLacking: gear or gems lack something with it. */
-  function* calculate(trees: Own[]): Asking<({ change: Change; end: PlanNumbers; isLacking: boolean } | null)[]> {
-    const results = trees.length > 0 ? yield trees.map((own) => ground.trial(own)) : [];
-    search.tried += trees.length;
-    return results.map((result) => {
-      if ("error" in result) return null;
+  function* calculate(trees: Own[]): Asking<Answer[]> {
+    const names = trees.map(({ list }) => list.toSorted((a, b) => a - b).join());
+    const asked = new Map<string, Own>();
+    names.forEach((name, i) => known.has(name) || asked.set(name, trees[i]));
+    const results = asked.size > 0 ? yield [...asked.values()].map((own) => ground.trial(own)) : [];
+    search.tried += asked.size;
+    [...asked.keys()].forEach((name, i) => {
+      const result = results[i];
+      if ("error" in result) return known.set(name, null);
       start ??= { dps: result.dps.before.value, stats: result.before, ehp: result.ehp.before };
       search.start ??= { dps: start.dps, ehp: start.ehp };
       const to = { dps: result.dps.after.value, stats: result.after, ehp: result.ehp.after };
-      return { change: changeOf(start, to), end: { dps: to.dps, ehp: to.ehp }, isLacking: result.unmet.length > 0 };
+      return known.set(name, { change: changeOf(start, to), end: { dps: to.dps, ehp: to.ehp }, isLacking: result.unmet.length > 0 });
     });
+    return names.map((name) => known.get(name)!);
   }
 
   if (ground.size > 0) for (let round = 0, stalls = 0; round < LIMITS.rounds && stalls < LIMITS.stalls; round++) {
@@ -560,10 +568,10 @@ export function* searchTrees(tree: PassiveTree, wanted: Direction, search: Searc
       if (lossOf(change) > 0) return;
       hills.push({ own, value, change });
       const moved = ground.moved(own);
-      const known = search.best.get(moved)?.value ?? 0;
-      if (moved > 0 && value > known + 1e-6) {
+      const before = search.best.get(moved)?.value ?? 0;
+      if (moved > 0 && value > before + 1e-6) {
         search.best.set(moved, { own: new Set(ground.idsOf(own.list)), value, change, end });
-        isBetter ||= value > known + 0.0005;
+        isBetter ||= value > before + 0.0005;
       }
       if (value > best.value + 1e-6) best = { own, value, change };
     });
