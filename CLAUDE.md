@@ -46,7 +46,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 12 (Siap ke Act berikutnya?) sudah dibuat** di branch `tahap-12-siap-act`: berapa pukulan boss biasa yang bisa ditahan di Act berikutnya, dan slot yang paling menolong, di Karakterku. Boss-nya perkiraan PoB; belum dibandingkan dengan boss di game.
 - **Tahap 13 (Filter loot dan perapian akhir) sudah dibuat** di branch `tahap-13-filter-loot`: filter loot untuk game, layar Periksa aplikasi, pemakaian PoB baru diuji sampai tuntas, dan seluruh kode sejak Tahap 10 diperiksa ulang. Filternya belum dimuat di game sungguhan. Sejak 0.16.1 (branch `tahap-14-putusan-seketika`) putusan item tampil seketika dengan hitungan cepat, lalu dipastikan hitungan penuh, dan sejak 0.17.0 (branch `tahap-15-simpan-dari-game`) Ctrl+C kedua menyimpan item ke Rak.
 - **Pra-rilis pertama: 0.17.0** (branch `tahap-16-rilis`), dengan lisensi MIT, di halaman Releases GitHub. Dinaikkan menjadi rilis biasa setelah pemilik menguji di game.
-- **Tahap 17 (Susun ulang poin passive) sudah dibuat** di branch `tahap-17-susunan-passive`: mencari susunan passive yang lebih baik dengan jumlah poin yang sama, dan cahaya yang mengalir di passive tree. Angkanya sama dengan build yang sungguh disusun begitu; belum dicoba di game.
+- **Tahap 17 (Susun ulang poin passive) sudah dibuat** di branch `tahap-17-susunan-passive`: mencari susunan passive yang lebih baik dengan jumlah poin yang sama, dan cahaya yang mengalir di passive tree. Angkanya sama dengan build yang sungguh disusun begitu; belum dicoba di game. Terbit sebagai pra-rilis 0.18.0.
 
 ## Kalau folder ini belum punya riwayat Git
 
