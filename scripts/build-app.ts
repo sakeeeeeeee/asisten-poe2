@@ -28,6 +28,8 @@ const bundles = await Promise.all([
   build({
     ...common, entryPoints: ["app/ui/app.tsx"], outfile: join(DIST, "ui/app.js"), platform: "browser", format: "esm",
     jsx: "automatic", jsxImportSource: "preact", minify: true,
+    // The pictures of the opening are read as numbers: WebGL does not take a picture from a file.
+    loader: { ".webp": "binary" },
   }),
 ]);
 

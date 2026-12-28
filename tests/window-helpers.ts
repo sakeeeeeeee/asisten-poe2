@@ -26,10 +26,10 @@ export function useJendela(program: { executablePath: string; args: string[] } =
     await k.sudahDiuji();
     return k;
   };
-  const buka = async (k: Komputer): Promise<Jendela> => {
+  const buka = async (k: Komputer, switches: string[] = []): Promise<Jendela> => {
     const app = await _electron.launch({
       executablePath: program.executablePath,
-      args: [...program.args, "--hidden", `--data-dir=${k.dataDir}`, `--app-data=${k.appData}`, `--documents=${k.documents}`],
+      args: [...program.args, ...switches, "--hidden", `--data-dir=${k.dataDir}`, `--app-data=${k.appData}`, `--documents=${k.documents}`],
     });
     terbuka.push(app);
     const page = await app.firstWindow();
@@ -78,7 +78,7 @@ export async function masalah(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     // Without the scroll bar.
     const wide = document.documentElement.clientWidth;
-    const canSlide = [document.documentElement, document.querySelector(".side")!].some((el) => el.scrollWidth > el.clientWidth);
+    const canSlide = [document.documentElement, ...document.querySelectorAll(".side, .page")].some((el) => el.scrollWidth > el.clientWidth);
     return [...document.querySelectorAll<HTMLElement>("button, input, select, textarea, td, dd, li, p, h3")].filter((el) => el.checkVisibility()).flatMap((el) => {
       const isControl = el.matches("button, input, select, textarea");
       const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;

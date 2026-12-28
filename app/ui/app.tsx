@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { LastChange } from "./changes.tsx";
+import { Opening } from "./opening.tsx";
 import { Notices, SkillPicker } from "./parts.tsx";
 import { BuyScreen } from "./screens/buy.tsx";
 import { Characters, CharacterScreen } from "./screens/character.tsx";
@@ -28,6 +29,8 @@ function App() {
   const [version, setVersion] = useState("");
   const [panel, setPanel] = useState<Panel>(null);
   const [trial, setTrial] = useState<Trial | null>(null);
+  /** The opening is in front of everything, then the screen shows through it, then it is gone. */
+  const [opening, setOpening] = useState<"closed" | "clearing" | null>("closed");
 
   useEffect(() => {
     const showItem = (text: string) => {
@@ -59,12 +62,12 @@ function App() {
     return () => removeEventListener("keydown", onKey);
   }, []);
 
-  if (!view?.isReady) return <main class="wizard"><h1>Asisten PoE2</h1><p role="status">{view?.busy ?? "Membuka…"}</p></main>;
-  const { character } = view;
-  if (view.setup !== "done" || !character) return <SetupScreen view={view} onCreated={() => setTab("edit")} />;
-  return (
+  const character = view?.character;
+  let screen = null;
+  if (view?.isReady && (view.setup !== "done" || !character)) screen = <SetupScreen view={view} onCreated={() => setTab("edit")} />;
+  else if (view?.isReady && character) screen = (
     <div class="shell">
-      <Side key={character.id} view={view} character={character} trial={trial} isNew={false} panel={panel} setPanel={setPanel}>
+      <Side key={character.id} view={view} character={character} trial={trial} isWaiting={opening === "closed"} panel={panel} setPanel={setPanel}>
         <label class="check small">
           <input type="checkbox" checked={isOnTop} onChange={(e) => {
             const isOnTop = e.currentTarget.checked;
@@ -107,6 +110,12 @@ function App() {
         </main>
       </div>
     </div>
+  );
+  return (
+    <>
+      {screen}
+      {opening && <Opening view={view} onReveal={() => setOpening((now) => now && "clearing")} onDone={() => setOpening(null)} />}
+    </>
   );
 }
 

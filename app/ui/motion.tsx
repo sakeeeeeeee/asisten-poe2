@@ -23,12 +23,12 @@ export const fall = (element: Element, delay = 0) => play(element, [
 const canRoll = (value: number) => Math.abs(value) < 1e12;
 const ROLL = 480;
 
-type RollingProps = { value: number; format?: (value: number) => string; from?: number };
+type RollingProps = { value: number; format?: (value: number) => string };
 
-/** A number that rolls to its new value, so that the eye sees that it changed. from: where it starts the first time. */
-export function Rolling({ value, format = formatNumber, from = value }: RollingProps) {
+/** A number that rolls to its new value, so that the eye sees that it changed. */
+export function Rolling({ value, format = formatNumber }: RollingProps) {
   const span = useRef<HTMLSpanElement>(null);
-  const shown = useRef(from);
+  const shown = useRef(value);
   useLayoutEffect(() => {
     const start = shown.current;
     shown.current = value;

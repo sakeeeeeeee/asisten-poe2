@@ -17,8 +17,10 @@ body { margin: 0; background: var(--ground); color: var(--text); font: 15.5px/1.
 ::selection { background: #6b5529; color: var(--on-gold); }
 
 /* ---- Frame ---- */
-.shell { display: grid; grid-template-columns: 316px minmax(0, 1fr); min-height: 100%; }
-.page { min-width: 0; display: flex; flex-direction: column; }
+/* The column and the screen each scroll by themselves. */
+.shell { display: grid; grid-template-columns: 316px minmax(0, 1fr); height: 100vh; }
+.page { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; }
+html:has(.opening) { overflow: hidden; }
 nav { display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: baseline; margin: 0 34px; padding: 15px 0 11px; border-bottom: 3px double #4d3f22; }
 nav button { border: 0; background: none; min-width: 32px; min-height: 28px; padding: 1px 0; color: var(--dim); font: 600 19px/1.3 var(--narrow); }
 nav button:hover { color: var(--text); }
@@ -33,7 +35,7 @@ main.wizard { max-width: 780px; margin: 0 auto; padding-top: 40px; }
 .legal { font-size: 13px; line-height: 1.35; margin: 8px 0 0; }
 
 /* ---- The character, next to every screen ---- */
-.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--deep); border-right: 3px double #6b5529; padding: 18px 22px 20px; scrollbar-width: thin; }
+.side { overflow-y: auto; background: var(--deep); border-right: 3px double #6b5529; padding: 18px 22px 20px; scrollbar-width: thin; }
 .side .who { margin: 0; font-size: 33px; line-height: 1.05; color: var(--title); }
 .side .what { margin: 3px 0 10px; }
 .side h3 { margin: 12px 0 2px; }
@@ -237,6 +239,16 @@ ol.how { margin: 8px 0 14px; padding-left: 20px; display: grid; gap: 6px; }
 ol.steps.install { margin-top: 0; } ol.steps.install .row { margin-top: 8px; }
 .questions { margin-top: 0; }
 
+/* ---- The opening ---- */
+.opening { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #0b0a0c; }
+.opening .scene, .opening canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.opening .scene { transform-origin: 50% 48%; } .opening .sparks { pointer-events: none; }
+.opening .state { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; margin: 0; padding: 60px 14px 4vh; background: linear-gradient(transparent, #07060ab0 70%); text-align: center; font-weight: 500; text-shadow: 0 1px 5px #000, 0 0 12px #000; }
+.opening .plain-name { position: absolute; left: 0; right: 0; top: 48%; max-width: none; margin: 0; padding: 0 14px; transform: translateY(-50%); text-align: center; font: 800 clamp(26px, 6vw, 64px)/1.05 var(--named); color: var(--title); text-shadow: 0 2px 6px #000, 0 0 22px #000; overflow-wrap: anywhere; }
+.risen { position: absolute; left: 0; top: 0; transform-origin: 0 0; font: 800 100px/1 "Alegreya SC", serif; white-space: nowrap; opacity: 0; pointer-events: none; } .risen b { display: block; font-weight: 800; }
+.gilt { color: transparent; background: linear-gradient(#fff6cf 12%, #ffd873 42%, #f0a02c 70%, #c56a12); background-clip: text; filter: drop-shadow(0 0 5px #ffb23f) drop-shadow(0 0 20px #ff8a1ecc); }
+.risen .plain { position: absolute; inset: 0; color: var(--title); opacity: 0; }
+
 /* A window that is not wide. */
 @media (max-width: 1000px) {
   .shell { grid-template-columns: 268px minmax(0, 1fr); }
@@ -248,8 +260,9 @@ ol.steps.install { margin-top: 0; } ol.steps.install .row { margin-top: 8px; }
 }
 /* A small window next to the game: the character is one line above the screen, and opens. */
 @media (max-width: 760px) {
-  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .side { position: static; height: auto; border-right: 0; border-bottom: 3px double #6b5529; padding: 10px 14px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 18px; align-items: end; }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: auto; }
+  .page, .side { overflow: visible; }
+  .side { border-right: 0; border-bottom: 3px double #6b5529; padding: 10px 14px 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 18px; align-items: end; }
   .side .who { font-size: 22px; } .side .what { grid-row: 2; margin: 0; font-size: 14px; }
   .side .dps { grid-row: 1 / 3; margin: 0; text-align: right; } .dps strong { font-size: 34px; } .dps small { font-size: 16px; }
   .side .vital { grid-row: 1 / 3; border: 0; padding: 0; } .vital > div { padding: 0; margin: 0; gap: 6px; font-size: 14px; }

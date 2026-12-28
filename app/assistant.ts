@@ -967,6 +967,7 @@ export class Assistant {
       busy: this.#busy,
       builds: this.#builds,
       characters: state.characters.map(({ id, name }) => ({ id, name })),
+      activeName: character?.name ?? null,
       character: character && loaded && {
         id: character.id, name: character.name, savedAt: loaded.savedAt, info: loaded.info, skill: character.skill, skillLabel: skillLabel(loaded.info),
         weakestHit: weakestHit(loaded.info), enemy: character.enemy ?? "pob",

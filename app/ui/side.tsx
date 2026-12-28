@@ -21,20 +21,20 @@ type SideProps = {
   view: View;
   character: CharacterView;
   trial: Trial | null;
-  /** The numbers start at nothing, right after the opening. */
-  isNew: boolean;
+  /** The opening is still in front of it: the numbers roll from nothing when they come into sight. */
+  isWaiting: boolean;
   panel: Panel;
   setPanel: (panel: Panel) => void;
   children: ComponentChildren;
 };
 
 /** children: the settings of the window. */
-export function Side({ view, character, trial, isNew, panel, setPanel, children }: SideProps) {
+export function Side({ view, character, trial, isWaiting, panel, setPanel, children }: SideProps) {
   const { info, skillLabel, weakestHit } = character;
   const { stats, dps } = info;
   const then = trial?.stats ?? stats;
   const [isOpen, setOpen] = useState(false);
-  const from = isNew ? 0 : undefined;
+  const shown = (value: number) => (isWaiting ? 0 : value);
   const toggle = (name: Exclude<Panel, null>) => {
     setPanel(panel === name ? null : name);
     if (name === "characters" && panel !== name) void api.rescan();
@@ -43,7 +43,7 @@ export function Side({ view, character, trial, isNew, panel, setPanel, children 
   const row = (name: ComponentChildren, now: number, later: number, bar?: ComponentChildren, format = formatNumber, after = "") => (
     <div class={later > now ? "up" : later < now ? "down" : undefined}>
       <dt>{name}</dt>{bar ?? <span />}
-      <dd>{later !== now && <span class="was">{format(now)}<span class="hidden"> menjadi</span></span>} <Rolling value={later} from={from} format={format} />{after}</dd>
+      <dd>{later !== now && <span class="was">{format(now)}<span class="hidden"> menjadi</span></span>} <Rolling value={shown(later)} format={format} />{after}</dd>
     </div>
   );
   const damage = trial ? trial.dps.value : dps.value;
@@ -53,7 +53,7 @@ export function Side({ view, character, trial, isNew, panel, setPanel, children 
       <h2 class="who">{character.name}</h2>
       <p class="dim what">{trial ? trial.who : `${info.ascendClassName === "None" ? info.className : info.ascendClassName} level ${info.level}`}</p>
       <div class={`dps num ${change > 0 ? "up" : change < 0 ? "down" : ""}`}>
-        <strong>{damage === null ? "–" : <Rolling value={damage} from={from} />}</strong>{" "}
+        <strong>{damage === null ? "–" : <Rolling value={shown(damage)} />}</strong>{" "}
         <small>{trial && change !== 0 ? `dari ${formatNumber(dps.value!)} DPS` : "DPS"}</small>
       </div>
       <div class="rest"><LevelBar character={character} /></div>
@@ -74,7 +74,7 @@ export function Side({ view, character, trial, isNew, panel, setPanel, children 
       <dl class="rows resist num">
         {RESISTS.map((type) => {
           const [now, later, cap] = [stats[`${type}Resist`], then[`${type}Resist`], info.resistCaps[type]];
-          const bar = <span class="bar" aria-hidden="true"><i class={type} style={{ transform: `scaleX(${Math.min(1, Math.max(0, later / cap))})` }} /></span>;
+          const bar = <span class="bar" aria-hidden="true"><i class={type} style={{ transform: `scaleX(${Math.min(1, Math.max(0, shown(later) / cap))})` }} /></span>;
           return <Fragment key={type}>{row(type, now, later, bar, (value) => `${value < 0 ? "−" : ""}${Math.abs(value)}`, ` / ${cap}%`)}</Fragment>;
         })}
       </dl>

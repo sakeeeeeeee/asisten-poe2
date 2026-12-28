@@ -759,6 +759,8 @@ export type View = {
   busy: string | null;
   builds: BuildFile[];
   characters: { id: string; name: string }[];
+  /** The name of the character that was open, known before the engine is. */
+  activeName: string | null;
   character: CharacterView | null;
   shelf: ShelfView[];
   leagues: string[];
