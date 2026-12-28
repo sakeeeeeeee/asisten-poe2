@@ -182,7 +182,8 @@ Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Ce
 - Letaknya bisa dipilih, dan **Lihat letaknya** menampilkannya sebentar.
 - Kalau kotaknya tidak muncul, buka jendela aplikasi ini sekali, lalu kembali ke game. Windows bisa menolak jendela di atas game dari program yang baru dibuka saat kamu bermain.
 - Kotaknya tidak menghalangi mouse. Kamu tetap bisa mengeklik yang ada di bawahnya.
-- Rincian item terakhir menunggu di Cek item. Tidak ada yang masuk ke Rak sendiri.
+- **Tekan Ctrl+C sekali lagi** di item yang sama selama kotaknya masih tampil, dan itemnya tersimpan di Rak. Item yang putusannya LEWATI tidak ditawarkan. Salah simpan bisa dihapus di layar Rak.
+- Rincian item terakhir menunggu di Cek item.
 
 **Yang dibaca.** Selama menyala, aplikasi memperhatikan kapan ada yang disalin. Isinya baru dibaca kalau salinan itu berasal dari Path of Exile 2, tepat satu kali untuk setiap Ctrl+C. Yang kamu salin di program lain tidak dibaca. Aplikasi tidak memantau keyboard, dan tidak mengirim apa pun ke game.
 
@@ -192,7 +193,7 @@ Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Ce
 
 ![Rak](gambar/rak.png)
 
-Simpan item yang lumayan dari hasil Cek item. Semuanya dinilai ulang setiap kali karaktermu berubah: yang bisa dipakai naik ke atas, yang dilewati turun dan redup. **Boleh dibuang** hanya tanda: kamu yang menghapusnya.
+Simpan item yang lumayan dari hasil Cek item, atau langsung dari game lewat [Putusan kilat](#putusan-kilat). Semuanya dinilai ulang setiap kali karaktermu berubah: yang bisa dipakai naik ke atas, yang dilewati turun dan redup. **Boleh dibuang** hanya tanda: kamu yang menghapusnya.
 
 ## Resource
 

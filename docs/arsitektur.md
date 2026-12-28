@@ -90,6 +90,7 @@ Cek item dan Putusan kilat menampilkan hitungan cepat dulu (`glance`, `compareIt
 
 - `engine/lua/watch.lua` berjalan di `pobhost.exe` tersendiri, hanya selama sakelarnya menyala. Dua puluh kali per detik ia menanyakan nomor urut clipboard ke Windows, tanpa membuka clipboard. `copies.lua` memutuskan apakah salinan itu dari game: jendelanya di depan, dan clipboard tidak diisi program lain.
 - Yang dikirim ke aplikasi hanya satu baris, `game <x> <y>` atau `other`. `engine/copies.ts` membacanya, dan `quick.ts` membaca clipboard satu kali untuk setiap `game`.
+- Ctrl+C kedua di item yang sama, selama kotaknya menawarkannya, menyimpannya ke Rak. Setiap tekanan tetap satu kali baca.
 - `quick.ts` hanya menghitung item terakhir kalau beberapa disalin berurutan. Item itu disimpan sampai ada salinan lain, jadi membuka jendela aplikasi tidak membaca clipboard lagi.
 - `main/quick-boxes.ts` memegang jendelanya: tanpa fokus, ditembus klik, dan disembunyikan setelah enam detik. Halamannya (`ui/quick.tsx`) hanya bisa menerima isi kotak, tidak bisa meminta apa pun.
 

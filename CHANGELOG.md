@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 0.17.0 (29 Des 2026)
+
+### Baru
+
+- **Simpan ke Rak dari dalam game**: tekan Ctrl+C sekali lagi di item yang sama selama kotak putusannya masih tampil. Yang putusannya LEWATI tidak ditawarkan, dan item yang sudah ada di Rak tidak disimpan dua kali.
+
 ## 0.16.1 (29 Des 2026)
 
 ### Berubah

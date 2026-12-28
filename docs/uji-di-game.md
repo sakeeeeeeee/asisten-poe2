@@ -7,7 +7,8 @@ Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi 
 1. Di aplikasi, buka Cek item, gulir ke bawah, dan centang **Tampilkan putusan di atas game setelah Ctrl+C**.
 2. Masuk ke game. Pastikan modenya **Windowed Fullscreen** (Options, Display).
 3. Tekan **Ctrl+C** di atas satu item. Kotak putusan harus langsung muncul, dan hilang setelah enam detik. Untuk senjata jenis lain kotaknya menulis "Menghitung…" dulu, satu sampai dua detik.
-4. Klik sesuatu di bawah kotaknya selama ia tampil. Kliknya harus tetap masuk ke game.
+4. Tekan **Ctrl+C** sekali lagi di item yang sama selama kotaknya tampil. Kotaknya harus menulis "Tersimpan di Rak". Kalau putusannya LEWATI, itu tidak ditawarkan.
+5. Klik sesuatu di bawah kotaknya selama ia tampil. Kliknya harus tetap masuk ke game.
 
 | Kalau | Coba |
 |---|---|

@@ -41,6 +41,16 @@ Ditambahkan malam itu juga, setelah pemilik bilang masih ada waktu.
 - **Hitungan penuh tetap dijalankan** di belakangnya. Kalau hasilnya sama, kotaknya tidak diulang; kalau beda, diganti.
 - **Sepuluh class di tiga tingkat level** dicoba di semua fitur: 240 permintaan, 0 gagal.
 
+## Simpan ke Rak dengan Ctrl+C kedua (0.17.0)
+
+Disetujui pemilik di chat ("lanjut dulu aja men").
+
+- **Hanya kalau kotaknya menawarkannya.** Setelah kotaknya hilang, Ctrl+C menampilkan putusannya lagi seperti biasa.
+- **LEWATI tidak ditawarkan**, supaya menekan dua kali untuk membaca ulang tidak menyimpan barang yang tidak berguna.
+- **Dua tekanan yang sangat cepat juga dihitung**: yang kedua diingat sampai putusannya siap.
+- **Menahan Ctrl+C** membuat game menyalin berulang kali, jadi bisa terbaca sebagai tekanan kedua. Akibatnya hanya satu item tambahan di Rak.
+- Di atas jendela tiruan dengan salinan data pemilik: Rak bertambah dari 7 ke 8, dengan dua kali baca untuk dua tekanan.
+
 ## Terbukti
 
 - Pemain baru tanpa PoB, tanpa game, dan tanpa data: semua layar terbuka tanpa galat, di lebar 1100 dan 480.

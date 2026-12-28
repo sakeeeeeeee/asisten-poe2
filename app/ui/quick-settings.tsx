@@ -21,7 +21,7 @@ export function QuickSettings() {
   return (
     <section aria-labelledby="quick-title">
       <h2 id="quick-title">Putusan kilat</h2>
-      <p>Tekan Ctrl+C di atas item dalam game, dan putusannya muncul beberapa detik di atas game. Kamu tidak perlu pindah jendela.</p>
+      <p>Tekan Ctrl+C di atas item dalam game, dan putusannya muncul beberapa detik di atas game. Kamu tidak perlu pindah jendela. Tekan Ctrl+C sekali lagi untuk menyimpannya ke Rak.</p>
       <label class="check">
         <input type="checkbox" checked={isOn} onChange={(e) => choose({ isOn: e.currentTarget.checked })} />
         <span>Tampilkan putusan di atas game setelah Ctrl+C</span>
@@ -39,7 +39,7 @@ export function QuickSettings() {
       )}
       <p class="dim small">
         Selama ini menyala, aplikasi memperhatikan kapan ada yang disalin. Isinya baru dibaca kalau kamu menyalinnya di Path of Exile 2, sekali untuk setiap Ctrl+C, dan
-        hanya untuk menilai item itu. Selain itu, clipboard hanya dibaca saat kamu membuka jendela aplikasi ini.
+        hanya untuk menilai atau menyimpan item itu. Selain itu, clipboard hanya dibaca saat kamu membuka jendela aplikasi ini.
       </p>
       <p class="dim small">Pakai mode Windowed atau Windowed Fullscreen di game. Aplikasi ini harus tetap terbuka, boleh diminimalkan.</p>
     </section>

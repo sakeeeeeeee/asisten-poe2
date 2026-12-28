@@ -11,7 +11,7 @@ Sekarang pemain harus pindah jendela untuk melihat putusan setiap item. Dengan P
 - **Kotak putusan** selebar 372 px: putusan, nilai, nama item, slot dan yang diganti, dan alasannya (paling banyak tiga, sama seperti di Cek item). Kalau ada catatan, misalnya efek yang belum dihitung, kotaknya menunjuk ke Cek item.
 - Kotaknya menulis "Menghitung…" dulu, lalu putusannya. Hilang sendiri 6 detik setelah putusannya muncul. Salinan berikutnya menggantikannya.
 - **Sakelar di Cek item**, bawaannya mati, dengan penjelasan apa yang dibaca. Letaknya bisa dipilih: tengah atas, kiri atas, kanan atas, atau tengah bawah, dengan tombol untuk melihat letaknya.
-- Item yang terakhir disalin menunggu di Cek item saat jendela aplikasi dibuka. Tidak ada yang masuk ke Rak sendiri.
+- Item yang terakhir disalin menunggu di Cek item saat jendela aplikasi dibuka. Sejak 0.17.0, Ctrl+C kedua di item yang sama menyimpannya ke Rak selama kotaknya menawarkannya.
 
 ## Aturan GGG
 
