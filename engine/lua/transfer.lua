@@ -93,11 +93,30 @@ return function(api, core)
 		if not isThere then
 			error({ code = "no_planner", message = "this PoB cannot write files for the game: " .. tostring(planner) })
 		end
-		local build = loaded.build
-		-- Without these PoB writes a file with nothing in it.
-		local text, reason = planner.Export(build, { name = params.name }, {
-			specIndex = build.treeTab.activeSpec, skillSetId = build.skillsTab.activeSkillSetId, itemSetId = build.itemsTab.activeItemSetId,
-		})
-		return { text = text or error({ code = "no_planner", message = tostring(reason) }) }
+		local function export(build)
+			-- Without these PoB writes a file with nothing in it.
+			local text, reason = planner.Export(build, { name = params.name }, {
+				specIndex = build.treeTab.activeSpec, skillSetId = build.skillsTab.activeSkillSetId, itemSetId = build.itemsTab.activeItemSetId,
+			})
+			return { text = text or error({ code = "no_planner", message = tostring(reason) }) }
+		end
+		if not params.steps then
+			return export(loaded.build)
+		end
+		return core.withCopy(function(build)
+			local spec = build.spec
+			spec.nodeNotes = spec.nodeNotes or {}
+			spec.allocMode = 0
+			for _, step in ipairs(params.steps) do
+				for _, id in ipairs(step.nodes) do
+					local node = spec.nodes[id]
+					if node and not node.alloc then
+						spec:AllocNode(node)
+						spec.nodeNotes[id] = step.text
+					end
+				end
+			end
+			return export(build)
+		end)
 	end
 end

@@ -163,9 +163,9 @@ export class EngineService {
     return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "inspectBuild", { xml, skill, enemy }) });
   }
 
-  /** The open build as a file for the build planner in the game. Fails with `no_planner` when this PoB cannot do that. */
-  async plannerFile(name: string): Promise<string> {
-    const { text } = await this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "plannerFile", { name }) });
+  /** The open build as a file for the build planner in the game. steps: passives that are still to come, with what the player reads at them. Fails with `no_planner` when this PoB cannot do that. */
+  async plannerFile(name: string, steps?: { text: string; nodes: number[] }[]): Promise<string> {
+    const { text } = await this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "plannerFile", { name, steps }) });
     return text;
   }
 

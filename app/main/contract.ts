@@ -4,7 +4,7 @@ import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices, View 
 
 export const METHODS = [
   "rescan", "addCharacter", "previewImport", "applyImport", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setEnemy", "setLeague",
-  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "edit", "undo", "findPassives", "findGems", "describeBuild",
+  "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "passiveTree", "exploreTree", "tryPassive", "choosePlan", "edit", "undo", "findPassives", "findGems", "describeBuild",
   "startOptions", "createCharacter",
 ] as const;
 
@@ -37,7 +37,7 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   /** Copies the character as a code for PoB. */
   copyBuildCode(): Promise<Answer>;
   /** Saves the character where the player chooses, for PoB or for the build planner in the game. Never over another file. */
-  saveBuild(kind: "pob" | "game"): Promise<SaveAnswer>;
+  saveBuild(kind: "pob" | "game" | "plan"): Promise<SaveAnswer>;
   /** Shows the extension for the Claude app in the file manager, to drag it from there. */
   showClaudeExtension(): Promise<void>;
   /** Opens the search on the trade site in the player's browser. The page never sees its address. */

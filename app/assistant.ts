@@ -8,6 +8,7 @@ import { TOOLS } from "./claude/tools.ts";
 import { AppError } from "./core/errors.ts";
 import { listOwned, notAdvised, spend } from "./core/craft.ts";
 import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseRules } from "./core/craft-rules.ts";
+import { FOCUS_OF, follow, planOne } from "./core/build-plan.ts";
 import { planLevelUp } from "./core/levelup.ts";
 import { planTrade, type TradeSearch, tradeUrl } from "./core/trade.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
@@ -15,13 +16,14 @@ import { encodeBuildCode, readBuildText } from "./core/build-code.ts";
 import { compareBuilds } from "./core/build-diff.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildChange, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, UndoStep, View,
+  Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
+  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
-import { CURRENCIES, ENEMY_CHOICES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
+import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
+import { RoutePlanner } from "./planner.ts";
 import { downloadBuild, findBuildLink } from "./data/build-links.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
@@ -107,6 +109,9 @@ export class Assistant {
   /** The last plan for buying, because the player opens it right after seeing it. */
   #trade: { info: BuildInfo; key: string; plan: TradeSearch } | null = null;
   #levelUp: { info: BuildInfo; key: string; plan: LevelUpPlan } | null = null;
+  readonly #planner: RoutePlanner;
+  /** Working out the rest of the chosen plan again. */
+  #replanning: Promise<void> | null = null;
   /** The engine is opening another build, so what it says now is not about `#loaded`. */
   #isLoading = false;
   #shelfRun = 0;
@@ -125,6 +130,7 @@ export class Assistant {
     this.#store = store;
     this.#service = new EngineService({ host: options.host, script: options.script });
     this.#advisor = new CraftAdvisor(this.#service, () => this.#emit());
+    this.#planner = new RoutePlanner(this.#service);
     this.#rules = newestRules(bundledRules, readRules(importedRules));
     this.#claude = new ClaudeServer({
       dataDir: options.dataDir,
@@ -160,6 +166,7 @@ export class Assistant {
     do {
       work = [this.#changes, this.#shelfWork, this.#cleaningUp];
       await Promise.all(work);
+      await this.#replanning;
       await this.#advisor.idle();
     } while (work[0] !== this.#changes || work[1] !== this.#shelfWork || work[2] !== this.#cleaningUp);
   }
@@ -268,8 +275,14 @@ export class Assistant {
       const character = this.#active();
       const loaded = this.#loaded;
       if (!character || !loaded) throw new AppError("no_build", "no character is loaded");
-      const fileName = (ending: string) => `${character.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().replace(/[. ]+$/, "") || "Karakter"} level ${loaded.info.level}.${ending}`;
+      const plan = this.#planView(character, loaded.info);
+      const fileName = (ending: string) => `${character.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().replace(/[. ]+$/, "") || "Karakter"}${kind === "plan" ? " rencana" : ""} level ${loaded.info.level}.${ending}`;
       if (kind === "game") return { ok: true, text: await this.#service.plannerFile(character.name), fileName: fileName("build") };
+      if (kind === "plan") {
+        const steps = plan?.steps.flatMap(({ name, nodes }, i) => (nodes.length > 0 ? [{ text: `Langkah ${i + 1}: ${name}`, nodes }] : [])) ?? [];
+        if (steps.length === 0) throw new AppError("no_plan", "there is nothing left of a plan");
+        return { ok: true, text: await this.#service.plannerFile(`${character.name} rencana`, steps), fileName: fileName("build") };
+      }
       if (kind === "pob") return { ok: true, text: loaded.xml, fileName: fileName("xml") };
       if (kind === "code") return { ok: true, text: encodeBuildCode(loaded.xml), fileName: fileName("txt") };
       throw new AppError("bad_params", String(kind));
@@ -630,6 +643,97 @@ export class Assistant {
     }
   }
 
+  // ---- The passive tree and the plan ---------------------------------------------
+
+  async passiveTree(): Promise<TreeAnswer> {
+    try {
+      return { ok: true, tree: await this.#forCharacter(({ info }) => this.#planner.tree(info)) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** What is worth taking around the character, and with points also the directions for that many. */
+  async exploreTree(points: number | null): Promise<ExploreAnswer> {
+    try {
+      if (points !== null && !(PLAN_POINTS as readonly number[]).includes(points)) throw new AppError("bad_params", String(points));
+      return await this.#forCharacter(async ({ info }): Promise<ExploreAnswer> => {
+        const { worth, start } = await this.#planner.around(info);
+        const routes = points === null ? null : await this.#planner.routes(info, points);
+        return { ok: true, worth, start: start && { dps: start.dps.value, ehp: start.ehp }, routes };
+      });
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  async tryPassive(id: number): Promise<PassiveAnswer> {
+    try {
+      return { ok: true, passive: await this.#forCharacter(({ info }) => this.#planner.tryPassive(info, id)) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Goes this way for the next points, and judges items for it too. null: no plan any more. */
+  choosePlan(direction: Direction | null, points: number): Promise<Answer> {
+    return this.#answer(async () => {
+      if (direction === null) {
+        await this.#save(() => void delete this.#active()?.plan);
+        return this.#emit();
+      }
+      if (!DIRECTIONS.includes(direction) || !(PLAN_POINTS as readonly number[]).includes(points)) throw new AppError("bad_params", `${direction} ${points}`);
+      const plan = await this.#forCharacter(async ({ info }, character) => {
+        const { start } = await this.#planner.around(info);
+        const route = (await this.#planner.routes(info, points)).find((one) => one.direction === direction);
+        if (!route || !start) throw new AppError("no_route", `no route for ${direction}`);
+        return { character, plan: { direction, points, had: info.passives, start: { dps: start.dps.value, ehp: start.ehp }, steps: route.steps, basis: basisOf(character, info) } };
+      });
+      await this.#save(() => void (plan.character.plan = plan.plan));
+      await this.setFocus(FOCUS_OF[direction]);
+    });
+  }
+
+  /** After a change of the character: the plan stays while the player follows it, and otherwise its rest is worked out again. */
+  #adjustPlan(character: Character, loaded: Loaded): void {
+    const { plan } = character;
+    if (!plan || this.#setupStep(loaded) !== "done") return;
+    if (follow(plan, loaded.info.passives).isFollowing && plan.basis === basisOf(character, loaded.info)) return;
+    // When this fails, the character has changed again, which starts it anew, or the engine stopped: then it is tried at the next change.
+    const work: Promise<void> = this.#replan(character, loaded, plan).catch(() => {}).then(() => {
+      if (this.#replanning !== work) return;
+      this.#replanning = null;
+      this.#emit();
+    });
+    this.#replanning = work;
+  }
+
+  /** The same direction, for the points that are left. Without any left the plan is over. */
+  async #replan(character: Character, loaded: Loaded, plan: BuildPlan): Promise<void> {
+    const { info } = loaded;
+    const points = plan.had.length + plan.points - info.passives.length;
+    let next: BuildPlan | undefined;
+    if (points > 0) {
+      const [tree, around] = [await this.#planner.tree(info), await this.#planner.around(info)];
+      const route = await followPlan(planOne(tree, around, plan.direction, points), (trials) => this.#service.tryLevelUp(trials, { later: true }));
+      if (route && around.start) next = { ...plan, points, had: info.passives, start: { dps: around.start.dps.value, ehp: around.start.ehp }, steps: route.steps, basis: basisOf(character, info) };
+    }
+    if (this.#loaded !== loaded || character.plan !== plan) return;
+    await this.#save(() => {
+      if (next) character.plan = next;
+      else delete character.plan;
+    });
+  }
+
+  #planView({ plan }: Character, { passives }: BuildInfo): PlanView | null {
+    if (!plan) return null;
+    const { direction, points, start } = plan;
+    const [now, count] = [new Set(passives), (steps: { nodes: number[] }[]) => steps.reduce((sum, { nodes }) => sum + nodes.length, 0)];
+    const steps = plan.steps.map((step) => ({ ...step, nodes: step.nodes.filter((id) => !now.has(id)) })).map((step) => ({ ...step, isDone: step.nodes.length === 0 }));
+    const { dps, ehp } = plan.steps.at(-1) ?? start;
+    return { direction, points, start, steps, taken: count(plan.steps) - count(steps), end: { dps, ehp }, isUpdating: this.#replanning !== null };
+  }
+
   #tradeView(loaded: Loaded | null, resources: Resources): TradeView {
     const { share } = this.#craftChoices();
     const { hint, isBusy } = this.#advisor.result;
@@ -960,6 +1064,7 @@ export class Assistant {
 
     this.#evaluations.clear();
     this.#evaluateShelf(() => true);
+    this.#adjustPlan(character, loaded);
   }
 
   /** The build says in which league the character is. What the player wrote down before without a league goes along. */
@@ -1055,6 +1160,7 @@ export class Assistant {
         weakestHit: weakestHit(loaded.info), enemy: character.enemy ?? "pob",
         isEnemyTooHard: !character.enemy && loaded.info.enemy.level - loaded.info.level >= thresholds.enemy.tooHard, focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
         isEdited: character.editedAt !== undefined, undo: this.#undo.at(-1)?.what ?? null,
+        plan: this.#planView(character, loaded.info),
       },
       shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],
       leagues: Object.keys(state.resources).filter(Boolean).sort(),
@@ -1091,6 +1197,10 @@ function readRules(json: string | null): CraftRules | null {
     return null;
   }
 }
+
+/** What the numbers of a plan depend on, apart from the level and the passives: those change while the player follows it. */
+const basisOf = ({ skill, enemy }: Character, { className, ascendClassName, act, gear, gems }: BuildInfo) =>
+  JSON.stringify([skill, enemy ?? "pob", className, ascendClassName, act, gear.map(({ slot, name, runes }) => [slot, name, runes]), gems]);
 
 const superseded = () => new AppError("superseded", "the character has changed meanwhile");
 

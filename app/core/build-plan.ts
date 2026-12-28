@@ -59,6 +59,12 @@ export function* planRoutes(tree: PassiveTree, { start, gains }: Around, points:
   return distinctRoutes(routes);
 }
 
+/** One direction, whatever the others are like. null: there is nothing on that way. */
+export function* planOne(tree: PassiveTree, { start, gains }: Around, direction: Direction, points: number): Asking<Route | null> {
+  const route = start && (yield* planRoute(makeGraph(tree), tree, start, gains, direction, points));
+  return route?.steps.length ? route : null;
+}
+
 function* planRoute(graph: Graph, tree: PassiveTree, start: State, gains: Around["gains"], direction: Direction, points: number): Asking<Route> {
   const weight = LIMITS.weights[direction];
   const valueOf = ({ damage, survival }: Gain) => weight * damage + (1 - weight) * survival;

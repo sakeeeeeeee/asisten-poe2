@@ -22,6 +22,8 @@ const MESSAGES: Record<string, string> = {
   unreadable_file: "Berkas itu tidak bisa dibaca. Pilih berkas build dari PoB, yang berakhiran .xml.",
   file_exists: "Sudah ada berkas dengan nama itu, dan aplikasi ini tidak pernah menimpa berkas. Simpan lagi dengan nama lain.",
   cannot_save: "Berkasnya tidak bisa disimpan di sana. Pilih folder lain, lalu coba lagi.",
+  no_plan: "Pilih dulu arah build-mu di Naik level.",
+  no_route: "Arah itu tidak tersedia untuk karaktermu sekarang. Pilih arah lain.",
   no_planner: "PoB yang dipakai aplikasi belum bisa membuat berkas untuk game. Kode dan berkas PoB tetap bisa dibuat.",
   bad_params: "Pilihan itu tidak dikenal.",
   no_build: "Pilih dulu karaktermu di Karakterku.",

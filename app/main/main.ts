@@ -209,13 +209,13 @@ function answerScreens(assistant: Assistant): void {
     return { ok: true };
   });
   answer("saveBuild", async (kind: unknown): Promise<SaveAnswer> => {
-    if (kind !== "pob" && kind !== "game") return refusal("bad_params");
+    if (kind !== "pob" && kind !== "game" && kind !== "plan") return refusal("bad_params");
     const build = await assistant.exportBuild(kind);
     if (!build.ok) return build;
     const { filePath } = await dialog.showSaveDialog(window!, {
-      title: kind === "game" ? "Simpan untuk build planner di game" : "Simpan berkas build PoB",
-      defaultPath: freePath(kind === "game" && existsSync(PLANNER) ? PLANNER : documents, build.fileName),
-      filters: [kind === "game" ? { name: "Build planner PoE2", extensions: ["build"] } : { name: "Build PoB", extensions: ["xml"] }],
+      title: kind !== "pob" ? "Simpan untuk build planner di game" : "Simpan berkas build PoB",
+      defaultPath: freePath(kind !== "pob" && existsSync(PLANNER) ? PLANNER : documents, build.fileName),
+      filters: [kind !== "pob" ? { name: "Build planner PoE2", extensions: ["build"] } : { name: "Build PoB", extensions: ["xml"] }],
     });
     if (!filePath) return { ok: true, path: null };
     try {

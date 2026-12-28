@@ -43,3 +43,18 @@ export function reach({ nodes, links, start, ascendancyStart }: Graph, taken: It
 
 /** null: the character has it already, or cannot get there. */
 export const pathTo = (graph: Graph, taken: Iterable<number>, id: number): number[] | null => reach(graph, taken, Infinity).get(id)?.path ?? null;
+
+/** What goes when this one is given back: it, and what is only connected through it. */
+export function dependents({ nodes, links, start, ascendancyStart }: Graph, taken: Iterable<number>, id: number): number[] {
+  const own = new Set(taken);
+  const safe = new Set([start, ...(ascendancyStart === null ? [] : [ascendancyStart])]);
+  const queue = [...safe];
+  for (const one of queue) {
+    for (const other of links.get(one) ?? []) {
+      if (other === id || !own.has(other) || safe.has(other) || nodes.get(other)!.ascendancy !== nodes.get(one)!.ascendancy) continue;
+      safe.add(other);
+      queue.push(other);
+    }
+  }
+  return [id, ...[...own].filter((one) => one !== id && !safe.has(one))];
+}

@@ -598,6 +598,24 @@ export type BuildPlan = {
   basis: string;
 };
 
+/** The plan as the screens show it. taken: how many of its points the character has. steps: `nodes` is what is still to come. */
+export type PlanView = Omit<BuildPlan, "had" | "basis" | "steps"> & {
+  steps: (RouteStep & { isDone: boolean })[];
+  taken: number;
+  end: PlanNumbers;
+  /** The rest is being worked out again, because something else has changed. */
+  isUpdating: boolean;
+};
+
+/** One passive that the player looks at. nodes: what has to be taken for it, or what goes with it; empty when it cannot be taken now.
+ * dps, toughness: in percent, or null when that is not known. */
+export type TreePassive = { id: number; isTaken: boolean; nodes: number[]; hasAttributes: boolean; dps: number | null; toughness: number | null };
+
+export type TreeAnswer = { ok: true; tree: PassiveTree } | { ok: false; message: string };
+/** routes: null when only what is close was asked for. */
+export type ExploreAnswer = { ok: true; worth: PassiveWorth[]; start: PlanNumbers | null; routes: Route[] | null } | { ok: false; message: string };
+export type PassiveAnswer = { ok: true; passive: TreePassive } | { ok: false; message: string };
+
 // ---- Changes that the player made ----------------------------------------------
 
 /** A passive that the player looked for by name. points: how many it takes, or gives back when the character has it. */
@@ -690,8 +708,8 @@ export type ImportPreview = {
 };
 export type ImportAnswer = { ok: true; preview: ImportPreview } | { ok: false; message: string };
 
-/** A code for PoB, a build file of PoB, and a file for the build planner in the game. */
-export const EXPORT_KINDS = ["code", "pob", "game"] as const;
+/** A code for PoB, a build file of PoB, and for the build planner in the game a file with the character, or with the plan. */
+export const EXPORT_KINDS = ["code", "pob", "game", "plan"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 export type ExportAnswer = { ok: true; text: string; fileName: string } | { ok: false; message: string };
 
@@ -715,6 +733,8 @@ export type Character = {
   enemy?: EnemyChoice;
   /** When the player last changed the character in this app. Without it the character is as PoB saved it. */
   editedAt?: number;
+  /** Since stage 9. */
+  plan?: BuildPlan;
 };
 
 /** The character before a change, to go back to. */
@@ -825,6 +845,7 @@ export type CharacterView = {
   isEdited: boolean;
   /** The last change that can be undone, as the player reads it, or null. */
   undo: string | null;
+  plan: PlanView | null;
 };
 
 export type ShelfView = {
