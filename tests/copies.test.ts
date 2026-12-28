@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { test } from "node:test";
-import { type Copied, CopyWatcher } from "../app/engine/copies.ts";
+import { type Copied, CopyWatcher, type GameState } from "../app/engine/copies.ts";
 import { BRIDGE, fixture, POB_DIR, POBHOST } from "./paths.ts";
 
 // Notices that the player copied something in the game, without opening the clipboard.
 
 const LUA = dirname(BRIDGE);
-type Jendela = { title: string; process: number } | null;
+type Jendela = { title: string; process: number; class?: string } | null;
 const game = { title: "Path of Exile 2", process: 7 };
 const browser = { title: "Path of Exile 2 - Trade - Edge", process: 8 };
 
@@ -33,6 +33,13 @@ test("salinan di program lain, atau dari program lain saat game di depan, bukan 
   assert.equal(lihat([5, game, null], [6, browser, browser], [7, game, game], [7, game, game]), "- - other");
 });
 
+test("jendela game dengan judul yang sedikit beda tetap dikenali, PoE pertama tidak", () => {
+  const beda = { title: "Path of Exile 2 (DirectX 12)", class: "POEWindowClass", process: 7 };
+  assert.equal(lihat([5, beda, null], [6, beda, beda], [6, beda, beda]), "- game");
+  const pertama = { title: "Path of Exile", class: "POEWindowClass", process: 7 };
+  assert.equal(lihat([5, pertama, null], [6, pertama, pertama], [6, pertama, pertama]), "- other");
+});
+
 test("pindah jendela tepat setelah Ctrl+C tetap dihitung dari game", () => {
   assert.equal(lihat([5, game, null], [6, game, game], [6, browser, game]), "- game");
 });
@@ -44,10 +51,11 @@ test("yang sudah ada sebelum dinyalakan dan saat layar terkunci tidak dihitung",
 
 const nyalakan = (script: string) => {
   const salinan: Copied[] = [];
+  const game: GameState[] = [];
   let berhenti: (pesan: string) => void;
   const mati = new Promise<string>((resolve) => (berhenti = resolve));
-  const watcher = CopyWatcher.start({ host: POBHOST, pobDir: POB_DIR, script, onCopy: (from) => salinan.push(from), onStop: (message) => berhenti(message) });
-  return { watcher, salinan, mati };
+  const watcher = CopyWatcher.start({ host: POBHOST, pobDir: POB_DIR, script, onCopy: (from) => salinan.push(from), onGame: (state) => game.push(state), onStop: (message) => berhenti(message) });
+  return { watcher, salinan, game, mati };
 };
 
 test("pengamat yang asli menyala dan berhenti kalau diminta", { skip: process.platform !== "win32" }, async () => {
@@ -67,9 +75,10 @@ test("pengamat yang berhenti sendiri dilaporkan sekali", async () => {
 });
 
 test("baris dari pengamat menjadi salinan dengan letak game-nya", async () => {
-  const { watcher, salinan } = nyalakan(fixture("watch-probe.lua"));
+  const { watcher, salinan, game } = nyalakan(fixture("watch-probe.lua"));
   await watcher.ready;
   while (salinan.length < 3) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(salinan, [{ x: 960, y: 540 }, null, { x: -300, y: 20 }]);
+  assert.deepEqual(game, ["open", "front", "closed"]);
   await watcher.stop();
 });

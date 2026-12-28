@@ -65,7 +65,7 @@ export function writeFilter({ gear, others, flasks, level }: FilterGear, { slots
     say("Rare di slot yang paling perlu diperbaiki");
     pieces(gear.filter(isWanted), "wanted", "Rarity Rare");
     say("Rare lain yang bisa dipakai");
-    pieces(gear, "useful", "Rarity Rare");
+    pieces(gear.filter((item) => !isWanted(item)), "useful", "Rarity Rare");
     say("Base yang lebih baik dari yang dipakai sekarang");
     for (const { className, better, kinds } of gear) {
       if (better.length > 0) show("base", isClass(className), "Rarity Normal Magic", `BaseType == ${names(better)}`);

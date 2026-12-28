@@ -6,6 +6,8 @@ const GAME_WINDOW = "Path of Exile 2";
 
 /** Something was copied in the game, with the middle of its window, or null: in another program. */
 export type Copied = { x: number; y: number } | null;
+/** Whether the game is there: not at all, behind other windows, or in front of them. */
+export type GameState = "closed" | "open" | "front";
 
 type Options = {
   host: string;
@@ -13,6 +15,7 @@ type Options = {
   /** engine/lua/watch.lua. */
   script: string;
   onCopy: (from: Copied) => void;
+  onGame?: (state: GameState) => void;
   /** It stopped without being asked to. */
   onStop: (message: string) => void;
 };
@@ -29,7 +32,7 @@ export class CopyWatcher {
     return new CopyWatcher(options);
   }
 
-  private constructor({ host, pobDir, script, onCopy, onStop }: Options) {
+  private constructor({ host, pobDir, script, onCopy, onGame, onStop }: Options) {
     this.#process = spawn(host, [pobDir, script, GAME_WINDOW], { windowsHide: true });
     let log = "";
     this.#process.stderr.setEncoding("utf8").on("data", (chunk: string) => (log = (log + chunk).slice(-2000)));
@@ -48,6 +51,7 @@ export class CopyWatcher {
         const [, x, y] = /^game (-?\d+) (-?\d+)$/.exec(line) ?? [];
         // After it was stopped, nothing more is read.
         if (this.#isWanted && (x || line === "other")) onCopy(x ? { x: Number(x), y: Number(y) } : null);
+        if (this.#isWanted && (line === "closed" || line === "open" || line === "front")) onGame?.(line);
       });
     });
     this.ready = Promise.race([isReady, this.#closed]);

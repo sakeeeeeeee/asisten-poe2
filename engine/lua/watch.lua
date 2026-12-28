@@ -1,5 +1,6 @@
 -- Tells when something was copied, until its input is closed. Argument: the title of the window of the game.
--- Prints "ready", then for every copy "game <x> <y>" with the middle of the game's window, or "other".
+-- Prints "ready", then for every copy "game <x> <y>" with the middle of the game's window, or "other". Also says when the
+-- game is there: "open", "front" when the player comes to it, and "closed".
 -- Never opens the clipboard, and asks nothing of the game: only Windows is asked.
 local title = ...
 local ffi = require("ffi")
@@ -8,7 +9,9 @@ ffi.cdef([[
 	unsigned long GetClipboardSequenceNumber(void);
 	void *GetClipboardOwner(void);
 	void *GetForegroundWindow(void);
+	void *FindWindowA(const char *class, const char *title);
 	int GetWindowTextA(void *window, char *text, int size);
+	int GetClassNameA(void *window, char *text, int size);
 	unsigned long GetWindowThreadProcessId(void *window, unsigned long *process);
 	int GetWindowRect(void *window, RECT *rect);
 	void *GetStdHandle(unsigned long which);
@@ -30,6 +33,7 @@ local windows = {
 	front = function() return known(user.GetForegroundWindow()) end,
 	owner = function() return known(user.GetClipboardOwner()) end,
 	title = function(window) return ffi.string(text, user.GetWindowTextA(window, text, 256)) end,
+	class = function(window) return ffi.string(text, user.GetClassNameA(window, text, 256)) end,
 	process = function(window)
 		user.GetWindowThreadProcessId(window, process)
 		return process[0]
@@ -42,10 +46,39 @@ local function say(line)
 end
 
 local input = kernel.GetStdHandle(-10)
-local poll = dofile(host.scriptDir .. "/copies.lua")(windows, title)
+local poll, isGame = dofile(host.scriptDir .. "/copies.lua")(windows, title)
 local x, y = 0, 0
+
+-- Whether there is a window of the game, also behind others.
+local function isOpen()
+	if known(user.FindWindowA(nil, title)) then
+		return true
+	end
+	local other = known(user.FindWindowA("POEWindowClass", nil))
+	return other ~= nil and isGame(other)
+end
+
+local round, state = 0, "closed"
+local function lookForGame()
+	local front = windows.front()
+	local now = state
+	if front and isGame(front) then
+		now = "front"
+	elseif round % 40 == 0 then -- Looking through all windows is only needed now and then.
+		now = isOpen() and "open" or "closed"
+	elseif state == "front" then
+		now = "open"
+	end
+	round = round + 1
+	if now ~= state then
+		state = now
+		say(now)
+	end
+end
+
 say("ready")
 while kernel.PeekNamedPipe(input, nil, 0, nil, nil, nil) ~= 0 do
+	lookForGame()
 	local copied = poll()
 	if copied == "game" then
 		-- The player may have gone to another window since, but on the same screen in most cases.
