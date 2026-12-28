@@ -9,5 +9,6 @@
     "weights": { "sakit": 1, "dua": 0.4, "tahan": 0 },
     "reach": 9, "shown": 1, "least": 0.0008, "margin": 1.1, "batch": 16
   },
-  "enemy": { "tooHard": 20 }
+  "enemy": { "tooHard": 20 },
+  "outlook": { "weaker": 1.25, "slots": 3 }
 }

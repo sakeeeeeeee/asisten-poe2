@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { denganMod, kuat, pakai, pilihSkill, reference, tambahSkill } from "./fixtures/builds.ts";
 import { mace } from "./fixtures/items.ts";
-import { pilihTab, teks, useJendela } from "./window-helpers.ts";
+import { masalah, pilihTab, teks, useJendela } from "./window-helpers.ts";
 
 const { siap } = useJendela();
 
@@ -118,4 +118,23 @@ test("Ctrl dan angka membuka menu sesuai urutannya", async () => {
   await page.keyboard.press("Control+0");
   await page.keyboard.press("4");
   assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Impor & ekspor");
+});
+
+test("siap ke act berikutnya: kesimpulan, tabel, dan slot yang menolong, juga di jendela sempit", async () => {
+  const { page } = await siap(kuat);
+  assert.equal(await page.getByRole("heading", { name: /^Siap ke/ }).count(), 0, "di endgame tidak ada");
+  await page.evaluate(() => (window as any).assistant.edit([{ level: 20 }, { act: 2 }], "Mulai"));
+  const bagian = page.getByRole("region", { name: "Siap ke Act 3?" });
+  await bagian.getByTestId("siap-act").waitFor();
+  assert.match(await bagian.getByTestId("siap-act").innerText(), /^(Siap|Belum)/);
+  const tabel = await bagian.getByRole("table").innerText();
+  assert.match(tabel, /Sekarang level 20[\s\S]*Akhir Act 2 level 31[\s\S]*Awal Act 3 level 33/);
+  const api = await page.evaluate(() => (window as any).assistant.outlook());
+  const tampil = await bagian.getByRole("row").nth(3).innerText();
+  assert.ok(tampil.endsWith(api.outlook.stages[2].hits.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })), tampil);
+  await page.setViewportSize({ width: 480, height: 800 });
+  assert.deepEqual(await masalah(page), []);
+
+  await page.evaluate(() => (window as any).assistant.edit([{ act: 6 }], "Jauh"));
+  await page.getByRole("region", { name: "Siap ke endgame?" }).getByTestId("siap-act").waitFor();
 });

@@ -18,7 +18,7 @@ import { listPlayers, progressOf } from "./core/game-log.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
-  LogbookView, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
+  LogbookView, OutlookAnswer, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -114,6 +114,7 @@ export class Assistant {
   /** The last plan for buying, because the player opens it right after seeing it. */
   #trade: { info: BuildInfo; key: string; plan: TradeSearch } | null = null;
   #levelUp: { info: BuildInfo; key: string; plan: LevelUpPlan } | null = null;
+  #outlook: { info: BuildInfo; answer: OutlookAnswer } | null = null;
   readonly #planner: RoutePlanner;
   /** Working out the rest of the chosen plan again. */
   #replanning: Promise<void> | null = null;
@@ -725,6 +726,24 @@ export class Assistant {
           this.#levelUp = { info, key, plan };
         }
         return { ok: true, plan: this.#levelUp.plan };
+      });
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** What the next act will be like for the character, and which gear helps the most. */
+  async outlook(): Promise<OutlookAnswer> {
+    try {
+      return await this.#forCharacter(async (loaded) => {
+        const { info } = loaded;
+        if (this.#outlook?.info !== info) {
+          const outlook = await this.#service.outlook();
+          const slots = outlook ? (await this.#advisor.hints("tahan")).slice(0, thresholds.outlook.slots) : [];
+          this.#checkSame(loaded);
+          this.#outlook = { info, answer: { ok: true, outlook, slots } };
+        }
+        return this.#outlook.answer;
       });
     } catch (error) {
       return { ok: false, message: messageFor(error) };

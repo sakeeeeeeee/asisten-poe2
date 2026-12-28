@@ -26,7 +26,7 @@ Satu bagian di Karakterku, "Siap ke Act 3?", di bawah Berikutnya. Untuk karakter
 
 ## Batas
 
-- **"Boss biasa" adalah perkiraan PoB**: 4,4 kali damage monster selevelnya, terbagi rata ke empat jenis damage. Boss sungguhan bisa lebih ringan atau lebih berat, dan itu ditulis di layar.
+- **"Boss biasa" adalah perkiraan PoB**: satu pukulannya berisi physical, fire, cold, dan lightning sama besar, ditambah chaos yang lebih kecil. Di level 33 itu 94 untuk masing-masing, dan 38 chaos. Boss sungguhan bisa lebih ringan atau lebih berat, dan itu ditulis di layar.
 - **Karakternya dihitung apa adanya**, dengan level, gear, dan passive sekarang. Kalau levelnya masih di bawah area itu, layarnya mengatakan berapa level lagi.
 - Pukulan yang ditahan adalah `TotalNumberOfHits` milik PoB: rata-rata, sudah termasuk evasion dan block.
 - Level area dari `Data/WorldAreas.lua` milik PoB, jadi ikut berubah kalau PoB diperbarui.

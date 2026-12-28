@@ -7,6 +7,7 @@ import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, LevelUpPlan, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { fall, play } from "../motion.tsx";
+import { NextAct } from "./next-act.tsx";
 import { BuildList, Confirm, CreateForm, describeSkill, Dots, EnemyTooHard, ErrorText, ItemName, useAnswer } from "../parts.tsx";
 
 const HISTORY_SHOWN = 8;
@@ -19,6 +20,7 @@ export function CharacterScreen({ view, character, open }: Props) {
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
       <Next view={view} character={character} open={open} />
+      <NextAct character={character} />
       <Gear gear={character.info.gear} weakest={view.craft.hint?.slot ?? null} />
       <Unread character={character} />
       <History character={character} />
