@@ -24,8 +24,9 @@ CARA MEMAKAI
      "Sudah kuambil", "Sudah kupasang", atau "Sudah kupakai". Salah tekan
      bisa dibatalkan. Impor lagi lewat PoB juga bisa.
    - Kalau pindah act, ganti "Sampai di". Setiap act mengurangi resist-mu.
-   - Setelah naik level, buka Naik level. Aplikasi menunjukkan passive dan
-     support gem yang paling menaikkan karaktermu dari posisi sekarang, dan
+   - Setelah naik level, buka Naik level. Di sana ada passive tree lengkap,
+     dengan sampai tiga arah untuk poin berikutnya yang dihitung dari
+     karaktermu. Bagian keduanya menunjukkan support gem yang berguna, dan
      level berapa skill gem utamamu bisa dinaikkan.
    - Kalau karaktermu masih di campaign, ganti "Dihitung melawan" di
      Karakterku ke monster biasa. Bawaan PoB adalah boss akhir game.

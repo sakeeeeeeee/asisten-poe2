@@ -193,7 +193,7 @@ export function TreeView({ owner, tree, worth, route, matches, selected, onSelec
           KEYS[event.key]();
         }}
       />
-      <div class="where">
+      <div class="moves">
         <button onClick={() => {
           now.current.isMoved = false;
           fly(home());

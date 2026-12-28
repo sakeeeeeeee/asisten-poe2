@@ -76,8 +76,8 @@ test("dari aplikasi yang baru dipasang sampai saran pertama", async () => {
   await page.getByRole("region", { name: "Berikutnya" }).getByRole("button").first().waitFor();
   assert.match(await teks(page), /DPS dihitung untuk skill Ice Strike/);
   await pilihTab(page, "Naik level");
-  await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
-  await page.getByRole("button", { name: /^Sudah kuambil/ }).first().waitFor();
+  await page.getByRole("button", { name: /^Pakai arah/ }).click();
+  await page.getByRole("region", { name: "Rencanamu" }).getByRole("button", { name: /^Sudah kuambil/ }).waitFor();
   await pilihTab(page, "Cek item");
   await kotak(page).fill(ringFire30);
   await putusan(page).waitFor();

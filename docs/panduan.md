@@ -64,20 +64,43 @@ Selalu ada di samping, di semua layar. Di jendela yang sempit isinya satu baris 
 
 ## Naik level
 
-![Naik level](gambar/naik-level.png)
+Ada dua bagian: **Passive tree**, dan **Gem dan pindah poin**.
 
-- **Passive berikutnya** mencoba semua notable yang jaraknya sampai 5 poin, lalu mengurutkannya menurut nilai per poin.
-- **Kalau cuma punya 1 poin** menunjukkan satu passive terbaik di sebelahmu.
-- **Poin yang bisa dipindah** adalah passive yang sudah kamu ambil, tapi hampir tidak mengubah DPS dan ketahananmu.
-- **Level skill gem** menunjukkan skill gem utamamu bisa naik ke level berapa sekarang, dan Uncut Skill Gem level berapa yang kamu butuhkan. Skill dari item atau senjata tidak punya gem, jadi tidak tampil.
-- **Support gem** dihitung untuk skill utama. Atur **Tier paling tinggi** sesuai Uncut Support Gem yang kamu punya.
+### Passive tree
+
+![Passive tree](gambar/passive-tree.png)
+
+Seluruh passive tree, dengan Ascendancy class-mu di tepinya.
+
+- **Menggeser dan memperbesar**: tarik dengan mouse, putar rodanya, atau pakai tombol di bawah. Tombol panah, + dan − juga bisa setelah pohonnya diklik.
+- **Warna titik** menunjukkan jenisnya, misalnya biru muda untuk cold dan merah untuk life. Emas berarti sudah kamu punya, atau ada di rencanamu.
+- **Yang bersinar** menambah DPS (oranye) atau ketahanan (hijau), untuk notable sampai 9 poin darimu.
+- **Klik passive** untuk melihat isinya, jaraknya, dan pengaruhnya. Dari situ kamu juga bisa mencatat **Sudah kuambil** atau **Sudah kukembalikan**.
+- **Cari** dengan kata bahasa Inggris seperti di game. Yang cocok menyala di pohon, dan yang terdekat ada di daftar.
+
+**Memilih arah**
+
+1. Pilih untuk berapa poin: 10, 20, atau 40.
+2. Bandingkan arahnya: **Sakit dulu**, **Dua-duanya**, dan **Tahan dulu**. Yang ditampilkan adalah DPS dan ketahananmu di ujungnya, dengan gear, gem, dan level yang sekarang. Arah yang kalah di dua-duanya tidak ditampilkan, jadi kadang hanya ada satu atau dua.
+3. Klik **Pakai arah**. Langkahnya tampil berurutan, langkah berikutnya muncul di Karakterku, dan item dinilai menurut arah itu.
+
+Setiap naik level kamu mendapat satu poin, jadi satu langkah bisa butuh beberapa level. **Baru 1 poin** mencatat satu passive di jalurnya. Kalau kamu mengambil passive lain, atau gear, gem, dan skill-mu berganti, sisa rencananya dihitung ulang untuk arah yang sama. **Simpan untuk game** membuat berkas untuk build planner di dalam game, dengan nomor langkah di setiap passive.
 
 Yang perlu diingat:
 
-- Ini satu langkah terbaik dari posisimu sekarang, bukan rencana pohon passive. Untuk rencana lengkap, pakai PoB.
-- Keystone dan Ascendancy tidak disarankan, karena sering mengubah cara main.
-- Efek seperti Movement Speed, mana, stun, dan area tidak masuk nilai.
-- Support yang tertulis "tidak terlihat di hitungan" belum tentu tidak berguna. PoB hanya tidak menghitung efeknya, jadi aplikasi tidak menyarankan melepasnya. Baca gunanya, lalu putuskan sendiri.
+- **Ketahanan** di sini adalah EHP dari PoB, yang ikut menghitung evasion dan block. Angkanya berbeda dari max hit di kolom karakter.
+- Keystone, soket jewel, dan Ascendancy tidak masuk rencana, karena sering mengubah cara main. Klik saja kalau mau melihat pengaruhnya.
+- Skill utamamu tidak diganti, dan efek seperti Movement Speed, mana, stun, dan area tidak masuk hitungan.
+
+### Gem dan pindah poin
+
+![Gem dan pindah poin](gambar/naik-level.png)
+
+- **Level skill gem** menunjukkan skill gem utamamu bisa naik ke level berapa sekarang, dan Uncut Skill Gem level berapa yang kamu butuhkan. Skill dari item atau senjata tidak punya gem, jadi tidak tampil.
+- **Support gem** dihitung untuk skill utama. Atur **Tier paling tinggi** sesuai Uncut Support Gem yang kamu punya.
+- **Poin yang bisa dipindah** adalah passive yang sudah kamu ambil, tapi hampir tidak mengubah DPS dan ketahananmu.
+
+Support yang tertulis "tidak terlihat di hitungan" belum tentu tidak berguna. PoB hanya tidak menghitung efeknya, jadi aplikasi tidak menyarankan melepasnya. Baca gunanya, lalu putuskan sendiri.
 
 ## Ubah karakter
 

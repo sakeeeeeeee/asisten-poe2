@@ -4,6 +4,10 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Semua ang
 
 ![Layar Karakterku: langkah berikutnya, kondisi karakter, dan riwayat](docs/gambar/karakterku.png)
 
+Passive tree lengkap, dengan jalur yang dihitung dari stat karaktermu:
+
+![Passive tree dengan jalur rencana yang menyala](docs/gambar/passive-tree.png)
+
 Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 
 ![Layar loading: passive tree di batu, dengan nama karakter di tengahnya](docs/gambar/loading.jpg)
@@ -13,7 +17,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 | Layar | Gunanya |
 |---|---|
 | **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, gear yang dipakai, dan riwayat perkembangannya |
-| **Naik level** | Passive, support gem, dan level skill gem yang paling menaikkan karaktermu dari posisi sekarang |
+| **Naik level** | Passive tree lengkap dengan tiga arah untuk poin berikutnya, dan support gem serta level skill gem yang paling berguna |
 | **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu |
 | **Rak** | Item yang mungkin berguna nanti, dinilai ulang setiap kali karaktermu berubah |

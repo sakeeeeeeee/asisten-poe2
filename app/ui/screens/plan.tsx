@@ -1,5 +1,6 @@
 // The first part of Naik level: the passive tree, and the way that the player goes in it.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { DIRECTION_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import { makeGraph, reach } from "../../core/passive-tree.ts";
 import { type CharacterView, type Direction, type ExploreAnswer, PLAN_POINTS, type PassiveAnswer, type PlanNumbers, type PlanView, type Route, type TreeAnswer, type TreeNode } from "../../core/types.ts";
@@ -9,7 +10,6 @@ import { Dots, ErrorText, useAnswer } from "../parts.tsx";
 import { LIGHTS } from "../passives/draw.ts";
 import { TreeView } from "../passives/tree-view.tsx";
 
-export const DIRECTION_NAMES: Record<Direction, string> = { sakit: "Sakit dulu", dua: "Dua-duanya", tahan: "Tahan dulu" };
 const ABOUT: Record<Direction, string> = {
   sakit: "Setiap poin dipilih untuk DPS.", dua: "DPS dan ketahanan naik bersama.", tahan: "Setiap poin dipilih untuk ketahanan.",
 };
@@ -75,7 +75,7 @@ export function PlanPart({ character }: { character: CharacterView }) {
         </ul>
         {node && <About key={`${node.id} ${version}`} node={node} plan={isAsking ? null : plan} onClose={() => setSelected(null)} />}
       </TreeView>
-      <div class="guide" ref={guide}>
+      <div class="beside" ref={guide}>
         {found && <Found found={found} tree={tree} select={select} />}
         {isAsking ? (
           <Directions

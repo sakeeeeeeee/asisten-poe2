@@ -13,10 +13,14 @@ const naikLevel = async (page: Page) => {
   await pilihTab(page, "Naik level");
   // Without this answer the advice waits.
   await page.getByRole("button", { name: /^Pakai monster level/ }).click();
-  await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
+  await page.getByRole("region", { name: "Pilih arah" }).getByRole("button", { name: /^Pakai arah/ }).waitFor();
+};
+const bagianGem = async (page: Page) => {
+  await page.getByRole("button", { name: "Gem dan pindah poin" }).click();
   await tenang(page);
 };
 const tenang = (page: Page) => page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
+const siapUbah = (page: Page) => page.locator("[data-testid=ubah-karakter][aria-busy=false]").waitFor();
 const terakhir = (page: Page) => page.getByText(/^Terakhir dicatat: /);
 const muat = async (page: Page) => {
   for (const [width, height] of [[480, 600], [1100, 800]]) {
@@ -34,15 +38,16 @@ test("naik level, passive, gem, dan support lewat tombolnya, lalu dibatalkan", a
 
   await naikLevel(page);
   // A passive with an attribute on its way waits for the choice.
-  const kartu = page.getByRole("article").filter({ has: page.getByLabel("Attribute di jalurnya") }).first();
-  const ambil = kartu.getByRole("button", { name: /^Sudah kuambil/ });
+  await page.getByLabel("Cari passive di pohon").fill("concussive attack");
+  const nama = "Concussive Attack";
+  await page.getByRole("region", { name: "Hasil pencarian" }).getByRole("button", { name: nama }).click();
+  const ambil = page.getByRole("button", { name: `Sudah kuambil ${nama}` });
+  await ambil.waitFor();
   assert.equal(await ambil.isDisabled(), true);
-  const nama = await kartu.getByRole("heading").innerText();
-  await kartu.getByLabel("Attribute di jalurnya").selectOption("Dex");
+  await page.getByRole("complementary", { name: nama }).getByLabel("Attribute di jalurnya").selectOption("Dex");
   await ambil.click();
-  await page.getByText(new RegExp(`Terakhir dicatat: Passive ${nama}, \\d poin`)).waitFor();
-  await tenang(page);
-  assert.equal(await page.getByRole("button", { name: `Sudah kuambil ${nama}`, exact: true }).count(), 0, "tidak disarankan lagi");
+  await page.getByText(new RegExp(`Terakhir dicatat: Passive ${nama}, \\d+ poin`)).waitFor();
+  await bagianGem(page);
 
   await page.getByRole("button", { name: /^Sudah kunaikkan Ice Strike ke level 14/ }).click();
   await page.getByText("Terakhir dicatat: Ice Strike naik ke level 14").waitFor();
@@ -75,8 +80,9 @@ test("level lain diketik, dan passive dicari menurut nama", async () => {
   await page.getByLabel("Level", { exact: true }).fill("55");
   await simpan.click();
   await page.getByText("Terakhir dicatat: Level 60 jadi 55").waitFor();
-  await tenang(page);
 
+  await pilihTab(page, "Ubah karakter");
+  await siapUbah(page);
   await page.getByLabel("Cari passive").fill("attack damage");
   await page.getByLabel("Cari passive").press("Enter");
   const hasil = page.getByTestId("hasil-passive");
@@ -85,7 +91,7 @@ test("level lain diketik, dan passive dicari menurut nama", async () => {
   const nama = await satu.getByRole("heading").innerText();
   await satu.getByRole("button", { name: /^Sudah kuambil/ }).click();
   await page.getByText(`Terakhir dicatat: Passive ${nama}, 1 poin`).waitFor();
-  await tenang(page);
+  await siapUbah(page);
   await page.getByRole("button", { name: "Cari" }).click();
   await hasil.getByText("sudah kamu punya").first().waitFor();
   await hasil.getByRole("button", { name: `Sudah kukembalikan ${nama}` }).first().click();

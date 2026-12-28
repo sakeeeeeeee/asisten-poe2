@@ -1,5 +1,20 @@
 # Catatan perubahan
 
+## 0.12.0 (28 Des 2026)
+
+### Baru
+
+- **Passive tree lengkap** di Naik level, digambar dengan gaya batu dan emas. Bisa digeser, diperbesar, dicari, dan setiap passive bisa diklik untuk melihat pengaruhnya ke DPS dan ketahananmu.
+- **Rencana build**: sampai tiga arah untuk 10, 20, atau 40 poin berikutnya, dihitung dari stat karaktermu: Sakit dulu, Dua-duanya, atau Tahan dulu. Setelah dipilih, langkahnya tampil satu per satu di pohon, di Karakterku, dan di penilaian item.
+- Rencana bisa disimpan sebagai `.build` untuk build planner di dalam game.
+- Claude bisa membaca rencanamu. Pasang ulang ekstensinya sekali supaya ia tahu cara memakainya.
+
+### Berubah
+
+- Naik level sekarang dibagi dua: Passive tree, dan Gem dan pindah poin. Daftar "Passive berikutnya" digantikan arah dan pohonnya.
+- Saran yang kamu buka sekarang didahulukan dari hitungan latar, jadi lebih cepat muncul tepat setelah aplikasi dibuka.
+- Saat membaca link build, aplikasi memperkenalkan diri ke pobb.in dan poe2db.tw dengan alamat repo ini.
+
 ## 0.11.0 (28 Des 2026)
 
 ### Baru

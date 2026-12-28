@@ -142,6 +142,18 @@ test("naik_level: sama dengan layarnya, dan menyebut musuhnya", async () => {
   assert.equal((await tanya(app, "naik_level")).sumber.musuh, "monster biasa level 60");
 });
 
+test("naik_level: rencana yang dipilih pemain ikut, dengan angkanya", async () => {
+  const { app } = await siap(dukung(kuat, "Ice Strike", "Rapid Attacks I"));
+  await app.setEnemy("monster");
+  assert.equal((await tanya(app, "naik_level")).isi.rencana, "Pemain belum memilih arah di Naik level.");
+  await app.choosePlan("sakit", 10);
+  const plan = app.view.character!.plan!;
+  const { rencana } = (await tanya(app, "naik_level")).isi;
+  assert.deepEqual([rencana.arah, rencana.poin, rencana.langkah.length], ["Sakit dulu", "0 dari 10", plan.steps.length]);
+  const [satu] = plan.steps;
+  assert.deepEqual(rencana.langkah[0], { nomor: 1, nama: satu.name, poin: satu.nodes.length, efek: satu.stats, dpsSesudahnya: formatNumber(satu.dps!), ketahananSesudahnya: formatNumber(satu.ehp) });
+});
+
 test("cari_data", async () => {
   const { app } = await siap(kuat);
   const { isi } = await tanya(app, "cari_data", { kata: "movement speed", jenis: "stat", untuk: "Boots" });

@@ -29,7 +29,7 @@ export const TOOLS: Tool[] = [
   tool("resource_dan_saran", "Resource dan saran",
     "Currency, essence, dan rune yang dicatat pemain, langkah craft yang disarankan aplikasi dengan biaya dan risikonya, dan apa yang dicari sambil grinding. Peluang tiap stat tidak diketahui. Jangan menyarankan langkah craft yang tidak ada di sini. Harga dari web harus disebut sumber dan tanggalnya."),
   tool("naik_level", "Passive dan support gem berikutnya",
-    "Notable di passive tree yang paling menaikkan nilai per poin dari posisi pemain sekarang (sampai 5 poin jauhnya), support gem yang paling menaikkan skill utamanya, dan gunanya menaikkan level skill gem itu, semuanya dihitung PoB. Hanya satu langkah berikutnya, bukan rencana pohon lengkap. Jangan menyarankan passive atau support yang tidak ada di sini.",
+    "Notable di passive tree yang paling menaikkan nilai per poin dari posisi pemain sekarang (sampai 5 poin jauhnya), support gem yang paling menaikkan skill utamanya, dan gunanya menaikkan level skill gem itu, semuanya dihitung PoB. Kalau pemain sudah memilih arah di Naik level, langkah rencananya ikut: utamakan itu daripada daftar terbaikPerPoin. Jangan menyarankan passive atau support yang tidak ada di sini.",
     { tier: z.int().min(1).max(5).optional().describe("Tier support gem paling tinggi, sama dengan level Uncut Support Gem. Kosong berarti tier tertinggi yang sudah dipakai pemain.") }),
   tool("riwayat", "Riwayat karakter",
     "Versi karakter yang pernah disimpan, yang terbaru dulu: tanggal, level, DPS, life, resist, gear, dan apa yang berubah dari versi sebelumnya.",

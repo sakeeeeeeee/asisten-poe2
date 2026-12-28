@@ -94,6 +94,13 @@ try {
   await settle();
   await shoot("karakterku");
   await tab("Naik level");
+  await page.setViewportSize({ width: Math.max(width, 1440), height: 900 });
+  await page.getByRole("button", { name: /^Pakai arah/ }).click();
+  await page.getByRole("region", { name: "Rencanamu" }).waitFor();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(out, "passive-tree.png") });
+  await page.setViewportSize({ width, height: 800 });
+  await page.getByRole("button", { name: "Gem dan pindah poin" }).click();
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
   await shoot("naik-level");
   await tab("Ubah karakter");

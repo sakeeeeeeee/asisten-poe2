@@ -40,8 +40,9 @@ flowchart LR
 | `app/claude/` | Alat dan jawaban untuk aplikasi Claude, dan isi ekstensinya |
 | `app/assistant.ts` | Seluruh aplikasi tanpa jendela |
 | `app/crafts.ts` | Saran craft di latar belakang |
+| `app/planner.ts` | Isi passive tree dan arah build untuk karakter yang terbuka, dihitung sekali sampai karakternya berubah |
 | `app/main/` | Jendela Electron, clipboard, dan izin untuk layar |
-| `app/ui/` | Layar dan gaya. `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak |
+| `app/ui/` | Layar dan gaya. `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak, `passives/` gambar passive tree |
 | `packaging/tampilan/` | Skrip Blender untuk gambar di `app/ui/assets` dan logonya |
 | `scripts/` | Persiapan, build, paket, gambar dokumentasi, dan ikon |
 | `tests/` | Tes. Namanya menunjukkan bagiannya: `window-*` memakai jendela asli yang tersembunyi |
@@ -62,6 +63,7 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `tradeSlot` | `trade.lua` | Nomor stat dan kategori di situs trade |
 | `levelUp`, `tryLevelUp` | `levelup.lua` | Passive dan support gem yang dekat, level skill gem utama, dan percobaannya |
 | `findPassives` | `levelup.lua` | Passive menurut nama atau efeknya |
+| `passiveTree` | `tree.lua` | Seluruh passive tree: letak, garis, isi, dan yang sudah diambil |
 | `editBuild` | `edit.lua` | Menerapkan perubahan pemain, dan mengembalikan build barunya |
 | `describeBuild`, `findGems` | `edit.lua` | Isi layar Ubah karakter |
 | `startOptions`, `newBuild` | `edit.lua` | Karakter baru |
@@ -69,6 +71,14 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `plannerFile` | `transfer.lua` | Berkas `.build` untuk build planner di game, dibuat modul milik PoB |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
+
+## Passive tree dan arah build
+
+- `core/passive-tree.ts` mencari jalan terpendek seperti PoB. Tesnya membandingkan jarak semua passive dengan milik PoB.
+- `core/build-plan.ts` memilih langkah satu per satu: yang paling menaikkan per poin, dari notable dalam jarak 9 poin dan passive kecil di sebelahnya. Mesin menilai kumpulan passive tanpa membuka ulang build, dan yang dulu kecil nilainya tidak dicoba lagi. Tiga arah untuk 20 poin selesai dalam sekitar 2 detik.
+- Kenaikan diukur dengan logaritma supaya bisa dijumlahkan. Ketahanan adalah rata-rata perubahan max hit dan `TotalEHP`. Bobot setiap arah ada di `thresholds.json`.
+- Rencana yang dipilih tersimpan di karakter (`plan`). `follow()` memeriksa apakah pemain masih mengikutinya; kalau tidak, atau gear dan gem berganti, `assistant.ts` menghitung sisanya lagi.
+- `ui/passives/`: `camera.ts` letak dan zoom, `draw.ts` gambarnya di satu canvas, `tree-view.tsx` mouse dan tombolnya. Tidak ada yang digambar kalau tidak ada yang berubah. Tidak ada gambar milik game.
 
 ## Aturan yang memilih
 

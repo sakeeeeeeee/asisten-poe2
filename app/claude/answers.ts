@@ -4,10 +4,10 @@ import type { Assistant } from "../assistant.ts";
 import { AppError } from "../core/errors.ts";
 import { describeChange } from "../core/history.ts";
 import { uncutName } from "../core/levelup.ts";
-import { describeEnemy, FOCUS_NAMES, formatDate, formatDay, messageFor } from "../core/messages.ts";
+import { describeEnemy, DIRECTION_NAMES, FOCUS_NAMES, formatDate, formatDay, messageFor } from "../core/messages.ts";
 import { formatNumber, percent, signed } from "../core/numbers.ts";
 import type {
-  CharacterView, CompareResult, DataEntry, DataKind, Dps, GearDetail, ItemVerdict, LevelUpPlan, Outcome, PassiveAdvice, SlotResult, SlotVerdict, Stats, Suggestion, SupportAdvice, View, Worth,
+  CharacterView, CompareResult, DataEntry, DataKind, Dps, GearDetail, ItemVerdict, LevelUpPlan, PlanView, Outcome, PassiveAdvice, SlotResult, SlotVerdict, Stats, Suggestion, SupportAdvice, View, Worth,
 } from "../core/types.ts";
 import { type Reply, RULE, type Source, TOOLS, type ToolName } from "./tools.ts";
 
@@ -85,7 +85,7 @@ export class ClaudeReader {
         if (character.isEnemyTooHard)
           throw new Refusal("Pemain belum memilih musuhnya, dan bawaan PoB terlalu kuat untuk levelnya. Minta ia menjawab pertanyaan soal musuh di Karakterku dulu, supaya sarannya tepat.");
         const { passives, onePoint } = answer.plan;
-        return { isi: describeLevelUp(answer.plan), belumDihitung: [...passives, ...(onePoint ? [onePoint] : [])].flatMap(({ name, uncounted }) => uncounted.map((line) => `${name}: ${line}`)) };
+        return { isi: { rencana: describePlan(character.plan), ...describeLevelUp(answer.plan) }, belumDihitung: [...passives, ...(onePoint ? [onePoint] : [])].flatMap(({ name, uncounted }) => uncounted.map((line) => `${name}: ${line}`)) };
       }
       case "riwayat":
         return { isi: describeHistory(character, input.jumlah) };
@@ -293,6 +293,17 @@ function describeHistory({ history }: CharacterView, most: number): object {
 
 const describeWorth = ({ score, durability, dpsChange }: Worth) =>
   ({ nilai: percent(score), ...(dpsChange === null ? {} : { DPS: percent(dpsChange) }), ketahanan: percent(durability) });
+
+/** The direction that the player chose, with what is still to come. */
+function describePlan(plan: PlanView | null): object | string {
+  if (!plan) return "Pemain belum memilih arah di Naik level.";
+  return {
+    arah: DIRECTION_NAMES[plan.direction], poin: `${plan.taken} dari ${plan.points}`,
+    langkah: plan.steps.flatMap(({ name, nodes, stats, dps, ehp, isDone }, i) => (isDone ? [] : [{
+      nomor: i + 1, nama: name, poin: nodes.length, efek: stats, ...(dps === null ? {} : { dpsSesudahnya: formatNumber(dps) }), ketahananSesudahnya: formatNumber(ehp),
+    }])),
+  };
+}
 
 function describeLevelUp({ passives, onePoint, refunds, tried, support, gem: skillGem }: LevelUpPlan): object {
   const passive = ({ name, points, path, stats, perPoint, hasAttributes, ...worth }: PassiveAdvice) => ({

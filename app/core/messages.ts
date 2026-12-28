@@ -1,8 +1,9 @@
 // What the player reads when something does not work: the cause, and what to do next.
 import { AppError } from "./errors.ts";
-import type { Enemy, Focus } from "./types.ts";
+import type { Direction, Enemy, Focus } from "./types.ts";
 
 export const FOCUS_NAMES: Record<Focus, string> = { seimbang: "Seimbang", tahan: "Lebih tahan", sakit: "Lebih sakit" };
+export const DIRECTION_NAMES: Record<Direction, string> = { sakit: "Sakit dulu", dua: "Dua-duanya", tahan: "Tahan dulu" };
 
 const MESSAGES: Record<string, string> = {
   not_an_item: "Teks ini bukan item. Tekan Ctrl+C saat kursor ada di atas item dalam game, lalu coba lagi.",
