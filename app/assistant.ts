@@ -625,11 +625,9 @@ export class Assistant {
   async glance(text: string): Promise<CheckAnswer | null> {
     try {
       const loaded = this.#mustCheck(text);
-      const result = await this.#service.compareQuick(text);
-      if (!result) return null;
-      const matched = needsMatched(this.#judge({ result })) ? await this.#service.compareQuick(text, { matchWorn: true }) : undefined;
-      if (matched === null || this.#loaded !== loaded) return null;
-      return { ok: true, verdict: this.#judge({ result, matched }), result };
+      const evaluation = await this.#compareQuick(text, false);
+      if (!evaluation || this.#loaded !== loaded) return null;
+      return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
     } catch (error) {
       // What has to do with the item itself is final. The rest may work the next time.
       const isAboutItem = error instanceof AppError && ["unknown_base", "not_an_item", "unidentified", "no_build", "no_skill", "no_pob"].includes(error.code);
@@ -657,7 +655,7 @@ export class Assistant {
   /** Puts an item on the shelf, or a new version of it in the place of the old one. */
   shelve(text: string, replaceId?: string): Promise<Answer> {
     return this.#answer(async () => {
-      const evaluation = await this.#evaluate(text, false);
+      const evaluation = await this.#evaluate(text, false, true);
       const characterId = this.#loaded!.id;
       const old = this.#store.state.shelf.find((item) => item.id === replaceId);
       const id = old?.id ?? randomUUID();
@@ -1288,10 +1286,13 @@ export class Assistant {
     return loaded;
   }
 
-  async #evaluate(text: string, later: boolean): Promise<Extract<Evaluation, { result: unknown }>> {
+  /** isQuick: with the fast calculator where that is sure to be right. For the shelf, which would keep the engine busy for seconds. */
+  async #evaluate(text: string, later: boolean, isQuick = false): Promise<Extract<Evaluation, { result: unknown }>> {
     for (let attempt = 0; ; attempt++) {
       const loaded = this.#mustCheck(text);
       try {
+        const quick = isQuick ? await this.#compareQuick(text, later) : null;
+        if (quick && this.#loaded === loaded) return quick;
         const result = await this.#service.compare(text, { later });
         const matched = needsMatched(this.#judge({ result })) ? await this.#service.compare(text, { later, matchWorn: true }) : undefined;
         if (this.#loaded === loaded) return { result, matched };
@@ -1301,6 +1302,15 @@ export class Assistant {
       // The character changed meanwhile: wait for the new one and start again.
       await this.#changes;
     }
+  }
+
+  /** null: the fast calculator is not sure to be right for this item. */
+  async #compareQuick(text: string, later: boolean): Promise<{ result: CompareResult; matched?: CompareResult } | null> {
+    const result = await this.#service.compareQuick(text, { later });
+    if (!result) return null;
+    if (!needsMatched(this.#judge({ result }))) return { result };
+    const matched = await this.#service.compareQuick(text, { later, matchWorn: true });
+    return matched && { result, matched };
   }
 
   #judge({ result, matched }: { result: CompareResult; matched?: CompareResult }): ItemVerdict {
@@ -1320,7 +1330,7 @@ export class Assistant {
         if (!isCurrent()) return;
         const known = this.#evaluations.get(id);
         if (known && !isDue(known)) continue;
-        const evaluation = await this.#evaluate(text, true).catch((error) => ({ note: messageFor(error) }));
+        const evaluation = await this.#evaluate(text, true, true).catch((error) => ({ note: messageFor(error) }));
         if (!isCurrent()) return;
         // Not for an item that the player has changed or removed meanwhile.
         if (this.#store.state.shelf.some((item) => item.id === id && item.text === text)) this.#evaluations.set(id, evaluation);

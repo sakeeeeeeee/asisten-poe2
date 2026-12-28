@@ -49,6 +49,7 @@ Disetujui pemilik di chat ("lanjut dulu aja men").
 - **LEWATI tidak ditawarkan**, supaya menekan dua kali untuk membaca ulang tidak menyimpan barang yang tidak berguna.
 - **Dua tekanan yang sangat cepat juga dihitung**: yang kedua diingat sampai putusannya siap.
 - **Menahan Ctrl+C** membuat game menyalin berulang kali, jadi bisa terbaca sebagai tekanan kedua. Akibatnya hanya satu item tambahan di Rak.
+- **Rak dinilai dengan hitungan cepat**, tanpa dipastikan hitungan penuh, karena 604 item acak tidak pernah berbeda. Dengan data pemilik mesin bebas 4,6 detik setelah aplikasi siap, dulu 7,1, dan nilai ketujuh itemnya sama persis.
 - Di atas jendela tiruan dengan salinan data pemilik: Rak bertambah dari 7 ke 8, dengan dua kali baca untuk dua tekanan.
 
 ## Terbukti

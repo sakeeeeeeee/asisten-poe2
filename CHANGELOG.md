@@ -6,6 +6,10 @@
 
 - **Simpan ke Rak dari dalam game**: tekan Ctrl+C sekali lagi di item yang sama selama kotak putusannya masih tampil. Yang putusannya LEWATI tidak ditawarkan, dan item yang sudah ada di Rak tidak disimpan dua kali.
 
+### Berubah
+
+- Rak dinilai dengan hitungan cepat juga, jadi mesinnya bebas lebih cepat setelah aplikasi dibuka dan setelah karaktermu berubah.
+
 ## 0.16.1 (29 Des 2026)
 
 ### Berubah
