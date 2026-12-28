@@ -16,15 +16,27 @@ type Props = { character: CharacterView; text: string; setText: (text: string) =
 export function CheckScreen({ character, text, setText, setTrial }: Props) {
   const [answer, setAnswer] = useState<CheckAnswer | null>(null);
   const [isBusy, setBusy] = useState(false);
+  /** The answer on the screen is of the full calculation. */
+  const [isSure, setSure] = useState(true);
   const ticket = useRef(0);
 
   const check = async () => {
     const mine = ++ticket.current;
     setBusy(true);
+    setSure(false);
+    // What is known at once is there while the rest is worked out. It is nearly always the same.
+    const soon = await api.glance(text).catch(() => null);
+    if (mine !== ticket.current) return;
+    if (soon) {
+      setBusy(false);
+      setAnswer(soon);
+      if (!soon.ok) return setSure(true);
+    }
     const answer = await api.check(text).catch((): CheckAnswer => ({ ok: false, message: "Ada yang tidak beres di aplikasi ini. Coba lagi." }));
     // The player may have pasted another item meanwhile.
     if (mine !== ticket.current) return;
     setBusy(false);
+    setSure(true);
     setAnswer(answer);
   };
 
@@ -72,6 +84,7 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
         {!isBusy && !answer && !text.trim() && (
           <div class="card"><b>Belum ada item</b><p>Di game, arahkan kursor ke item, tekan Ctrl+C, lalu kembali ke sini. Kotaknya terisi sendiri.</p></div>
         )}
+        {good && !isSure && <p class="dim small sure">Memastikan dengan hitungan penuh…</p>}
         {good && <Result key={text} {...good} slot={slot} setPlace={setPlace} character={character} text={text} />}
       </div>
       {!isBusy && answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}

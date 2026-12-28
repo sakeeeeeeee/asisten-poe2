@@ -18,6 +18,7 @@ type Options = {
   /** Where the Lua of the watcher comes from, or null while there is none. */
   pobDir: () => string | null;
   check: (text: string) => Promise<CheckAnswer>;
+  glance: (text: string) => Promise<CheckAnswer | null>;
   onView: (view: QuickView) => void;
   /** For the tests: nothing appears on the screen. */
   isHidden: boolean;
@@ -46,7 +47,7 @@ export class QuickBoxes {
   constructor(options: Options) {
     this.#options = options;
     this.#choice = options.choice;
-    this.#verdict = new QuickVerdict({ read: async () => clipboard.readText(), check: options.check, show: (box) => void this.#show(box) });
+    this.#verdict = new QuickVerdict({ read: async () => clipboard.readText(), check: options.check, glance: options.glance, show: (box) => void this.#show(box) });
     this.update();
   }
 

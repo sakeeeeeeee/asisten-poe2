@@ -116,6 +116,50 @@ test("salinan di program lain membuat item yang menunggu dilupakan", async () =>
   assert.equal(k.dibaca, 1);
 });
 
+/** The same with an engine that also answers at once, or says that it is not sure. */
+function siapCepat(segera: (text: string) => CheckAnswer | null, waits = 40) {
+  const k = { isi: ringFire30, segera: 0, dihitung: 0, kotak: [] as QuickBox[], penuh: jawaban([slot()]) };
+  const kilat = new QuickVerdict({
+    read: async () => k.isi, glance: async (text) => (k.segera++, segera(text)), check: async () => (k.dihitung++, k.penuh), show: (box) => k.kotak.push(box), waits,
+  });
+  return { k, kilat };
+}
+
+test("putusan langsung tampil tanpa Menghitung, dan hitungan penuh yang sama tidak mengulang kotaknya", async () => {
+  const { k, kilat } = siapCepat(() => jawaban([slot()]));
+  await kilat.copied();
+  assert.deepEqual([k.kotak.map(({ kind }) => kind), k.segera, k.dihitung], [["verdict"], 1, 1]);
+});
+
+test("hitungan penuh yang berbeda menggantikan putusannya", async () => {
+  const { k, kilat } = siapCepat(() => jawaban([slot({ score: 1 })]));
+  await kilat.copied();
+  assert.deepEqual(k.kotak.map((box) => box.kind === "verdict" && box.gain), ["+1,0%", "+5,8%"]);
+});
+
+test("kalau tidak yakin, kotaknya menghitung dulu seperti biasa", async () => {
+  const { k, kilat } = siapCepat(() => null);
+  await kilat.copied();
+  assert.deepEqual([k.kotak.map(({ kind }) => kind), k.dihitung], [["busy", "verdict"], 1]);
+});
+
+test("item yang tidak bisa dicek langsung dijelaskan, tanpa dihitung lagi", async () => {
+  const { k, kilat } = siapCepat(() => ({ ok: false, message: "PoB belum mengenal jenis item ini." }));
+  await kilat.copied();
+  assert.deepEqual([k.kotak.map(({ kind }) => kind), k.dihitung], [["note"], 0]);
+});
+
+test("item berikutnya tidak menunggu hitungan penuh yang belum dimulai", async () => {
+  const { k, kilat } = siapCepat((text) => jawaban([slot({ reasons: [text.split("\n")[2]] })]), 200);
+  const pertama = kilat.copied();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  k.isi = item("Berikutnya");
+  await kilat.copied();
+  await pertama;
+  assert.deepEqual(k.kotak.slice(0, 2).map((box) => box.kind === "verdict" && box.reasons[0]), ["Cinder Coil", "Berikutnya"]);
+  assert.equal(k.dihitung, 1, "hanya yang terakhir yang dipastikan");
+});
+
 test("clipboard yang tidak bisa dibaca dan hitungan yang gagal tidak menghentikan yang berikutnya", async () => {
   const kotak: QuickBox[] = [];
   let ke = 0;

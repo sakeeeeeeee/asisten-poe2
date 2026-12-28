@@ -132,6 +132,7 @@ function openWindow(assistant: Assistant): void {
     // The one of the app itself never changes. While developing there is none.
     pobDir: () => (existsSync(BUNDLED) ? BUNDLED : assistant.engineDir),
     check: (text) => assistant.check(text),
+    glance: (text) => assistant.glance(text),
     onView: (view) => webContents.send("quick", view),
   });
   const stop = assistant.onChange((view) => {

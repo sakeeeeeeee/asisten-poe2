@@ -616,9 +616,32 @@ export class Assistant {
       const evaluation = await this.#evaluate(text, later);
       return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
     } catch (error) {
-      if (error instanceof AppError && error.code === "unknown_base" && isGear(text)) this.#hasUnknown = true;
+      this.#noticeUnknown(error, text);
       return { ok: false, message: messageFor(error) };
     }
+  }
+
+  /** The verdict at once, for while `check` works it out in full. null: that is not sure to be right, or the character is changing. */
+  async glance(text: string): Promise<CheckAnswer | null> {
+    try {
+      const loaded = this.#mustCheck(text);
+      const result = await this.#service.compareQuick(text);
+      if (!result) return null;
+      const matched = needsMatched(this.#judge({ result })) ? await this.#service.compareQuick(text, { matchWorn: true }) : undefined;
+      if (matched === null || this.#loaded !== loaded) return null;
+      return { ok: true, verdict: this.#judge({ result, matched }), result };
+    } catch (error) {
+      // What has to do with the item itself is final. The rest may work the next time.
+      const isAboutItem = error instanceof AppError && ["unknown_base", "not_an_item", "unidentified", "no_build", "no_skill", "no_pob"].includes(error.code);
+      if (!isAboutItem) return null;
+      this.#noticeUnknown(error, text);
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Gear that this PoB does not know says that the game is newer. */
+  #noticeUnknown(error: unknown, text: string): void {
+    if (error instanceof AppError && error.code === "unknown_base" && isGear(text)) this.#hasUnknown = true;
   }
 
   /** Everything that is on the gear. */
@@ -1254,14 +1277,20 @@ export class Assistant {
   }
 
   /** Compares the item, and once more with the quality and runes of the worn one when that can matter. */
+  /** The character to check this item with, or an error that says why that is not possible. */
+  #mustCheck(text: string): Loaded {
+    const loaded = this.#loaded;
+    if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+    if (!loaded) throw new AppError("no_build", "no character is loaded");
+    if (loaded.question === "first" || loaded.question === "missing") throw new AppError("no_skill", "the skill is not confirmed");
+    if (!looksLikeItem(text)) throw new AppError("not_an_item", "the text is not an item");
+    if (isUnidentified(text)) throw new AppError("unidentified", "the item has no mods yet");
+    return loaded;
+  }
+
   async #evaluate(text: string, later: boolean): Promise<Extract<Evaluation, { result: unknown }>> {
     for (let attempt = 0; ; attempt++) {
-      const loaded = this.#loaded;
-      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
-      if (!loaded) throw new AppError("no_build", "no character is loaded");
-      if (loaded.question === "first" || loaded.question === "missing") throw new AppError("no_skill", "the skill is not confirmed");
-      if (!looksLikeItem(text)) throw new AppError("not_an_item", "the text is not an item");
-      if (isUnidentified(text)) throw new AppError("unidentified", "the item has no mods yet");
+      const loaded = this.#mustCheck(text);
       try {
         const result = await this.#service.compare(text, { later });
         const matched = needsMatched(this.#judge({ result })) ? await this.#service.compare(text, { later, matchWorn: true }) : undefined;

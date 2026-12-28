@@ -85,6 +85,11 @@ export class EngineService {
     });
   }
 
+  /** The same at once, or null when PoB's fast calculator is not sure to be right for this item. */
+  compareQuick(text: string, options: { matchWorn?: boolean } = {}): Promise<CompareResult | null> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "compareItem", { text, matchWorn: options.matchWorn, quick: true }) });
+  }
+
   skillDps(): Promise<SkillDps[]> {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "skillDps") });
   }

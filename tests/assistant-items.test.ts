@@ -6,7 +6,7 @@ import type { CheckAnswer } from "../app/core/types.ts";
 import { clipboardItem } from "../app/core/item-text.ts";
 import { hashFiles, sampai, useKomputer } from "./assistant-helpers.ts";
 import { kuat, pakai, reference, referensi, ubahPlayerStat } from "./fixtures/builds.ts";
-import { bow, flask, flaskBagus, helmQuality10DenganRune, helmSoketKosong, jewel, ringBaseNgawur, ringFire30 } from "./fixtures/items.ts";
+import { bow, flask, flaskBagus, helmQuality10DenganRune, helmSoketKosong, helmTanpaQuality, jewel, mace, quarterstaff, ringBaseNgawur, ringFire30 } from "./fixtures/items.ts";
 import { POB_DIR } from "./paths.ts";
 
 const { siap } = useKomputer();
@@ -131,4 +131,18 @@ test("jewel dan flask bisa disimpan di Rak, dan dinilai lagi saat karakternya be
   await sampai(app, (v) => v.shelf[0].verdict?.slots[0]?.verdict === "TERGANTUNG" && !v.busy);
   assert.ok(app.view.craft.status !== "busy" || (await app.idle(), true));
   assert.equal(app.view.craft.problem, null);
+});
+
+test("putusan seketika sama dengan putusan penuh, juga untuk item yang belum diberi quality dan rune", async () => {
+  const { app } = await siap(kuat);
+  for (const item of [ringFire30, flask, helmTanpaQuality, quarterstaff]) {
+    const segera = await app.glance(item);
+    if (segera) assert.deepEqual(segera, await app.check(item));
+  }
+  assert.ok(await app.glance(ringFire30), "ring biasa dijawab seketika");
+  assert.deepEqual(await app.glance(ringBaseNgawur), await app.check(ringBaseNgawur));
+  assert.equal(await app.glance(mace), null, "senjata jenis lain");
+  // While the character changes there is nothing to compare with.
+  const [segera] = await Promise.all([app.glance(ringFire30), app.edit([{ level: 61 }], "Naik")]);
+  assert.ok(segera === null || segera.ok);
 });
