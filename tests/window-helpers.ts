@@ -33,6 +33,8 @@ export function useJendela(program: { executablePath: string; args: string[] } =
     });
     terbuka.push(app);
     const page = await app.firstWindow();
+    // Movement has a test of its own.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     page.setDefaultTimeout(15_000);
     await page.locator("main[data-ready=true]").waitFor();
     return { app, page, k };
@@ -64,5 +66,25 @@ export async function salinLaluBuka({ app }: Jendela, isi: string) {
   }, isi);
 }
 export const pilihTab = (page: Page, tab: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}`) }).click();
+/** The column with the character, next to every screen. */
+export const kolom = (page: Page) => page.getByRole("complementary", { name: "Karaktermu" });
 export const kotak = (page: Page) => page.getByLabel("Teks item");
 export const putusan = (page: Page) => page.getByTestId("putusan");
+
+/** What cannot be used in a window of this size, also in the column of the character: no name, cut off, or too small. */
+export async function masalah(page: Page): Promise<string[]> {
+  const rincian = page.getByRole("button", { name: "Rincian karakter" });
+  if (await rincian.isVisible() && (await rincian.getAttribute("aria-expanded")) === "false") await rincian.click();
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("button, input, select, textarea, td, dd, li, p, h3")].filter((el) => el.checkVisibility()).flatMap((el) => {
+      const isControl = el.matches("button, input, select, textarea");
+      const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
+      // The whole line of a radio button or a checkbox can be clicked.
+      const { width, height, right } = (el.matches("[type=radio], [type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
+      return [
+        ...(nama?.trim() || !isControl ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
+        ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
+        ...(isControl && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
+      ];
+    }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
+}

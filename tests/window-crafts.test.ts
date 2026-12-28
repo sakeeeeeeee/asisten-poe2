@@ -6,7 +6,7 @@ import type { Page } from "playwright-core";
 import { bundledRules } from "../app/core/craft-rules.ts";
 import { kuat, pakai } from "./fixtures/builds.ts";
 import { helmSoketKosong, ringFire30, ringImpor } from "./fixtures/items.ts";
-import { type Jendela, pilihTab, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
+import { masalah, pilihTab, salinLaluBuka, teks, type Jendela, useJendela } from "./window-helpers.ts";
 
 const { buka, siap } = useJendela();
 
@@ -153,17 +153,6 @@ test("item yang tidak terbaca disebut, dan semuanya bisa dipakai di jendela semp
   await page.getByRole("button", { name: "Lihat sumber" }).click();
   for (const [width, height] of [[480, 600], [1100, 800]]) {
     await page.setViewportSize({ width, height });
-    const masalah = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("button, input, select, td, dd, h3")].flatMap((el) => {
-        const { width, height, right } = (el.matches("[type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
-        const isControl = el.matches("button, input, select");
-        const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
-        return [
-          ...(nama?.trim() ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
-          ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
-          ...(isControl && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
-        ];
-      }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
-    assert.deepEqual(masalah, [], `${width} px`);
+    assert.deepEqual(await masalah(page), [], `${width} px`);
   }
 });

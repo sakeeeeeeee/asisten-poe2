@@ -266,5 +266,5 @@ export function Dots({ points, isLit = false }: { points: number; isLit?: boolea
 /** The name of an item as in the game: its own name, and under it what it is. */
 export function ItemName({ name }: { name: string }) {
   const at = name.lastIndexOf(", ");
-  return at < 0 ? <>{name}</> : <>{name.slice(0, at)}<small>{name.slice(at + 2)}</small></>;
+  return at < 0 ? <>{name}</> : <>{name.slice(0, at)}{" "}<small>{name.slice(at + 2)}</small></>;
 }

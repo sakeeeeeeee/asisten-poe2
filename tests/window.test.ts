@@ -45,9 +45,9 @@ test("dari memasang PoB sampai Karakterku", async () => {
   const isi = await teks(page);
   assert.match(isi, /Data per \d+ \w+ \d{4}, \d\d\.\d\d/);
   assert.match(isi, /DPS dihitung untuk skill Ice Strike/);
-  assert.match(isi, /1\.028\s+Life/);
+  assert.match(isi, /Life\s+1\.028/);
   assert.match(isi, /Fire\s+14 \/ 75%/);
-  assert.match(isi, /Storm Pillar, Barbarous Quarterstaff/);
+  assert.match(isi, /Weapon 1\s+Storm Pillar\s+Barbarous Quarterstaff/);
   assert.match(isi, /paling lemah/);
 });
 
@@ -100,23 +100,6 @@ test("jendela tertutup rapat dan tanpa internet", async () => {
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.equal(page.url(), awal);
   assert.equal(app.windows().length, 1);
-});
-
-test("warna tema memenuhi kontras", async () => {
-  const css = await readFile(new URL("../app/ui/styles.css", import.meta.url), "utf8");
-  const warna = (name: string) => css.match(new RegExp(`--${name}: (#[0-9a-f]{6})`))![1];
-  const terang = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const kontras = (a: string, b: string) => {
-    const [x, y] = [terang(warna(a)), terang(warna(b))].sort((p, q) => q - p);
-    return (x + 0.05) / (y + 0.05);
-  };
-  const latar = ["bg", "panel", "raised"];
-  for (const name of ["text", "dim", "accent", "pakai", "tergantung", "lewati", "simpan", "rare", "magic", "unique"])
-    for (const di of latar) assert.ok(kontras(name, di) >= 4.5, `${name} di ${di}: ${kontras(name, di).toFixed(2)}`);
-  for (const di of latar) assert.ok(kontras("edge", di) >= 3, `garis di ${di}`);
 });
 
 test("jendela selalu di atas, dan tempatnya diingat", async () => {

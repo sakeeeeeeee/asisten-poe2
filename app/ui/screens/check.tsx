@@ -1,12 +1,13 @@
 // Cek item: judges the item that the player copied in the game.
-import { useEffect, useRef, useState } from "preact/hooks";
-import { looksLikeItem } from "../../core/item-text.ts";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { itemLines, looksLikeItem } from "../../core/item-text.ts";
 import { FOCUS_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, CheckAnswer, CompareResult, Focus, ItemVerdict, SlotResult, SlotVerdict } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { Did } from "../changes.tsx";
-import { ErrorText, useAnswer } from "../parts.tsx";
+import { fall, play } from "../motion.tsx";
+import { ErrorText, ItemName, useAnswer } from "../parts.tsx";
 import type { Trial } from "../side.tsx";
 
 type Props = { character: CharacterView; text: string; setText: (text: string) => void; setTrial: (trial: Trial | null) => void };
@@ -37,6 +38,17 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
     return () => void ticket.current++;
   }, [text, character.id, character.savedAt, character.focus, character.enemy, JSON.stringify(character.skill), character.skillQuestion]);
 
+  // The column of the character shows what it would be, until the item is gone.
+  const [place, setPlace] = useState<string | null>(null);
+  const good = answer?.ok && !isBusy ? answer : null;
+  const slot = good?.verdict.slots.find((one) => one.slot === place) ?? good?.verdict.slots[0];
+  const tried = slot && hasScore(slot) ? good!.result.slots.find((one) => one.slot === slot.slot) : undefined;
+  useEffect(() => {
+    if (tried) setTrial({ who: `Kalau dipasang di ${tried.slot}`, stats: tried.after, dps: tried.dps.after });
+    else if (!isBusy) setTrial(null);
+  }, [tried, isBusy]);
+  useEffect(() => () => setTrial(null), []);
+
   return (
     <>
       <div class="row">
@@ -48,7 +60,7 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
         </label>
       </div>
       <label class="title" for="item-text">Teks item</label>
-      <textarea id="item-text" value={text} spellcheck={false} onInput={(e) => setText(e.currentTarget.value)} />
+      <textarea id="item-text" class={answer?.ok ? "known" : undefined} value={text} spellcheck={false} onInput={(e) => setText(e.currentTarget.value)} />
       <div class="row" style={{ marginTop: "8px" }}>
         <button disabled={isBusy || !text.trim()} onClick={check}>Nilai item</button>
         {text && <button class="link" onClick={() => setText("")}>Kosongkan</button>}
@@ -59,34 +71,63 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
         {!isBusy && !answer && !text.trim() && (
           <div class="card"><b>Belum ada item</b><p>Di game, arahkan kursor ke item, tekan Ctrl+C, lalu kembali ke sini. Kotaknya terisi sendiri.</p></div>
         )}
-        {!isBusy && answer?.ok && <Result key={text} {...answer} character={character} text={text} />}
+        {good && <Result key={text} {...good} slot={slot} setPlace={setPlace} character={character} text={text} />}
       </div>
       {!isBusy && answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}
     </>
   );
 }
 
-function Result({ verdict, result, character, text }: { verdict: ItemVerdict; result: CompareResult; character: CharacterView; text: string }) {
+/** More lines than this are in the text box. */
+const LINES = 9;
+
+type ResultProps = { verdict: ItemVerdict; result: CompareResult; slot: SlotVerdict | undefined; setPlace: (slot: string) => void; character: CharacterView; text: string };
+
+function Result({ verdict, result, slot, setPlace, character, text }: ResultProps) {
   const [isOpen, setOpen] = useState(false);
   const [isSaved, setSaved] = useState(false);
   const [error, run, isBusy] = useAnswer();
-  const [best] = verdict.slots;
-  if (!best) return <div class="card"><b class={verdict.rarity}>{verdict.itemName}</b><p>{verdict.noSlot}</p></div>;
-  return (
-    <div class="card result">
-      <div class="row">
-        <span class={`verdict ${best.verdict}`} data-testid="putusan">{verdictText(best)}</span>
-        <span>
-          di {best.replaces ? <><b>{best.slot}</b>, mengganti {best.replaces}</> : <><b>{best.slot}</b>, yang masih kosong</>}
-        </span>
-        {hasScore(best) && <span class="dim num end" data-testid="nilai">Nilai {percent(best.score)}</span>}
+  const land = useRef<HTMLDivElement>(null);
+  const stamp = useRef<HTMLSpanElement>(null);
+  // It falls down like loot. Only what is worth picking up gets the light and the blow.
+  useLayoutEffect(() => {
+    if (!land.current) return;
+    void fall(land.current.querySelector(".plate")!);
+    if (slot?.verdict !== "PAKAI") return;
+    void play(land.current.querySelector(".beam")!, [{ opacity: 0, transform: "scaleY(0)" }, { opacity: 0.9, transform: "none", offset: 0.22 }, { opacity: 0, transform: "none" }], 1100, { delay: 180, easing: "ease-out" });
+    void play(stamp.current!, [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], 170, { delay: 300, easing: "cubic-bezier(.5,0,.8,.5)" });
+  }, []);
+  const lines = itemLines(text);
+  const item = (
+    <div class="land" ref={land}>
+      <i class="beam" />
+      <div class={`plate ${verdict.rarity} ${slot?.verdict === "LEWATI" ? "dull" : ""}`}>
+        <ItemName name={verdict.itemName} />
+        {lines.length > 0 && <ul>{lines.slice(0, LINES).map((line, index) => <li key={index}>{line}</li>)}{lines.length > LINES && <li>dan {lines.length - LINES} baris lagi</li>}</ul>}
       </div>
-      <div class={`name ${verdict.rarity}`}>{verdict.itemName}</div>
-      <ul class="num" data-testid="alasan">{best.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-      {best.notes.length > 0 && <div class="notes small">{best.notes.map((note) => <p key={note}>{note}</p>)}</div>}
+    </div>
+  );
+  if (!slot) return <div class="result">{item}<p>{verdict.noSlot}</p></div>;
+  return (
+    <div class="result">
+      <div class="verdict-row">
+        <span ref={stamp} class={`stamp ${slot.verdict}`} data-testid="putusan">{verdictText(slot)}</span>
+        {hasScore(slot) && <span class={`gain num ${slot.score < 0 ? "low" : ""}`} data-testid="nilai"><small>Nilai</small> {percent(slot.score)}</span>}
+        <span class="where">
+          di {slot.replaces ? <><b>{slot.slot}</b>, mengganti {slot.replaces}</> : <><b>{slot.slot}</b>, yang masih kosong</>}
+        </span>
+      </div>
+      {verdict.slots.length > 1 && (
+        <div class="slots" role="group" aria-label="Slot yang dilihat">
+          {verdict.slots.map((one) => <button key={one.slot} aria-pressed={one === slot} onClick={() => setPlace(one.slot)}>{one.slot}: {hasScore(one) ? percent(one.score) : verdictText(one)}</button>)}
+        </div>
+      )}
+      {item}
+      <ul class="num reasons" data-testid="alasan">{slot.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+      {slot.notes.length > 0 && <div class="notes small">{slot.notes.map((note) => <p key={note}>{note}</p>)}</div>}
       <div class="row">
-        {verdict.slots.filter(canWear).map(({ slot }) => (
-          <Did key={slot} changes={[{ wear: text, place: slot }]} what={`${verdict.itemName} dipakai di ${slot}`}>Sudah kupakai di {slot}</Did>
+        {verdict.slots.filter(canWear).map(({ slot: name }) => (
+          <Did key={name} isMain={name === slot.slot && slot.verdict === "PAKAI"} changes={[{ wear: text, place: name }]} what={`${verdict.itemName} dipakai di ${name}`}>Sudah kupakai di {name}</Did>
         ))}
         {isSaved ? <span>Tersimpan di Rak.</span>
           : <button disabled={isBusy} onClick={async () => setSaved(await run(() => api.shelve(text)))}>Simpan ke Rak</button>}

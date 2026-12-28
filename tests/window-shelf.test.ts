@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { kuat } from "./fixtures/builds.ts";
-import { helmQuality10, helmTanpaQuality, ringFire30 } from "./fixtures/items.ts";
-import { pilihTab, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
+import { flask, flaskBagus, helmQuality10, helmTanpaQuality, jewel, mace, ringFire30 } from "./fixtures/items.ts";
+import { masalah, pilihTab, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
 
 const { buka, siap } = useJendela();
 
@@ -42,6 +42,18 @@ test("simpan ke Rak, ganti versi, hapus dengan konfirmasi", async () => {
 
   await jendela.app.close();
   assert.equal(await (await buka(k)).page.getByTestId("rak-item").count(), 0);
+});
+
+test("di Rak yang bisa dipakai di atas, dan yang dilewati di bawah dan redup", async () => {
+  const { page } = await siap(kuat);
+  for (const item of [mace, jewel, ringFire30, flask, flaskBagus, helmTanpaQuality]) await page.evaluate((item) => (window as any).assistant.shelve(item), item);
+  await pilihTab(page, "Rak");
+  await page.waitForFunction(() => !document.querySelector("nav [role=status]")?.textContent);
+  const baris = await page.getByTestId("rak-item").evaluateAll((all) => all.map((el) => [/PAKAI|TERGANTUNG|SIMPAN|LEWATI/.exec(el.textContent!)?.[0] ?? "", el.classList.contains("faded")] as const));
+  const urutan = ["PAKAI", "TERGANTUNG", "SIMPAN", "", "LEWATI"];
+  assert.deepEqual(baris.map(([putusan]) => putusan), baris.map(([putusan]) => putusan).sort((a, b) => urutan.indexOf(a) - urutan.indexOf(b)));
+  assert.ok(new Set(baris.map(([putusan]) => putusan)).size >= 3, baris.join("|"));
+  assert.ok(baris.every(([putusan, redup]) => redup === (putusan === "LEWATI")), baris.join("|"));
 });
 
 test("resource diisi per league dan tetap ada setelah dibuka lagi", async () => {
@@ -110,18 +122,7 @@ test("setiap kontrol punya nama, dan tidak ada yang terpotong di jendela sempit"
     await page.setViewportSize({ width, height });
     for (const tab of ["Karakterku", "Cek item", "Rak", "Resource", "Tanya Claude"]) {
       await pilihTab(page, tab);
-      const masalah = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>("button, input, select, textarea")].flatMap((el) => {
-          const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
-          // The whole line of a radio button or a checkbox can be clicked.
-          const { width, height, right } = (el.matches("[type=radio], [type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
-          return [
-            ...(nama?.trim() ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
-            ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
-            ...(width < 24 || height < 24 ? [`terlalu kecil: ${nama}`] : []),
-          ];
-        }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
-      assert.deepEqual(masalah, [], `${tab} di ${width} px`);
+      assert.deepEqual(await masalah(page), [], `${tab} di ${width} px`);
     }
   }
 });

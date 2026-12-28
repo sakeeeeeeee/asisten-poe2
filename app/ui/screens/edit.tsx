@@ -120,7 +120,7 @@ function Skill({ skill: { group, name, level, maxLevel, isMain, supports }, nth 
   return (
     <article class="card tight" data-skill={name}>
       <div class="row">
-        <h3>{name}</h3>
+        <h3 class="plate gem">{name}</h3>
         {maxLevel === null ? <span class="chip">dari item atau senjata</span> : (
           <label class="row small dim">Level
             <Choice value={level} label={`Level ${name}`} options={Array.from({ length: maxLevel }, (_, i) => ({ value: i + 1, text: String(i + 1) }))}

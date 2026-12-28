@@ -20,3 +20,17 @@ export function itemName(text: string): string {
   const end = lines.findIndex((line, index) => index >= start && line.startsWith("---"));
   return lines.slice(start, end < 0 ? start + 2 : end).join(", ");
 }
+
+/** What the item does, line by line, without what the game says about the mods and how high they can be. */
+export function itemLines(text: string): string[] {
+  const parts = text.split(/\r?\n-{4,}\r?\n/);
+  const start = parts.findIndex((part) => /^Item Level: /m.test(part));
+  if (start < 0) return [];
+  const isAdvanced = /^\{ /m.test(text);
+  return parts.slice(start + 1)
+    // What is left at the end of a unique item is its story.
+    .filter((part) => (isAdvanced ? /^\{ /m.test(part) : !/^Rarity: Unique/m.test(text) || /\d/.test(part)))
+    .flatMap((part) => part.split(/\r?\n/))
+    .filter((line) => line.trim() && !/^\{ |^\(.*\)$|^Note: /.test(line))
+    .map((line) => line.replace(/(\d)\([\d.–-]+\)/g, "$1").replace(/ \((implicit|enchant|rune|crafted|fractured|desecrated)\)$/, "").trim());
+}

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { kuat, reference } from "./fixtures/builds.ts";
-import { ringDenganBarisNgawur, ringFire30 } from "./fixtures/items.ts";
-import { kotak, pilihTab, putusan, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
+import { jewel, ringDenganBarisNgawur, ringFire30 } from "./fixtures/items.ts";
+import { kolom, kotak, pilihTab, putusan, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
 
 const { siap } = useJendela();
 
@@ -62,7 +62,50 @@ test("fokus diganti: nilai dihitung ulang", async () => {
     const el = document.querySelector("[data-testid=nilai]");
     return el !== null && el.textContent!.trim() !== lama;
   }, seimbang);
-  assert.match(await nilai(), /^Nilai [+−]?\d+,\d%$/);
+  assert.match(await nilai(), /^Nilai\s+[+−]?\d+,\d%$/);
+});
+
+test("kolom karakter menunjukkan angka dengan item yang dicoba, dan kembali setelahnya", async () => {
+  const { page } = await siap(kuat);
+  await page.waitForFunction(() => !document.querySelector("nav [role=status]")?.textContent);
+  const semula = await kolom(page).innerText();
+  assert.match(semula, /Fire\s+14 \/ 75%/);
+  const coba = async (item: string) => {
+    await kotak(page).fill(item);
+    await page.getByRole("heading", { name: "Cek item" }).waitFor();
+    await page.locator(".result").waitFor();
+  };
+  await pilihTab(page, "Cek item");
+  await coba(ringFire30);
+  const slot = /di (Ring [12])/.exec(await page.locator(".verdict-row").innerText())![1];
+  const lain = slot === "Ring 1" ? "Ring 2" : "Ring 1";
+  // Fire goes from 14 to 19 in Ring 1 and to 22 in Ring 2, like in the table with every slot.
+  const sampai = (pola: RegExp) => page.waitForFunction(({ source }) => new RegExp(source).test(document.querySelector<HTMLElement>(".side")!.innerText), { source: pola.source });
+  const kembali = async (kapan: string) => {
+    await page.waitForFunction((semula) => document.querySelector<HTMLElement>(".side")!.innerText === semula, semula).catch(() => {});
+    assert.equal(await kolom(page).innerText(), semula, kapan);
+  };
+  const fire = { "Ring 1": /Fire\s+14\s+menjadi\s+19 \/ 75%/, "Ring 2": /Fire\s+14\s+menjadi\s+22 \/ 75%/ } as Record<string, RegExp>;
+  await sampai(new RegExp(`Kalau dipasang di ${slot}`));
+  assert.match(await kolom(page).innerText(), fire[slot]);
+  assert.doesNotMatch(await kolom(page).innerText(), /Di panel Skills game/, "tidak ada datanya untuk item yang belum dipakai");
+
+  await page.getByRole("group", { name: "Slot yang dilihat" }).getByRole("button", { name: new RegExp(`^${lain}`) }).click();
+  await sampai(new RegExp(`Kalau dipasang di ${lain}`));
+  assert.match(await kolom(page).innerText(), fire[lain]);
+  assert.match(await page.locator(".verdict-row").innerText(), new RegExp(`di ${lain}`));
+
+  await page.getByRole("button", { name: "Kosongkan" }).click();
+  await kembali("dikosongkan");
+  await coba(ringFire30);
+  await pilihTab(page, "Rak");
+  await kembali("layar ditinggalkan");
+  // Straight from an item with a slot to one without.
+  await pilihTab(page, "Cek item");
+  await page.locator(".verdict-row").waitFor();
+  await kotak(page).fill(jewel);
+  await page.getByText("belum punya Jewel Socket yang diambil").waitFor();
+  await kembali("item tanpa slot");
 });
 
 test("efek yang tidak terbaca disebut", async () => {

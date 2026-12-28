@@ -11,7 +11,7 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
   const { page } = await siap(rendah);
   await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").waitFor();
   assert.match(await teks(page), /PoB menganggap musuhmu Pinnacle boss level 82, dengan 50% resistance\. Kamu level 18/);
-  const dps = async () => Number(/([\d.]+)\s+DPS dihitung untuk skill Ice Strike/.exec(await teks(page))![1].replaceAll(".", ""));
+  const dps = async () => Number(/([\d.]+)\s+DPS\n/.exec(await teks(page))![1].replaceAll(".", ""));
   const semula = await dps();
   const panel = async () => /Di panel Skills game: sekitar ([\d.]+)\./.exec(await teks(page))?.[1];
   const diGame = await panel();
@@ -23,11 +23,11 @@ test("musuh yang terlalu kuat ditawarkan ganti, lalu angkanya ikut", async () =>
   await page.getByRole("button", { name: "Pakai monster level 18" }).click();
   await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").waitFor({ state: "detached" });
   assert.equal(await page.getByLabel("Dihitung melawan").inputValue(), "monster");
-  await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS dihitung/.exec(document.body.innerText)![1].replaceAll(".", "")) > n, semula);
+  await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS\n/.exec(document.body.innerText)![1].replaceAll(".", "")) > n, semula);
   assert.equal(await panel(), diGame, "tidak tergantung musuhnya");
   await berikutnya.getByRole("button").first().waitFor();
   await page.getByLabel("Dihitung melawan").selectOption("pob");
-  await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS dihitung/.exec(document.body.innerText)![1].replaceAll(".", "")) === n, semula);
+  await page.waitForFunction((n) => Number(/([\d.]+)\s+DPS\n/.exec(document.body.innerText)![1].replaceAll(".", "")) === n, semula);
   assert.equal(await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").count(), 0, "sudah dijawab, jadi tidak ditanya lagi");
 });
 
@@ -58,7 +58,7 @@ test("Naik level: passive dan support dengan angka, jalur, dan tier", async () =
   assert.match(await teks(page), /Ice Strike sudah level 13, yang tertinggi untuk karaktermu sekarang\. Level 14 butuh karakter level 58\./);
   const kartu = page.getByRole("article");
   assert.ok((await kartu.count()) >= 2);
-  for (const isi of await kartu.allInnerTexts()) if (!isi.startsWith("Ice Strike\n")) assert.match(isi, /Nilai \+\d+,\d%/);
+  for (const isi of await kartu.allInnerTexts()) if (!isi.startsWith("Ice Strike\n")) assert.match(isi, /Nilai\s+\+\d+,\d%/);
   assert.match(await page.getByRole("list", { name: "Support yang terpasang di Ice Strike" }).innerText(), /Rapid Attacks I/);
   assert.match(await teks(page), /PoB tidak menghitung efek Crescendo I, jadi aplikasi tidak menyarankan melepasnya/);
   assert.ok(await page.getByText("Menggantikan Rapid Attacks I").count() > 0);

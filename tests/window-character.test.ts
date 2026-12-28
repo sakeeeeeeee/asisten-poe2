@@ -3,8 +3,9 @@ import { spawnSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { denganMod, kuat, pilihSkill, reference, tambahSkill } from "./fixtures/builds.ts";
-import { teks, useJendela } from "./window-helpers.ts";
+import { denganMod, kuat, pakai, pilihSkill, reference, tambahSkill } from "./fixtures/builds.ts";
+import { mace } from "./fixtures/items.ts";
+import { pilihTab, teks, useJendela } from "./window-helpers.ts";
 
 const { siap } = useJendela();
 
@@ -70,9 +71,25 @@ test("Berikutnya: yang bisa dilakukan sekarang, dan tombolnya membuka layarnya",
   await page.waitForFunction(() => !document.querySelector(".next [role=status]")?.textContent);
   const langkah = await bagian.getByRole("button").allInnerTexts();
   assert.ok(langkah.length >= 1 && langkah.length <= 3, langkah.join("|"));
-  assert.ok(langkah.every((isi) => /Nilai \+\d+,\d%|sambil grinding/.test(isi)), langkah.join("|"));
+  assert.ok(langkah.every((isi) => /Nilai\s+\+\d+,\d%|sambil grinding/.test(isi)), langkah.join("|"));
   await bagian.getByRole("button", { name: /^(Ambil|Ganti support) / }).first().click();
   await page.getByRole("heading", { name: "Naik level" }).waitFor();
+});
+
+test("gear seperti di inventory: sembilan tempat, yang kosong tertulis, sisanya di bawahnya", async () => {
+  const { page } = await siap(pakai(kuat, "Weapon 1 Swap", mace));
+  const tempat = await page.locator(".doll li").allInnerTexts();
+  assert.deepEqual(tempat.map((isi) => isi.split("\n")[0]), ["Weapon 1", "Helmet", "Amulet", "Ring 1", "Body Armour", "Ring 2", "Gloves", "Belt", "Boots"]);
+  assert.match(tempat[0], /^Weapon 1\s+Storm Pillar\s+Barbarous Quarterstaff$/);
+  assert.match(tempat[2], /^Amulet\s+kosong$/);
+  assert.match(await page.locator("dl.gear").innerText(), /^Weapon 1 Swap\s+\S/);
+  assert.equal(await page.locator("dl.gear > div").count(), 1);
+  // The same slot as the advice for while the player is grinding.
+  const mudah = page.locator(".doll .weak");
+  await mudah.waitFor();
+  const slot = /^(.+), paling mudah diperbaiki/.exec(await mudah.innerText())![1];
+  await pilihTab(page, "Resource");
+  await page.getByText(`Slot yang paling mudah diperbaiki: ${slot}.`).waitFor();
 });
 
 test("Riwayat: grafik setelah tiga versi, dan apa yang berubah", async () => {

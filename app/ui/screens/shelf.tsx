@@ -22,7 +22,7 @@ export function ShelfScreen({ view, openCheck }: { view: View; openCheck: () => 
         <>
           <table class="num shelf">
             <thead><tr><th>Item</th><th>Slot</th><th>Hasil</th><th>Selisih dengan gear sekarang</th><th></th></tr></thead>
-            <tbody>{view.shelf.map((item) => <Item key={item.id} item={item} onRemove={() => setRemoving(item)} />)}</tbody>
+            <tbody>{sortShelf(view.shelf).map((item) => <Item key={item.id} item={item} onRemove={() => setRemoving(item)} />)}</tbody>
           </table>
           <p class="dim small">
             “Sudah kupakai” memindahkan item itu ke karaktermu dan mengeluarkannya dari Rak. “Ganti versi” dipakai setelah kamu meng-craft item itu: tempel teks barunya. Item yang sudah tidak layak diberi tanda “boleh dibuang”,
@@ -42,13 +42,20 @@ export function ShelfScreen({ view, openCheck }: { view: View; openCheck: () => 
   );
 }
 
+/** What can be used now comes first, and what can be thrown away last. */
+const ORDER = ["PAKAI", "TERGANTUNG", "SIMPAN", undefined, "LEWATI"];
+const sortShelf = (shelf: ShelfView[]) => {
+  const rank = ({ verdict }: ShelfView) => ORDER.indexOf(verdict?.slots[0]?.verdict);
+  return [...shelf].sort((a, b) => rank(a) - rank(b));
+};
+
 function Item({ item, onRemove }: { item: ShelfView; onRemove: () => void }) {
   const [isReplacing, setReplacing] = useState(false);
   const best = item.verdict?.slots[0];
   return (
     <>
-      <tr data-testid="rak-item">
-        <td class={item.rarity}>{item.itemName}</td>
+      <tr data-testid="rak-item" class={best?.verdict === "LEWATI" ? "faded" : undefined}>
+        <td><span class={`name ${item.rarity}`}>{item.itemName}</span></td>
         <td>{best?.slot ?? ""}</td>
         <td>
           {best ? <span class={`badge ${best.verdict}`}>{verdictText(best)}</span> : item.verdict || item.note ? "–" : "Menghitung…"}

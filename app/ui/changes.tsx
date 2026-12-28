@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { Attribute, BuildChange, CharacterView, FindAnswer, FoundPassive } from "../core/types.ts";
 import { api } from "./bridge.ts";
-import { ErrorText, useAnswer, useDraft } from "./parts.tsx";
+import { Dots, ErrorText, useAnswer, useDraft } from "./parts.tsx";
 
 type DidProps = {
   changes: BuildChange[];
@@ -14,17 +14,25 @@ type DidProps = {
   /** For a button in a row of the same ones: what it is about. */
   label?: string;
   isLink?: boolean;
+  isMain?: boolean;
   isDisabled?: boolean;
+  /** Also with false, when it is refused. */
+  onBusy?: (isBusy: boolean) => void;
   onDone?: () => void;
   children: ComponentChildren;
 };
 
 /** For what the player has done in the game. */
-export function Did({ changes, what, shelfId, label, isLink, isDisabled, onDone, children }: DidProps) {
+export function Did({ changes, what, shelfId, label, isLink, isMain, isDisabled, onBusy, onDone, children }: DidProps) {
   const [error, run, isBusy] = useAnswer();
+  const tell = async () => {
+    onBusy?.(true);
+    if (await run(() => api.edit(changes, what, shelfId))) onDone?.();
+    else onBusy?.(false);
+  };
   return (
     <>
-      <button class={isLink ? "link" : "did"} aria-label={label} disabled={isBusy || isDisabled} onClick={async () => (await run(() => api.edit(changes, what, shelfId))) && onDone?.()}>
+      <button class={isLink ? "link" : isMain ? "main" : undefined} aria-label={label} disabled={isBusy || isDisabled} onClick={tell}>
         {isBusy ? "Mencatat…" : children}
       </button>
       <ErrorText>{error}</ErrorText>
@@ -132,10 +140,10 @@ export function LevelBar({ character: { info: { level, act, actGuess } } }: { ch
 
 const ATTRIBUTES: Record<Attribute, string> = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };
 
-type TookProps = { passive: { id: number; name: string; points: number; hasAttributes: boolean }; children?: ComponentChildren };
+type TookProps = { passive: { id: number; name: string; points: number; hasAttributes: boolean }; onBusy?: (isBusy: boolean) => void };
 
 /** "I took this passive", with the choice for the passives on the way that let the player choose an attribute. */
-export function Took({ passive: { id, name, points, hasAttributes } }: TookProps) {
+export function Took({ passive: { id, name, points, hasAttributes }, onBusy }: TookProps) {
   const [attribute, setAttribute] = useState<Attribute | "">("");
   return (
     <div class="row took">
@@ -147,7 +155,7 @@ export function Took({ passive: { id, name, points, hasAttributes } }: TookProps
           </select>
         </label>
       )}
-      <Did changes={[{ take: id, ...(attribute ? { attribute } : {}) }]} what={`Passive ${name}, ${points} poin`} isDisabled={hasAttributes && !attribute} label={`Sudah kuambil ${name}`}>Sudah kuambil</Did>
+      <Did changes={[{ take: id, ...(attribute ? { attribute } : {}) }]} what={`Passive ${name}, ${points} poin`} isMain isDisabled={hasAttributes && !attribute} onBusy={onBusy} label={`Sudah kuambil ${name}`}>Sudah kuambil</Did>
     </div>
   );
 }
@@ -191,10 +199,12 @@ export function FindPassive({ character }: { character: CharacterView }) {
 
 function Found({ passive }: { passive: FoundPassive }) {
   const { id, name, kind, points, stats, path, isTaken } = passive;
+  const [isLit, setLit] = useState(false);
   return (
     <article class="card tight">
       <div class="row">
-        <h3>{name}</h3>
+        <h3 class="plate">{name}</h3>
+        {!isTaken && <Dots points={points} isLit={isLit} />}
         {KINDS[kind] && <span class="chip">{KINDS[kind]}</span>}
         <span class="chip">{isTaken ? "sudah kamu punya" : `${points} poin`}</span>
       </div>
@@ -205,7 +215,7 @@ function Found({ passive }: { passive: FoundPassive }) {
           <Did changes={[{ refund: id }]} what={`Mengembalikan ${name}, ${points} poin`} label={`Sudah kukembalikan ${name}`}>Sudah kukembalikan</Did>
           {points > 1 && <span class="dim small">Ikut kembali {points - 1} passive lain yang hanya tersambung lewat ini.</span>}
         </div>
-      ) : <Took passive={passive} />}
+      ) : <Took passive={passive} onBusy={setLit} />}
     </article>
   );
 }

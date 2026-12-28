@@ -121,7 +121,7 @@ test("item yang dipakai masuk ke karakter, dari Cek item dan dari Rak", async ()
   await page.getByText("Rak masih kosong").waitFor();
   await pilihTab(page, "Karakterku");
   const [, nama, slot] = /Terakhir dicatat: (.+) dipakai di (Ring [12])/.exec(await teks(page))!;
-  assert.match(await teks(page), new RegExp(`${slot}\\s+${nama}`));
+  assert.match(await teks(page), new RegExp(`${slot}\\s+${nama.replace(", ", "\\s+")}`));
   await page.getByRole("button", { name: "Batalkan" }).click();
   await terakhir(page).waitFor({ state: "detached" });
   await pilihTab(page, "Rak");

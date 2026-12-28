@@ -6,7 +6,7 @@ import { formatNumber, percent } from "../../core/numbers.ts";
 import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, type PassiveAdvice, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { Did, FindPassive, Took } from "../changes.tsx";
-import { EnemyTooHard, ErrorText } from "../parts.tsx";
+import { Dots, EnemyTooHard, ErrorText } from "../parts.tsx";
 
 export function LevelUpScreen({ character }: { character: CharacterView }) {
   const [tier, setTier] = useState<number | null>(null);
@@ -57,7 +57,7 @@ function Passives({ plan: { passives, onePoint, refunds, tried } }: { plan: Leve
         </div>
       )}
       {passives.length > 0 && <p class="dim small">{tried} passive dalam jarak 5 poin sudah dicoba. Urut dari yang paling menaikkan nilai per poin.</p>}
-      <div class="stack">{passives.map((passive, index) => <PassiveCard key={passive.path.join()} passive={passive} number={index + 1} />)}</div>
+      <div class="stack">{passives.map((passive) => <PassiveCard key={passive.path.join()} passive={passive} />)}</div>
       {onePoint && !isListed && (
         <>
           <h3 class="sub">Kalau cuma punya 1 poin</h3>
@@ -85,23 +85,23 @@ function Passives({ plan: { passives, onePoint, refunds, tried } }: { plan: Leve
   );
 }
 
-function PassiveCard({ passive, number }: { passive: PassiveAdvice; number?: number }) {
+function PassiveCard({ passive }: { passive: PassiveAdvice }) {
   const { name, points, path, hasAttributes, stats, uncounted, score, perPoint } = passive;
+  const [isLit, setLit] = useState(false);
   return (
-    <article class="card tight">
-      <div class="row">
-        {number && <span class="no" aria-hidden="true">{number}</span>}
-        <h3>{name}</h3>
-        <span class="chip">{points} poin</span>
-        <span class="end num score up">Nilai {percent(score)}</span>
-      </div>
+    <article class="advice">
+      <span class="gain num"><small>Nilai</small> {percent(score)}</span>
+      <div>
+      <h3 class="plate">{name}</h3>
+      <p class="row dim"><Dots points={points} isLit={isLit} />{points} poin</p>
       <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
       <p class="dim small num">
         {describeWorth(passive)}{points > 1 && `. Per poin ${percent(perPoint)}. Jalurnya: ${path.join(" → ")}`}.
       </p>
       {hasAttributes && <p class="dim small">Passive Attribute di jalurnya belum masuk nilai. Pilih atribut yang kamu butuhkan.</p>}
       {uncounted.length > 0 && <p class="small TERGANTUNG">Belum dihitung PoB: {uncounted.join("; ")}</p>}
-      <Took passive={passive} />
+      <Took passive={passive} onBusy={setLit} />
+      </div>
     </article>
   );
 }
@@ -116,7 +116,7 @@ function Gem({ gem }: { gem: LevelUpPlan["gem"] }) {
       <p class="dim small">{uncut} menaikkan gem yang sudah kamu punya ke level yang sama dengan level {uncut} itu.</p>
       <article class="card tight">
         <div class="row">
-          <h3>{name}</h3>
+          <h3 class="plate gem">{name}</h3>
           <span class="chip">sekarang level {level}</span>
         </div>
         {levels.length > 0 && (
@@ -184,7 +184,7 @@ function SupportCard({ swap, addition }: Offer) {
   return (
     <article class="card tight">
       <div class="row">
-        <h3>{name}</h3>
+        <h3 class="plate gem">{name}</h3>
         <span class="chip">tier {tier}</span>
       </div>
       <p>{text}</p>

@@ -44,6 +44,9 @@ function App() {
     return () => stops.forEach((stop) => stop());
   }, []);
 
+  // What was open above the screen was about the previous character.
+  useEffect(() => setPanel(null), [view?.character?.id]);
+
   // Ctrl+1 to Ctrl+8, in the order of the menu.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

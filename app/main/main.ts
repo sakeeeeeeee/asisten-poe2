@@ -97,7 +97,7 @@ function openWindow(assistant: Assistant): void {
   isOnTop = place.isOnTop;
   window = new BrowserWindow({
     ...place.bounds, minWidth: 480, minHeight: 600, alwaysOnTop: place.isOnTop,
-    title: "Asisten PoE2", icon: join(HERE, "icon.ico"), backgroundColor: "#111417", show: !isHidden,
+    title: "Asisten PoE2", icon: join(HERE, "icon.ico"), backgroundColor: "#0b0a0c", show: !isHidden,
     webPreferences: { preload: join(HERE, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, offscreen: isHidden },
   });
   asked = { bounds: place.bounds, got: window.getNormalBounds() };

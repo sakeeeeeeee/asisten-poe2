@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { ask } from "../app/claude/pipe.ts";
 import { QUESTIONS } from "../app/claude/questions.ts";
 import { kuat } from "./fixtures/builds.ts";
-import { type Jendela, pilihTab, teks, useJendela } from "./window-helpers.ts";
+import { masalah, pilihTab, teks, type Jendela, useJendela } from "./window-helpers.ts";
 
 const { buka, siap } = useJendela();
 const IZIN = "Izinkan aplikasi Claude membaca data ini";
@@ -67,16 +67,6 @@ test("izin tetap ada setelah dibuka lagi, dan semuanya bisa dipakai di jendela s
   assert.equal(await page.getByLabel(IZIN).isChecked(), true);
   for (const [width, height] of [[480, 600], [1100, 800]]) {
     await page.setViewportSize({ width, height });
-    const masalah = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("button, input, li, p, h3")].flatMap((el) => {
-        const { width, height, right } = (el.matches("[type=checkbox]") ? el.closest("label")! : el).getBoundingClientRect();
-        const nama = el.getAttribute("aria-label") || (el as HTMLInputElement).labels?.[0]?.textContent || el.textContent;
-        return [
-          ...(nama?.trim() || el.matches("p") ? [] : [`tanpa nama: ${el.outerHTML.slice(0, 80)}`]),
-          ...(right > innerWidth ? [`terpotong: ${nama}`] : []),
-          ...(el.matches("button, input") && (width < 24 || height < 24) ? [`terlalu kecil: ${nama}`] : []),
-        ];
-      }).concat(document.documentElement.scrollWidth > innerWidth ? ["layar bisa digeser ke samping"] : []));
-    assert.deepEqual(masalah, [], `${width} px`);
+    assert.deepEqual(await masalah(page), [], `${width} px`);
   }
 });

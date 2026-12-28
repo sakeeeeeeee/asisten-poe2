@@ -20,7 +20,7 @@ body { margin: 0; background: var(--ground); color: var(--text); font: 15.5px/1.
 .shell { display: grid; grid-template-columns: 316px minmax(0, 1fr); min-height: 100%; }
 .page { min-width: 0; display: flex; flex-direction: column; }
 nav { display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: baseline; margin: 0 34px; padding: 15px 0 11px; border-bottom: 3px double #4d3f22; }
-nav button { border: 0; background: none; min-height: 28px; padding: 1px 0; color: var(--dim); font: 600 19px/1.3 var(--narrow); }
+nav button { border: 0; background: none; min-width: 32px; min-height: 28px; padding: 1px 0; color: var(--dim); font: 600 19px/1.3 var(--narrow); }
 nav button:hover { color: var(--text); }
 nav button[aria-current] { color: var(--title); font-weight: 700; text-decoration: underline var(--gold) 3px; text-underline-offset: 8px; }
 .count { font-weight: 600; }
@@ -150,7 +150,7 @@ li:nth-child(2) > .drop .plate { font-size: 26px; padding: 5px 16px 6px; border-
 /* ---- Karakterku ---- */
 .doll { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .doll li { background: var(--deep); outline: 1px solid var(--rule); outline-offset: -1px; padding: 9px 13px 11px; min-height: 78px; }
-.doll span { display: block; font-size: 14px; color: var(--dim); } .doll b { display: block; font: 800 18px/1.12 var(--named); overflow-wrap: anywhere; } .doll small { font-size: 14px; color: var(--dim); }
+.doll span { display: block; font-size: 14px; color: var(--dim); } .doll b { display: block; font: 800 18px/1.12 var(--named); overflow-wrap: anywhere; } .doll small { display: block; margin-top: 2px; font: 500 14px/1.3 "Barlow", sans-serif; color: var(--dim); }
 .doll .weak { outline: 1px dashed var(--pakai); }
 dl.gear { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; margin: 14px 0 0; }
 dl.gear > div { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
@@ -169,7 +169,7 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .stamp.LEWATI { color: #a59d8d; font-size: 38px; } .stamp.SIMPAN { font-size: 34px; }
 .verdict-row { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; margin-top: 20px; }
 .verdict-row .gain { font-size: 48px; text-align: left; } .verdict-row .gain.low { color: var(--lewati); }
-.verdict-row .where { font-size: 17px; max-width: 34ch; }
+.verdict-row .where { font-size: 17px; }
 .land { position: relative; margin-top: 26px; }
 .land .plate { font-size: 27px; border-width: 24px 30px 26px; border-image-width: 36px; padding: 2px 6px; min-width: min(100%, 420px); }
 .land .plate ul { list-style: none; margin: 10px 0 0; padding: 0; font: 500 15.5px/1.55 "Barlow", sans-serif; color: var(--magic); }
@@ -178,7 +178,8 @@ dl.gear dt { color: var(--dim); } dl.gear dd { margin: 0; overflow-wrap: anywher
 .beam { position: absolute; left: 100px; bottom: 60%; width: 120px; height: 270px; opacity: 0; pointer-events: none; transform-origin: bottom; background: linear-gradient(90deg, transparent, #f0dc5a44 35%, #fff6c0aa 50%, #f0dc5a44 65%, transparent); mask: linear-gradient(transparent, #000 45%); }
 .slots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .slots button[aria-pressed="false"] { opacity: .72; } .slots button[aria-pressed="true"] { color: var(--title); font-weight: 600; }
 .result ul:not([class]) { margin: 14px 0; padding-left: 18px; }
-#item-text.known:not(:focus) { height: 40px; overflow: hidden; }
+/* Not larger while it has the focus: what is below would move away from under a click. */
+#item-text.known { height: 52px; }
 .result .scroll { margin-top: 20px; }
 .notes { margin: 0 0 14px; color: var(--dim); }
 .shelf { margin: 12px 0; } .shelf td { padding-top: 11px; padding-bottom: 11px; } .shelf .actions { white-space: nowrap; }
