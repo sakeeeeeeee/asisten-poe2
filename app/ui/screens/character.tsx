@@ -4,100 +4,24 @@ import { formatDate } from "../../core/messages.ts";
 import { describeChange, isAlike } from "../../core/history.ts";
 import { type NextStep, nextSteps } from "../../core/next.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
-import type { CharacterView, LevelUpPlan, Resist, Snapshot, View } from "../../core/types.ts";
+import type { CharacterView, LevelUpPlan, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { LastChange, LevelBar } from "../changes.tsx";
 import { Arrow } from "../icons.tsx";
-import { Against, BuildList, CodeForm, Confirm, CreateForm, describeSkill, EnemyTooHard, ErrorText, SkillPicker, useAnswer } from "../parts.tsx";
+import { BuildList, CodeForm, Confirm, CreateForm, describeSkill, EnemyTooHard, ErrorText, useAnswer } from "../parts.tsx";
 
-const RESISTS: Resist[] = ["Fire", "Cold", "Lightning", "Chaos"];
-const HITS = ["Physical", ...RESISTS] as const;
 const HISTORY_SHOWN = 8;
 
-type Props = { view: View; character: CharacterView; open: (tab: NextStep["tab"] | "edit") => void };
+type Props = { view: View; character: CharacterView; open: (tab: NextStep["tab"]) => void };
 
 export function CharacterScreen({ view, character, open }: Props) {
-  const [isSwitching, setSwitching] = useState(false);
-  const [isChoosing, setChoosing] = useState(false);
-  const { info } = character;
-  const { stats, dps } = info;
   return (
     <>
-      <div class="row">
-        <h1>{character.name}</h1>
-        <span class="dim">{info.ascendClassName === "None" ? info.className : info.ascendClassName} level {info.level}</span>
-        <button class="end" aria-expanded={isSwitching} onClick={() => {
-          setSwitching(!isSwitching);
-          if (!isSwitching) void api.rescan();
-        }}>Ganti karakter</button>
-      </div>
-      <p class="dim small">
-        {character.isEdited ? `Diperbarui di aplikasi ini, ${formatDate(character.savedAt)}.` : `Data per ${formatDate(character.savedAt)}.`} Kalau
-        ada yang berubah di game, catat di Naik level, Cek item, atau Ubah karakter. Bisa juga impor lagi di PoB lalu Save.
-      </p>
-      <LevelBar character={character} />
-      <LastChange character={character} />
-      {isSwitching && <Characters view={view} active={character} onCreated={() => open("edit")} />}
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
-
       <Next view={view} character={character} open={open} />
-
-      <div class="totals num">
-        <div><strong>{formatNumber(stats.Life)}</strong><span class="dim">Life</span></div>
-        <div><strong>{formatNumber(stats.EnergyShield)}</strong><span class="dim">Energy Shield</span></div>
-        <div>
-          <strong>{dps.value === null ? "–" : formatNumber(dps.value)}</strong>
-          <span class="dim">
-            {character.skillLabel === null ? "Build ini belum punya skill"
-              : dps.value === null ? `PoB tidak punya angka DPS untuk ${character.skillLabel}`
-              : dps.kind === "full" ? character.skillLabel
-              : `DPS dihitung untuk skill ${character.skillLabel}`}
-          </span>{" "}
-          {info.skills.length > 1 && !isChoosing && <button class="link small" onClick={() => setChoosing(true)}>Ganti skill</button>}
-          {/* The game rounds up. */}
-          {info.panelDps !== null && <p class="dim small">Di panel Skills game: sekitar {formatNumber(Math.ceil(info.panelDps))}. Di sana armour dan resist musuh tidak dihitung.</p>}
-        </div>
-      </div>
-      <Against character={character} />
-      {isChoosing && (
-        <div class="card">
-          <SkillPicker character={character} onDone={() => setChoosing(false)} onCancel={() => setChoosing(false)} />
-        </div>
-      )}
-
-      <div class="two">
-        <section>
-          <h2>Resist dibanding batasnya</h2>
-          <div class="resist num">
-            {RESISTS.map((type) => {
-              const [value, cap] = [stats[`${type}Resist`], info.resistCaps[type]];
-              return [
-                <span>{type}</span>,
-                <progress class={`bar ${type}`} max={cap} value={Math.max(0, value)} aria-label={`${type} Resistance`} />,
-                <span class={`n ${value < 0 ? "down" : ""}`}>{value < 0 ? `−${-value}` : value} / {cap}%</span>,
-              ];
-            })}
-          </div>
-        </section>
-        <section>
-          <h2>Pukulan terbesar yang masih bisa ditahan (max hit)</h2>
-          <table class="num">
-            <tbody>
-              {HITS.map((type) => (
-                <tr key={type}>
-                  <td>{type}{type === character.weakestHit && <span class="down"> paling lemah</span>}</td>
-                  <td class="n">{formatNumber(stats[`${type}MaximumHitTaken`])}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      </div>
-
       <h2>Gear yang dipakai</h2>
       <dl class="gear">
-        {info.gear.map((item) => (
+        {character.info.gear.map((item) => (
           <div key={item.slot}><dt>{item.slot}</dt><dd class={item.rarity}>{item.name}</dd></div>
         ))}
       </dl>
@@ -124,7 +48,7 @@ function Next({ view, character, open }: Props) {
   return (
     <section class="card next" aria-labelledby="next-title">
       <div class="row">
-        <h2 id="next-title">Berikutnya</h2>
+        <h1 id="next-title">Berikutnya</h1>
         <span class="end dim small" role="status">{isBusy ? "Menghitung…" : ""}</span>
       </div>
       {isWaiting && <p>Jawab dulu pertanyaan di atas, supaya sarannya tidak untuk musuh yang salah.</p>}
@@ -170,11 +94,11 @@ function SkillChanged({ character }: { character: CharacterView }) {
   );
 }
 
-function Characters({ view, active, onCreated }: { view: View; active: CharacterView; onCreated: () => void }) {
+export function Characters({ view, active, onCreated }: { view: View; active: CharacterView; onCreated: () => void }) {
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   return (
-    <div class="card">
-      <h3>Karakter di aplikasi ini</h3>
+    <section class="panel" aria-label="Ganti karakter">
+      <h2>Karakter di aplikasi ini</h2>
       {view.characters.map(({ id, name }) => (
         <div class="row" key={id}>
           {id === active.id ? <span>{name} <span class="dim">(aktif)</span></span> : <button class="link" onClick={() => api.activate(id)}>{name}</button>}
@@ -194,7 +118,7 @@ function Characters({ view, active, onCreated }: { view: View; active: Character
           Riwayat dan item di Rak milik karakter ini ikut dihapus dari aplikasi. Build di PoB tidak ikut terhapus.
         </Confirm>
       )}
-    </div>
+    </section>
   );
 }
 

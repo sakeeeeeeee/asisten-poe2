@@ -115,8 +115,7 @@ export function LevelBar({ character: { info: { level, act, actGuess } } }: { ch
   const wanted = /^\d{1,3}$/.test(typed) ? Number(typed) : 0;
   const isGood = wanted >= 1 && wanted <= 100 && wanted !== level;
   return (
-    <div class="row levelbar">
-      <span>Karaktermu <b>level {level}</b></span>
+    <div class="levelbar">
       {level < 100 && <Did changes={[{ level: level + 1 }]} what={`Naik ke level ${level + 1}`}>Naik ke level {level + 1}</Did>}
       {!isOpen ? <button class="link small" onClick={() => setOpen(true)}>Level lain</button> : (
         <span class="row">

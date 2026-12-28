@@ -4,7 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import { looksLikeItem } from "../../core/item-text.ts";
 import type { BuildChange, BuildParts, CharacterView, FoundGem, GemsAnswer, PartsAnswer } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { Choice, Did, FindPassive, LastChange, LevelBar, Tick } from "../changes.tsx";
+import { Choice, Did, FindPassive, Tick } from "../changes.tsx";
 import { ErrorText, useAnswer } from "../parts.tsx";
 
 export function EditScreen({ character }: { character: CharacterView }) {
@@ -22,8 +22,6 @@ export function EditScreen({ character }: { character: CharacterView }) {
     <div data-testid="ubah-karakter" aria-busy={state?.key !== key}>
       <h1>Ubah karakter</h1>
       <p class="dim">Isi dengan yang kamu punya di game. DPS dan semua saran langsung dihitung ulang, dan setiap perubahan bisa dibatalkan.</p>
-      <LevelBar character={character} />
-      <LastChange character={character} />
       {!answer && <div class="card" role="status"><b>Membaca karakter…</b></div>}
       {answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}
       {parts && (

@@ -5,12 +5,13 @@ import { FOCUS_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, CheckAnswer, CompareResult, Focus, ItemVerdict, SlotResult, SlotVerdict } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { Did, LastChange } from "../changes.tsx";
-import { Against, ErrorText, useAnswer } from "../parts.tsx";
+import { Did } from "../changes.tsx";
+import { ErrorText, useAnswer } from "../parts.tsx";
+import type { Trial } from "../side.tsx";
 
-type Props = { character: CharacterView; text: string; setText: (text: string) => void };
+type Props = { character: CharacterView; text: string; setText: (text: string) => void; setTrial: (trial: Trial | null) => void };
 
-export function CheckScreen({ character, text, setText }: Props) {
+export function CheckScreen({ character, text, setText, setTrial }: Props) {
   const [answer, setAnswer] = useState<CheckAnswer | null>(null);
   const [isBusy, setBusy] = useState(false);
   const ticket = useRef(0);
@@ -46,8 +47,6 @@ export function CheckScreen({ character, text, setText }: Props) {
           </select>
         </label>
       </div>
-      <Against character={character} />
-      <LastChange character={character} />
       <label class="title" for="item-text">Teks item</label>
       <textarea id="item-text" value={text} spellcheck={false} onInput={(e) => setText(e.currentTarget.value)} />
       <div class="row" style={{ marginTop: "8px" }}>

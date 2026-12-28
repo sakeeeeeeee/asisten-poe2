@@ -2,10 +2,10 @@ import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
-import { ICONS, Mark } from "./icons.tsx";
-import { NotAffiliated, Notices } from "./parts.tsx";
+import { LastChange } from "./changes.tsx";
+import { Notices, SkillPicker } from "./parts.tsx";
 import { BuyScreen } from "./screens/buy.tsx";
-import { CharacterScreen } from "./screens/character.tsx";
+import { Characters, CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
 import { ClaudeScreen } from "./screens/claude.tsx";
 import { EditScreen } from "./screens/edit.tsx";
@@ -13,9 +13,12 @@ import { LevelUpScreen } from "./screens/levelup.tsx";
 import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
+import { type Panel, Side, type Trial } from "./side.tsx";
 
 const TABS = { character: "Karakterku", levelup: "Naik level", edit: "Ubah karakter", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
 type Tab = keyof typeof TABS;
+/** Where the player tells the app about the game, and may want to take that back. */
+const CHANGING: Tab[] = ["character", "levelup", "edit", "check"];
 
 function App() {
   const [view, setView] = useState<View | null>(null);
@@ -23,6 +26,8 @@ function App() {
   const [itemText, setItemText] = useState("");
   const [isOnTop, setOnTop] = useState(false);
   const [version, setVersion] = useState("");
+  const [panel, setPanel] = useState<Panel>(null);
+  const [trial, setTrial] = useState<Trial | null>(null);
 
   useEffect(() => {
     const showItem = (text: string) => {
@@ -56,15 +61,8 @@ function App() {
   if (view.setup !== "done" || !character) return <SetupScreen view={view} onCreated={() => setTab("edit")} />;
   return (
     <div class="shell">
-      <nav aria-label="Menu">
-        <b class="brand"><Mark />Asisten PoE2</b>
-        {Object.entries(TABS).map(([key, name], index) => (
-          <button key={key} title={`Ctrl+${index + 1}`} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>
-            {ICONS[key as Tab]}<span>{name}</span>{key === "shelf" && view.shelf.length > 0 && <span class="num count">{view.shelf.length}</span>}
-          </button>
-        ))}
-        <p class="dim small busy" role="status">{view.busy}</p>
-        <label class="check small pin">
+      <Side key={character.id} view={view} character={character} trial={trial} isNew={false} panel={panel} setPanel={setPanel}>
+        <label class="check small">
           <input type="checkbox" checked={isOnTop} onChange={(e) => {
             const isOnTop = e.currentTarget.checked;
             setOnTop(isOnTop);
@@ -72,20 +70,39 @@ function App() {
           }} />
           <span>Jendela selalu di atas</span>
         </label>
-        <span class="dim small version">Versi {version}{view.pob.kind === "ok" && `, mesin hitung PoB ${view.pob.version}`}</span>
-        <NotAffiliated />
-      </nav>
-      <main data-ready={view.isReady}>
-        <Notices view={view} />
-        {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={setTab} />}
-        {tab === "edit" && <EditScreen key={character.id} character={character} />}
-        {tab === "levelup" && <LevelUpScreen key={character.id} character={character} />}
-        {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} />}
-        {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
-        {tab === "resources" && <ResourceScreen view={view} openBuy={() => setTab("buy")} />}
-        {tab === "buy" && <BuyScreen key={character.id} view={view} openResources={() => setTab("resources")} />}
-        {tab === "claude" && <ClaudeScreen claude={view.claude} />}
-      </main>
+        <p class="dim small">Versi {version}{view.pob.kind === "ok" && `, mesin hitung PoB ${view.pob.version}`}</p>
+      </Side>
+      <div class="page">
+        <nav aria-label="Menu">
+          {Object.entries(TABS).map(([key, name], index) => (
+            <button key={key} title={`Ctrl+${index + 1}`} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>
+              {name}{key === "shelf" && view.shelf.length > 0 && <span class="num count"> {view.shelf.length}</span>}
+            </button>
+          ))}
+          <span class="dim small busy" role="status">{view.busy}</span>
+        </nav>
+        <main data-ready={view.isReady}>
+          <Notices view={view} />
+          {panel === "characters" && <Characters view={view} active={character} onCreated={() => {
+            setPanel(null);
+            setTab("edit");
+          }} />}
+          {panel === "skill" && (
+            <section class="panel" aria-label="Ganti skill">
+              <SkillPicker character={character} onDone={() => setPanel(null)} onCancel={() => setPanel(null)} />
+            </section>
+          )}
+          {CHANGING.includes(tab) && <LastChange character={character} />}
+          {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={setTab} />}
+          {tab === "edit" && <EditScreen key={character.id} character={character} />}
+          {tab === "levelup" && <LevelUpScreen key={character.id} character={character} />}
+          {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} setTrial={setTrial} />}
+          {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
+          {tab === "resources" && <ResourceScreen view={view} openBuy={() => setTab("buy")} />}
+          {tab === "buy" && <BuyScreen key={character.id} view={view} openResources={() => setTab("resources")} />}
+          {tab === "claude" && <ClaudeScreen claude={view.claude} />}
+        </main>
+      </div>
     </div>
   );
 }
