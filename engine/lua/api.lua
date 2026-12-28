@@ -1025,6 +1025,16 @@ core = {
 		return GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] and (slot.weaponSet or slot.shown())
 	end,
 	withCopy = withCopy,
+	openBuild = openBuild,
+	-- What the build calculates now, as the player would choose it.
+	currentSkill = function(build)
+		return fileSkill(build, listSkills(build))
+	end,
+	isSameSkill = function(a, b)
+		return a == b or a and b and a.kind == b.kind and a.name == b.name and a.nth == b.nth or false
+	end,
+	applySkill = applySkill,
+	pickDps = pickDps,
 	recalculate = recalculate,
 	applyEnemy = applyEnemy,
 	describeAct = describeAct,
@@ -1056,5 +1066,6 @@ dofile(directory .. "/tree.lua")(api, core)
 dofile(directory .. "/transfer.lua")(api, core)
 dofile(directory .. "/outlook.lua")(api, core)
 dofile(directory .. "/filter.lua")(api, core)
+dofile(directory .. "/blend.lua")(api, core)
 
 return api
