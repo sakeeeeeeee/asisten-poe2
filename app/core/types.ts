@@ -465,9 +465,9 @@ export type SkillGem = {
   next: { level: number; needs: number } | null;
 };
 
-/** With a passive and those on the way to it, with exactly these `nodes`, without one and those behind it, with other support gems for the
- * main skill, or with the gem of the main skill at a higher level. */
-export type LevelUpTrial = { passive?: number; nodes?: number[]; refund?: number; remove?: number; add?: string; gemLevel?: number };
+/** With a passive and those on the way to it, with exactly these `nodes` and without exactly those in `without`, without one and those
+ * behind it, with other support gems for the main skill, or with the gem of the main skill at a higher level. */
+export type LevelUpTrial = { passive?: number; nodes?: number[]; without?: number[]; refund?: number; remove?: number; add?: string; gemLevel?: number };
 export const SUPPORT_TIERS = [1, 2, 3, 4, 5] as const;
 
 /** What one step is worth, in percent like for an item. */
@@ -610,6 +610,25 @@ export type PlanView = Omit<BuildPlan, "had" | "basis" | "steps"> & {
   isUpdating: boolean;
 };
 
+/** The same number of points in other places. drop, take: in an order that works in the game, first all that are given back and then the
+ * new ones. The numbers are of the character after it. */
+export type Rearrangement = { drop: number[]; take: number[]; end: PlanNumbers };
+/** How far the search for a better place for the points is. */
+export type TreeSearch = {
+  isDone: boolean;
+  /** From 0 to 1. */
+  part: number;
+  /** How many trees PoB has calculated. */
+  tried: number;
+  /** The character as it is, or null before that is known. */
+  start: PlanNumbers | null;
+  /** The passives that the character does not have in one of the trees that were tried just now. */
+  trying: number[];
+  /** The fewest points first. Empty until the search is done, and also when nothing better was found. */
+  options: Rearrangement[];
+};
+export type RearrangeAnswer = { ok: true; search: TreeSearch } | { ok: false; message: string };
+
 /** One passive that the player looks at. nodes: what has to be taken for it, or what goes with it; empty when it cannot be taken now.
  * dps, toughness: in percent, or null when that is not known. */
 export type TreePassive = { id: number; isTaken: boolean; nodes: number[]; hasAttributes: boolean; dps: number | null; toughness: number | null };
@@ -648,6 +667,8 @@ export type BuildChange = {
   /** From 1: which form a reward of a quest has, when there are more. */
   option?: number;
   refund?: number;
+  /** One after the other. Refused when another passive would go with one of them. */
+  refundAll?: number[];
   wear?: string; place?: string;
   takeOff?: string;
   /** For the main skill, or for the skill at `group`. */

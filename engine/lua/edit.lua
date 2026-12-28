@@ -70,6 +70,20 @@ return function(api, core)
 		spec:DeallocNode(node)
 	end
 
+	-- ids: at the edge first, so that every one of them goes alone.
+	local function refundAll(build, ids)
+		if not ids[1] then
+			refuse("no passives")
+		end
+		for _, id in ipairs(ids) do
+			local node = nodeOf(build, id)
+			if node.alloc and #node.depends > 1 then
+				refuse("another passive goes with it: " .. node.dn)
+			end
+			refund(build, id)
+		end
+	end
+
 	-- ---- Gear -----------------------------------------------------------------------
 
 	-- PoB's slot for a place like the app names it.
@@ -278,6 +292,8 @@ return function(api, core)
 			removeSkill(build, choice, change.removeSkill)
 		elseif change.refund then
 			refund(build, change.refund)
+		elseif change.refundAll then
+			refundAll(build, change.refundAll)
 		elseif change.wear then
 			wear(build, change.wear, change.place)
 		elseif change.takeOff then

@@ -268,20 +268,24 @@ return function(api, core)
 		return build.calcsTab:GetMiscCalculator()({ addNodes = nodes }, isFull)
 	end
 
-	-- ids: any passives, which the caller has found a way to.
-	local function outputWithNodes(build, isFull, ids)
-		local nodes = {}
-		for _, id in ipairs(ids) do
-			local node = build.spec.nodes[id]
-			if not node or node.alloc or node.type == "ClassStart" or node.type == "AscendClassStart" then
-				error("no such passive: " .. tostring(id), 0)
+	-- ids: any passives, which the caller has found a way to. without: passives that the character has.
+	local function outputWithNodes(build, isFull, ids, without)
+		local function setOf(list, isTaken)
+			local nodes = {}
+			for _, id in ipairs(list or {}) do
+				local node = build.spec.nodes[id]
+				if not node or (node.alloc or false) ~= isTaken or node.type == "ClassStart" or node.type == "AscendClassStart" then
+					error("no such passive: " .. tostring(id), 0)
+				end
+				nodes[node] = true
 			end
-			nodes[node] = true
+			return next(nodes) and nodes
 		end
-		if not next(nodes) then
+		local add, remove = setOf(ids, false), setOf(without, true)
+		if not add and not remove then
 			error("no passives", 0)
 		end
-		return build.calcsTab:GetMiscCalculator()({ addNodes = nodes }, isFull)
+		return build.calcsTab:GetMiscCalculator()({ addNodes = add or nil, removeNodes = remove or nil }, isFull)
 	end
 
 	local function outputWithout(build, isFull, id)
@@ -357,14 +361,23 @@ return function(api, core)
 		return outputWithList(build, isFull, group, gems)
 	end
 
-	local function try(trial)
+	-- What the character lacks for its gear and gems, and for what it has reserved.
+	local function lackingWith(output, unmet)
+		local free = output.SpiritUnreserved
+		if free and free < 0 then
+			table.insert(unmet, { what = "Spirit", needs = (output.Spirit or 0) - free, has = output.Spirit or 0, item = "Spirit", place = "gem" })
+		end
+		return unmet
+	end
+
+	-- before: the build as it is, which is the same for every trial of a request.
+	local function try(trial, before)
 		local loaded, build = loadedBuild()
-		local before = core.describe(build, loaded.isFull)
 		local output
 		if trial.passive then
 			output = outputWithPassive(build, loaded.isFull, trial.passive)
-		elseif trial.nodes then
-			output = outputWithNodes(build, loaded.isFull, trial.nodes)
+		elseif trial.nodes or trial.without then
+			output = outputWithNodes(build, loaded.isFull, trial.nodes, trial.without)
 		elseif trial.refund then
 			output = outputWithout(build, loaded.isFull, trial.refund)
 		elseif trial.gemLevel then
@@ -378,7 +391,7 @@ return function(api, core)
 			before = before.stats, after = after.stats,
 			dps = { before = before.dps, after = core.quickDps(output, before.dps) },
 			resistCaps = { before = before.resistCaps, after = after.resistCaps },
-			unmet = newlyLacking(before.unmet, after.unmet),
+			unmet = newlyLacking(before.unmet, lackingWith(output, after.unmet)),
 			skillBlocked = json.null,
 			-- What PoB calls the effective hit pool: with everything that keeps hits away.
 			ehp = { before = main.TotalEHP or 0, after = output.TotalEHP or 0 },
@@ -389,8 +402,11 @@ return function(api, core)
 	-- One answer for every trial. A trial that fails gets { error = "..." }, and the others go on.
 	function api.methods.tryLevelUp(params)
 		local results = setmetatable({}, { __jsontype = "array" })
+		local loaded, build = loadedBuild()
+		local before = core.describe(build, loaded.isFull)
+		lackingWith(build.calcsTab.mainOutput, before.unmet)
 		for i, trial in ipairs(params.trials) do
-			local ok, result = pcall(try, trial)
+			local ok, result = pcall(try, trial, before)
 			results[i] = ok and result or { error = type(result) == "table" and result.message or tostring(result) }
 		end
 		return results

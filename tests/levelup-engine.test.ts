@@ -137,6 +137,27 @@ test("spell, dan skill dari build contoh", async () => {
   assert.ok((await daftar()).passives.length > 0);
 });
 
+test("melepas dan mengambil sekaligus: angkanya sama dengan build yang susunannya begitu", async () => {
+  const xml = await berpohon();
+  await load(xml);
+  const { refunds, passives } = await daftar();
+  const lepas = refunds.find(({ nodes }) => nodes.length === 1)!.nodes.map(({ id }) => id);
+  await load(await call<string>("editBuild", { changes: [{ refundAll: lepas }] }));
+  // One small passive next to what stays.
+  const ambil = passives.filter((p) => p.points === 1 && !p.hasAttributes && !lepas.includes(p.id)).map(({ id }) => id);
+  const kini = (await daftar()).passives.filter((p) => p.points === 1).map(({ id }) => id).filter((id) => ambil.includes(id));
+  const efek = await coba(...kini.map((id) => ({ nodes: [id] })));
+  const id = kini[efek.findIndex((r) => "after" in r && r.after.CombinedDPS !== r.before.CombinedDPS)];
+  assert.ok(id, "ada yang mengubah DPS");
+  const { stats } = await load(await call<string>("editBuild", { changes: [{ takeAll: [id] }] }));
+  await load(xml);
+  const [r, hanyaLepas, ...salah] = await coba({ nodes: [id], without: lepas }, { without: lepas }, { without: [id] }, { nodes: lepas }, { without: [] }, { without: [1] });
+  assert.ok("after" in r && "after" in hanyaLepas, JSON.stringify([r, hanyaLepas]));
+  for (const nama of ["Life", "CombinedDPS", "FireMaximumHitTaken"] as const) assert.ok(Math.abs(r.after[nama] - stats[nama]) <= Math.abs(stats[nama]) * 1e-6 + 1e-6, `${nama}: ${r.after[nama]} dan ${stats[nama]}`);
+  assert.notDeepEqual(hanyaLepas.after, r.after);
+  assert.ok(salah.every((s) => "error" in s), JSON.stringify(salah));
+});
+
 test("poin yang dikembalikan: angkanya sama dengan mengembalikannya di PoB", async () => {
   const xml = await berpohon();
   await load(xml);

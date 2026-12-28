@@ -9,6 +9,10 @@
     "weights": { "sakit": 1, "dua": 0.4, "tahan": 0 },
     "reach": 9, "shown": 1, "least": 0.0008, "margin": 1.1, "batch": 16
   },
+  "rearrange": {
+    "loss": 0.01, "hitLoss": 0.05, "worthIt": 0.01, "shares": [0.35, 0.7, 1],
+    "reach": 8, "rounds": 16, "stalls": 2, "moves": 600, "kept": 8, "caps": [2, 3, 5, 8, 14, 1000]
+  },
   "enemy": { "tooHard": 20 },
   "outlook": { "weaker": 1.25, "slots": 3 }
 }

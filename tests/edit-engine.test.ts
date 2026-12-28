@@ -20,6 +20,26 @@ function sama(kini: Stats, harap: Stats, apa: string) {
 }
 const lengkap = dukung(kuat, "Ice Strike", "Rapid Attacks I");
 
+test("beberapa passive dikembalikan lalu dipindah, dan yang masih menopang passive lain ditolak", async () => {
+  await load(lengkap);
+  const { passives } = await daftar();
+  const jauh = passives.find((p) => p.points >= 3)!;
+  const xml = await ubah({ take: jauh.id, attribute: "Dex" });
+  const ada = await load(xml);
+  const awal = new Set((await load(lengkap)).passives);
+  const jalur = ada.passives.filter((id) => !awal.has(id));
+  assert.equal(jalur.length, jauh.points);
+  await load(xml);
+  // PoB gives back what is only connected through it as well, and nobody asked for that.
+  const tengah = jalur.filter((id) => id !== jauh.id);
+  await assert.rejects(ubah({ refundAll: tengah }), /goes with it|cannot be given back/);
+  await assert.rejects(ubah({ refundAll: [] }), /no passives/);
+  await assert.rejects(ubah({ refundAll: [jauh.id, jauh.id] }), /cannot be given back/);
+  const lain = passives.find((p) => p.points === 1 && !p.hasAttributes && !jalur.includes(p.id))!;
+  const pindah = await load(await ubah({ refundAll: [jauh.id] }, { takeAll: [lain.id] }));
+  assert.deepEqual(new Set(pindah.passives), new Set([...awal, ...tengah, lain.id]));
+});
+
 test("naik level", async () => {
   const semula = await load(lengkap);
   const xml = await ubah({ level: 61 });
