@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { LastChange } from "./changes.tsx";
+import { LogbookPanel, SparePoints } from "./logbook.tsx";
 import { Opening } from "./opening.tsx";
 import { Notices, SkillPicker } from "./parts.tsx";
 import { BuyScreen } from "./screens/buy.tsx";
@@ -110,7 +111,12 @@ function App() {
               <SkillPicker character={character} onDone={() => setPanel(null)} onCancel={() => setPanel(null)} />
             </section>
           )}
+          {panel === "logbook" && <LogbookPanel character={character} onClose={() => setPanel(null)} />}
           {CHANGING.includes(tab) && <LastChange character={character} />}
+          {CHANGING.includes(tab) && <SparePoints character={character} openTree={tab === "levelup" && part === "tree" ? null : () => {
+            setPart("tree");
+            setTab("levelup");
+          }} />}
           {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={({ tab, plate }) => {
             if (tab === "levelup") setPart(plate.kind === "gem" ? "gems" : "tree");
             setTab(tab);

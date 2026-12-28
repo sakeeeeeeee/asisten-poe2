@@ -6,7 +6,7 @@ import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices, View 
 export const METHODS = [
   "rescan", "addCharacter", "previewImport", "applyImport", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setEnemy", "setLeague",
   "setCount", "check", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "passiveTree", "exploreTree", "tryPassive", "choosePlan", "edit", "undo", "findPassives", "findGems", "describeBuild",
-  "startOptions", "createCharacter",
+  "startOptions", "createCharacter", "findPlayers", "setLogbook",
 ] as const;
 
 export const LINKS = {
@@ -40,6 +40,8 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   choosePobFolder(): Promise<void>;
   /** Lets the player choose a file with newer rules for currency. */
   chooseRulesFile(): Promise<Answer>;
+  /** Lets the player point out the log of the game. false: none was chosen. */
+  chooseLogFile(): Promise<boolean>;
   /** Lets the player choose a build file, and reads it like previewImport does. null: none was chosen. */
   chooseBuildFile(): Promise<ImportAnswer | null>;
   /** Copies the character as a code for PoB. */

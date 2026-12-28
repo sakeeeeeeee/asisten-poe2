@@ -14,10 +14,11 @@ import { planTrade, type TradeSearch, tradeUrl } from "./core/trade.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
 import { encodeBuildCode, readBuildText } from "./core/build-code.ts";
 import { compareBuilds } from "./core/build-diff.ts";
+import { listPlayers, progressOf } from "./core/game-log.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
-  SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
+  LogbookView, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -25,10 +26,12 @@ import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
 import { RoutePlanner } from "./planner.ts";
 import { downloadBuild, findBuildLink } from "./data/build-links.ts";
+import { findGameLog } from "./data/game-log.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
 import { chooseEngine, completeTrees, lacksTree, readPobVersion, removeOldCopies } from "./engine/guard.ts";
 import { EngineService } from "./engine/service.ts";
+import { Logbook } from "./logbook.ts";
 
 type Options = {
   /** Where the app keeps its data. */
@@ -45,6 +48,8 @@ type Options = {
   /** The example build and ring, to try a new version of PoB with. */
   reference: { xml: string; item: string };
   watch?: { intervalMs: number; stableMs: number };
+  /** Where the game can be, to find its log. */
+  logs?: { programFiles: string[]; intervalMs?: number; settleMs?: number };
   /** The tests do not use the internet. */
   fetch?: typeof globalThis.fetch;
 };
@@ -112,6 +117,11 @@ export class Assistant {
   readonly #planner: RoutePlanner;
   /** Working out the rest of the chosen plan again. */
   #replanning: Promise<void> | null = null;
+  readonly #logbook: Logbook;
+  /** What the quests gave to the character that is open, as far as the log says. */
+  #questPoints: { characterId: string; points: number } | null = null;
+  /** Writing down what the log says, one after the other. */
+  #noting: Promise<void> = Promise.resolve();
   /** The engine is opening another build, so what it says now is not about `#loaded`. */
   #isLoading = false;
   #shelfRun = 0;
@@ -132,6 +142,8 @@ export class Assistant {
     this.#advisor = new CraftAdvisor(this.#service, () => this.#emit());
     this.#planner = new RoutePlanner(this.#service);
     this.#rules = newestRules(bundledRules, readRules(importedRules));
+    const { programFiles = [], ...timing } = options.logs ?? {};
+    this.#logbook = new Logbook({ find: () => findGameLog({ chosen: store.state.gameLog ?? null, programFiles }), onNews: () => void this.#noteProgress(), ...timing });
     this.#claude = new ClaudeServer({
       dataDir: options.dataDir,
       reader: new ClaudeReader(this),
@@ -169,7 +181,7 @@ export class Assistant {
   async idle(): Promise<void> {
     let work;
     do {
-      work = [this.#changes, this.#shelfWork, this.#cleaningUp];
+      work = [this.#changes, this.#shelfWork, this.#cleaningUp, this.#noting];
       await Promise.all(work);
       await this.#replanning;
       await this.#advisor.idle();
@@ -180,6 +192,7 @@ export class Assistant {
     if (this.#isClosed) return;
     this.#isClosed = true;
     this.#stopWatching();
+    this.#logbook.stop();
     await this.#switchClaude();
     this.#advisor.update(null);
     await this.#service.close();
@@ -408,6 +421,76 @@ export class Assistant {
       this.#loaded!.history = await this.#store.history(character.id);
       await this.#save((state) => void (step.shelfItem && state.shelf.push(step.shelfItem)));
     }));
+  }
+
+  // ---- The log of the game -------------------------------------------------------
+
+  /** Who is in the log, for the player to say which one is this character. Only then the log is read for the first time. */
+  async findPlayers(): Promise<PlayersAnswer> {
+    try {
+      const loaded = this.#loaded;
+      if (!loaded) throw new AppError("no_build", "no character is loaded");
+      if (!(await this.#logbook.open())) throw new AppError("no_game_log", "there is no log");
+      const { className, ascendClassName, level } = loaded.info;
+      const players = listPlayers(this.#logbook.events, [className, ascendClassName], level);
+      if (players.length === 0) throw new AppError("no_players", "nobody gained a level");
+      return { ok: true, players };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** From now on the level and the act of the character follow this name in the log. null: not any more. */
+  setLogbook(who: string | null): Promise<Answer> {
+    return this.#answer(async () => {
+      const character = this.#active();
+      if (!character || !this.#loaded) throw new AppError("no_build", "no character is loaded");
+      if (who !== null && !this.#logbook.events.some((event) => event.kind === "level" && event.who === who)) throw new AppError("bad_params", "not in the log");
+      await this.#save(() => {
+        if (who === null) delete character.logbook;
+        else character.logbook = { who, readTo: 0 };
+      });
+      this.#followLog();
+      await this.#noting;
+      this.#emit();
+    });
+  }
+
+  /** The log that the player pointed at. */
+  async setGameLog(path: string): Promise<void> {
+    await this.#save((state) => void (state.gameLog = path));
+    this.#logbook.forget();
+  }
+
+  /** Reads the log only for a character that follows it. */
+  #followLog(): void {
+    if (!this.#active()?.logbook || this.#isClosed) return this.#logbook.stop();
+    this.#logbook.start();
+    void this.#noteProgress();
+  }
+
+  #noteProgress(): Promise<void> {
+    return (this.#noting = this.#noting.then(() => this.#noteNext()).catch(() => {}));
+  }
+
+  /** Writes down how far the character is by now, as a change that the player can take back. */
+  async #noteNext(): Promise<void> {
+    const character = this.#active();
+    const loaded = this.#loaded;
+    if (!character?.logbook || loaded?.id !== character.id || this.#setupStep(loaded) !== "done") return;
+    const { who, readTo: before } = character.logbook;
+    const { level, act, questPoints, readTo } = progressOf(this.#logbook.events, who, before, Date.now() - this.#logbook.settleMs);
+    if (this.#logbook.events.length > 0) this.#questPoints = { characterId: character.id, points: questPoints };
+    const { info } = loaded;
+    const [newLevel, newAct] = [level !== null && level > info.level ? level : null, act !== null && act > info.act ? act : null];
+    if (newLevel !== null || newAct !== null) {
+      const parts = [...(newLevel === null ? [] : [`naik ke level ${newLevel}`]), ...(newAct === null ? [] : [`masuk ${newAct === 7 ? "endgame" : `Act ${newAct}`}`])].join(" dan ");
+      const changes: BuildChange[] = [...(newLevel === null ? [] : [{ level: newLevel }]), ...(newAct === null ? [] : [{ act: newAct }])];
+      // When it is refused, the next thing in the log or the next change tries it again.
+      if (!(await this.edit(changes, `${parts[0].toUpperCase()}${parts.slice(1)}, dari game`)).ok) return;
+    }
+    if (readTo !== before && character.logbook?.who === who) await this.#save(() => void (character.logbook = { who, readTo }));
+    this.#emit();
   }
 
   /** Passives by name, for what the player took without the advice of the app. */
@@ -1070,6 +1153,7 @@ export class Assistant {
     this.#evaluations.clear();
     this.#evaluateShelf(() => true);
     this.#adjustPlan(character, loaded);
+    this.#followLog();
   }
 
   /** The build says in which league the character is. What the player wrote down before without a league goes along. */
@@ -1165,7 +1249,7 @@ export class Assistant {
         weakestHit: weakestHit(loaded.info), enemy: character.enemy ?? "pob",
         isEnemyTooHard: !character.enemy && loaded.info.enemy.level - loaded.info.level >= thresholds.enemy.tooHard, focus: character.focus, league, history: loaded.history, skillQuestion: loaded.question,
         isEdited: character.editedAt !== undefined, undo: this.#undo.at(-1)?.what ?? null,
-        plan: this.#planView(character, loaded.info),
+        plan: this.#planView(character, loaded.info), logbook: this.#logbookView(character, loaded.info),
       },
       shelf: loaded ? state.shelf.filter((item) => item.characterId === loaded.id).map((item) => this.#shelfView(item)) : [],
       leagues: Object.keys(state.resources).filter(Boolean).sort(),
@@ -1174,6 +1258,15 @@ export class Assistant {
       trade: this.#tradeView(loaded, resources),
       claude: { isAllowed: state.claude?.isAllowed ?? false, lastRead: this.#claudeRead, problem: this.#claudeProblem },
       craftNames: this.#craftNames,
+    };
+  }
+
+  #logbookView({ id, logbook }: Character, { level, spentPoints }: BuildInfo): LogbookView | null {
+    if (!logbook) return null;
+    const quests = this.#questPoints?.characterId === id ? this.#questPoints.points : null;
+    return {
+      who: logbook.who, sparePoints: quests === null ? 0 : Math.max(0, level - 1 + quests - spentPoints),
+      problem: this.#logbook.isMissing ? "Log game tidak ditemukan lagi, jadi level dan Act belum bisa dicatat sendiri." : null,
     };
   }
 

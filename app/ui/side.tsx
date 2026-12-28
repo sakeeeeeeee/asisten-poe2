@@ -15,7 +15,7 @@ const HITS = ["Physical", ...RESISTS] as const;
 /** What the character would be with something that it does not wear. */
 export type Trial = { who: string; stats: Stats; dps: Dps };
 /** What is open above the screen. */
-export type Panel = "characters" | "skill" | null;
+export type Panel = "characters" | "skill" | "logbook" | null;
 
 type SideProps = {
   view: View;
@@ -56,7 +56,13 @@ export function Side({ view, character, trial, isWaiting, panel, setPanel, child
         <strong>{damage === null ? "–" : <Rolling value={shown(damage)} />}</strong>{" "}
         <small>{trial && change !== 0 ? `dari ${formatNumber(dps.value!)} DPS` : "DPS"}</small>
       </div>
-      <div class="rest"><LevelBar character={character} /></div>
+      <div class="rest">
+        <LevelBar character={character} />
+        <p class="small dim follows">
+          {character.logbook && (character.logbook.problem ?? "Level dan Act dicatat dari game.")}{" "}
+          <button class="link small" aria-expanded={panel === "logbook"} onClick={() => toggle("logbook")}>{character.logbook ? "Atur" : "Catat otomatis dari game"}</button>
+        </p>
+      </div>
       <p class="rest dim small about">
         {skillLabel === null ? "Build ini belum punya skill."
           : dps.value === null ? `PoB tidak punya angka DPS untuk ${skillLabel}.`

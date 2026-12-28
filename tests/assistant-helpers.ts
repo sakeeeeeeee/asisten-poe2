@@ -63,7 +63,7 @@ export function useKomputer() {
     await k.sudahDiuji();
     return k;
   };
-  const buka = async (k: Komputer, options: { fetch?: typeof fetch } = {}) => {
+  const buka = async (k: Komputer, options: Pick<Parameters<typeof Assistant.start>[0], "fetch" | "logs"> = {}) => {
     const app = await Assistant.start({
       dataDir: k.dataDir, appData: k.appData, documents: k.documents, programDir: join(k.root, "program"), bundled: k.bundled,
       host: POBHOST, script: BRIDGE, reference: { xml: reference, item: referensi.item },

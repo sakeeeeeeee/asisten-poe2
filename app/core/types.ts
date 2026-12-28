@@ -1,4 +1,5 @@
 // Types that the engine, the rules and the screens share.
+import type { LogPlayer } from "./game-log.ts";
 
 /** What the engine sends for infinite, because JSON has no word for it. */
 export const INFINITE = 1e308;
@@ -50,6 +51,8 @@ export type BuildInfo = {
   /** Whether the boots have movement speed, which does not count in the value of an item. */
   hasMovementSpeed: boolean;
   passivePoints: number;
+  /** The points that the passives cost: one that is taken for both weapon sets costs one, and some items give points. */
+  spentPoints: number;
   /** The passives that took a point, by their number in the tree. */
   passives: number[];
   /** The support gems of the main skill. */
@@ -680,6 +683,7 @@ export type Inspected = {
   version: string | null;
 };
 
+export type PlayersAnswer = { ok: true; players: LogPlayer[] } | { ok: false; message: string };
 export type PartsAnswer = { ok: true; parts: BuildParts } | { ok: false; message: string };
 export type StartAnswer = { ok: true; options: StartOptions } | { ok: false; message: string };
 export type NewCharacter = { name: string; className: string; level: number; act: number };
@@ -735,6 +739,8 @@ export type Character = {
   editedAt?: number;
   /** Since stage 9. */
   plan?: BuildPlan;
+  /** Since stage 11. The name of the character in the log of the game, and up to when that log is written down here. */
+  logbook?: { who: string; readTo: number };
 };
 
 /** The character before a change, to go back to. */
@@ -773,6 +779,8 @@ export type State = {
   craft?: CraftChoices;
   /** Since stage 3. Whether the Claude app may read what is here. */
   claude?: { isAllowed: boolean };
+  /** Since stage 11. The log of the game that the player pointed at, when the app could not find it. */
+  gameLog?: string;
 };
 
 /** What the player chose for the suggestions. */
@@ -846,7 +854,12 @@ export type CharacterView = {
   /** The last change that can be undone, as the player reads it, or null. */
   undo: string | null;
   plan: PlanView | null;
+  /** null: the player writes everything down. */
+  logbook: LogbookView | null;
 };
+
+/** sparePoints: passive points that the character has and that are not in this app yet. problem: why it does not work now. */
+export type LogbookView = { who: string; sparePoints: number; problem: string | null };
 
 export type ShelfView = {
   id: string;

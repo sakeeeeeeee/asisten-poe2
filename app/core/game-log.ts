@@ -58,7 +58,7 @@ export type Progress = {
 };
 
 /** What the log says about `who` after `after`. until: what comes later waits. */
-export function follow(events: LogEvent[], who: string, after: number, until = Infinity): Progress {
+export function progressOf(events: LogEvent[], who: string, after: number, until = Infinity): Progress {
   const known = events.filter(({ at }) => at <= until);
   // An area does not say whose it is. When nobody else is in the log, it can only be this character.
   const isAlone = known.every((event) => event.kind !== "level" || event.who === who);

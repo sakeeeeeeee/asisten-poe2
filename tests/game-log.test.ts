@@ -3,7 +3,7 @@ import { appendFile, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
-import { actOf, follow, listPlayers, type LogEvent, readLogLine } from "../app/core/game-log.ts";
+import { actOf, listPlayers, type LogEvent, progressOf, readLogLine } from "../app/core/game-log.ts";
 import { findGameLog, LogFile } from "../app/data/game-log.ts";
 import { log, waktu } from "./fixtures/logs.ts";
 import { POB_DIR } from "./paths.ts";
@@ -58,15 +58,15 @@ const satu = baca(log([
 ]));
 
 test("kemajuan satu karakter: level terakhir, act tertinggi, dan semua poin quest", () => {
-  assert.deepEqual(follow(satu, "Budi", 0), { level: 3, act: 3, questPoints: 3, readTo: waktu("12:02:00") });
+  assert.deepEqual(progressOf(satu, "Budi", 0), { level: 3, act: 3, questPoints: 3, readTo: waktu("12:02:00") });
   // What was read before counts for the points only.
-  assert.deepEqual(follow(satu, "Budi", waktu("11:20:00")), { level: null, act: 3, questPoints: 3, readTo: waktu("12:02:00") });
-  assert.deepEqual(follow(satu, "Budi", waktu("12:02:00")), { level: null, act: null, questPoints: 3, readTo: waktu("12:02:00") });
-  assert.deepEqual(follow([], "Budi", 5), { level: null, act: null, questPoints: 0, readTo: 5 });
+  assert.deepEqual(progressOf(satu, "Budi", waktu("11:20:00")), { level: null, act: 3, questPoints: 3, readTo: waktu("12:02:00") });
+  assert.deepEqual(progressOf(satu, "Budi", waktu("12:02:00")), { level: null, act: null, questPoints: 3, readTo: waktu("12:02:00") });
+  assert.deepEqual(progressOf([], "Budi", 5), { level: null, act: null, questPoints: 0, readTo: 5 });
 });
 
 test("yang baru saja ditulis menunggu, supaya baris di detik yang sama tidak terlewat", () => {
-  assert.deepEqual(follow(satu, "Budi", 0, waktu("11:00:10")), { level: 2, act: 2, questPoints: 2, readTo: waktu("11:00:05") });
+  assert.deepEqual(progressOf(satu, "Budi", 0, waktu("11:00:10")), { level: 2, act: 2, questPoints: 2, readTo: waktu("11:00:05") });
 });
 
 test("act dan poin dari karakter lain tidak ikut, dan sesi tanpa nama tidak dipakai kalau ada dua karakter", () => {
@@ -76,18 +76,18 @@ test("act dan poin dari karakter lain tidak ikut, dan sesi tanpa nama tidak dipa
     ["12:00:00", "login"], ["12:00:05", "area", "G4_1", 53],
     ["13:00:00", "login"], ["13:00:05", "area", "G2_1", 16],
   ]));
-  assert.deepEqual(follow(dua, "Budi", 0), { level: 2, act: 1, questPoints: 0, readTo: waktu("10:05:00") });
+  assert.deepEqual(progressOf(dua, "Budi", 0), { level: 2, act: 1, questPoints: 0, readTo: waktu("10:05:00") });
   // As soon as the name shows up in that session, what came before in it counts too.
   const lanjut = [...dua, ...baca(log([["13:20:00", "level", "Budi", "Monk", 3]]))];
-  assert.deepEqual(follow(lanjut, "Budi", waktu("10:05:00")), { level: 3, act: 2, questPoints: 0, readTo: waktu("13:20:00") });
+  assert.deepEqual(progressOf(lanjut, "Budi", waktu("10:05:00")), { level: 3, act: 2, questPoints: 0, readTo: waktu("13:20:00") });
   // Someone else in the party.
   const party = baca(log([["10:00:00", "login"], ["10:00:05", "area", "G2_1", 16], ["10:05:00", "level", "Siti", "Witch", 40], ["10:06:00", "level", "Budi", "Monk", 17]]));
-  assert.deepEqual(follow(party, "Budi", 0), { level: 17, act: 2, questPoints: 0, readTo: waktu("10:06:00") });
+  assert.deepEqual(progressOf(party, "Budi", 0), { level: 17, act: 2, questPoints: 0, readTo: waktu("10:06:00") });
 });
 
 test("nama yang dipakai lagi untuk karakter baru dihitung dari awal", () => {
   const lagi = [...satu, ...baca(log([["14:00:00", "login"], ["14:01:00", "area", "G1_1", 1], ["14:05:00", "level", "Budi", "Witch", 2]]))];
-  assert.deepEqual(follow(lagi, "Budi", 0), { level: 2, act: 1, questPoints: 0, readTo: waktu("14:05:00") });
+  assert.deepEqual(progressOf(lagi, "Budi", 0), { level: 2, act: 1, questPoints: 0, readTo: waktu("14:05:00") });
 });
 
 test("nama yang paling mungkin ada di depan", () => {

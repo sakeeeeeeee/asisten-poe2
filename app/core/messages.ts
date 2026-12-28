@@ -39,6 +39,8 @@ const MESSAGES: Record<string, string> = {
   old_suggestion: "Saran itu sudah berubah. Lihat lagi langkah yang tampil sekarang.",
   superseded: "Karaktermu baru saja berubah. Coba sekali lagi.",
   bad_change: "Perubahan itu tidak bisa dicatat di karaktermu yang sekarang. Lihat lagi yang tampil di layar, lalu coba lagi.",
+  no_game_log: "Log Path of Exile 2 tidak ditemukan di laptop ini. Pilih sendiri berkas Client.txt, di folder logs milik game.",
+  no_players: "Belum ada baris naik level di log itu. Naik satu level dulu di game, lalu cari lagi.",
   nothing_to_undo: "Tidak ada perubahan yang bisa dibatalkan.",
 };
 

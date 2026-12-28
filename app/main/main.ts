@@ -30,6 +30,8 @@ const dataDir = folder("data-dir", join(appData, "Asisten PoE2"));
 const PLACE = join(dataDir, "jendela.json");
 /** Where the game looks for builds of others, says https://www.pathofexile.com/developer/docs/game. */
 const PLANNER = join(documents, "My Games", "Path of Exile 2", "BuildPlanner");
+/** Where the game is installed, to find its log. The tests have a folder of their own, with a made-up one. */
+const PROGRAM_FILES = app.commandLine.getSwitchValue("program-files").split(";").concat(app.commandLine.hasSwitch("program-files") ? [] : [process.env["ProgramFiles(x86)"] ?? "", process.env.ProgramFiles ?? ""]).filter(Boolean);
 /** Far more than any build. */
 const MOST_BYTES = 20_000_000;
 /** Only in the package for the player: while developing, the app takes the PoB that is installed. */
@@ -79,7 +81,7 @@ async function start(): Promise<void> {
 
   try {
     assistant = await Assistant.start({
-      dataDir, appData, documents,
+      dataDir, appData, documents, logs: { programFiles: PROGRAM_FILES },
       programDir: dirname(process.execPath),
       bundled: existsSync(BUNDLED) ? BUNDLED : null,
       host: HOST,
@@ -222,6 +224,11 @@ function answerScreens(assistant: Assistant): void {
       title: "Pilih file aturan currency", properties: ["openFile"], filters: [{ name: "Aturan currency", extensions: ["json"] }],
     });
     return filePaths[0] ? assistant.importRules(await readFile(filePaths[0], "utf8")) : { ok: true };
+  });
+  answer("chooseLogFile", async (): Promise<boolean> => {
+    const { filePaths: [path] } = await dialog.showOpenDialog(window!, { title: "Pilih Client.txt di folder logs milik Path of Exile 2", properties: ["openFile"], filters: [{ name: "Log game", extensions: ["txt"] }] });
+    if (path) await assistant.setGameLog(path);
+    return Boolean(path);
   });
   answer("chooseBuildFile", async (): Promise<ImportAnswer | null> => {
     const { filePaths: [path] } = await dialog.showOpenDialog(window!, {

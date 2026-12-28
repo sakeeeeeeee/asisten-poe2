@@ -407,6 +407,14 @@ local function describeAct(build)
 	return round(-penalty / 10) + 1, build.Act or 1
 end
 
+-- The passive points that the passives cost, like PoB counts them for the level that it guesses: a passive that is taken for
+-- one weapon set costs a point only when that set has more of them than the others.
+local function spentPoints(build)
+	local used, _, _, _, set1, set2, set3 = build.spec:CountAllocNodes()
+	local output = build.calcsTab.mainOutput
+	return used - (set1 + set2 + set3 - math.max(set1, set2, set3)) - (output and output.ExtraPoints or 0)
+end
+
 -- About the DPS that the game shows with the skill. It leaves out what the enemy stops: checked in the game with three
 -- skills on 27 Dec 2026. Null where that is not known: when attacks can miss, for minions, and for Full DPS.
 local function panelDps(build, isFull)
@@ -486,6 +494,7 @@ function api.loadBuild(xml, choice, enemy)
 		slots = listSlots(build),
 		hasMovementSpeed = hasMovementSpeed(build),
 		passivePoints = (build.spec:CountAllocNodes()),
+		spentPoints = spentPoints(build),
 		passives = listTaken(build),
 		gems = listSupports(build),
 		league = build.importTab and build.importTab.lastLeague or json.null,

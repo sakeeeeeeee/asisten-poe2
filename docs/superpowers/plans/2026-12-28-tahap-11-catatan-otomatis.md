@@ -25,7 +25,7 @@
 
 - `readLogLine(line: string): LogEvent | null`, `actOf(area: string): number | null`.
 - `listPlayers(events: LogEvent[], className: string): Player[]`, yang paling mungkin di depan.
-- `follow(events: LogEvent[], who: string, after: number, until?: number): Progress` dengan `Progress = { level, act, questPoints, readTo }`.
+- `progressOf(events: LogEvent[], who: string, after: number, until?: number): Progress` dengan `Progress = { level, act, questPoints, readTo }`.
 - Tes: `tests/game-log.test.ts`, termasuk semua area di `WorldAreas.lua`.
 
 ## Task 2: Berkasnya (`app/data/game-log.ts`)
