@@ -4,6 +4,11 @@ import { formatNumber } from "../core/numbers.ts";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 export const isCalm = (): boolean => reduced.matches;
+/** Calls this when the player changes that. Returns what ends it. */
+export function watchCalm(call: () => void): () => void {
+  reduced.addEventListener("change", call);
+  return () => reduced.removeEventListener("change", call);
+}
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

@@ -132,6 +132,16 @@ try {
   console.log("catat-otomatis");
   await page.getByRole("region", { name: "Catat otomatis dari game" }).getByRole("button", { name: "Batal" }).click();
   await tab("Naik level");
+  /** The passive tree as the player sees it, after everything that is new has lit up. */
+  const withLight = async () => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator(".tree .above").waitFor({ state: "visible" });
+    await page.evaluate(() => {
+      document.hasFocus = () => true;
+      window.dispatchEvent(new Event("focus"));
+    });
+    await page.waitForTimeout(4500);
+  };
   await page.setViewportSize({ width: Math.max(width, 1440), height: 900 });
   await page.getByRole("button", { name: /^Pakai arah/ }).waitFor();
   // A character whose points went all over the place.
@@ -147,15 +157,17 @@ try {
   await page.getByRole("region", { name: "Susun ulang poin" }).getByRole("button", { name: "Sakit dulu" }).click();
   await page.getByRole("button", { name: "Cari susunan terbaik" }).click();
   await page.getByRole("group", { name: "Susunan yang ditemukan" }).waitFor({ timeout: 90_000 });
-  await page.waitForTimeout(400);
+  await withLight();
   await page.screenshot({ path: join(out, "susun-ulang.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   console.log("susun-ulang");
   await page.getByRole("button", { name: "Poin berikutnya" }).click();
   for (let i = 0; i < 3; i++) await page.evaluate(() => (window as any).assistant.undo());
   await page.getByRole("button", { name: /^Pakai arah/ }).click();
   await page.getByRole("region", { name: "Rencanamu" }).waitFor();
-  await page.waitForTimeout(400);
+  await withLight();
   await page.screenshot({ path: join(out, "passive-tree.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width, height: 800 });
   await page.getByRole("button", { name: "Gem dan pindah poin" }).click();
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();

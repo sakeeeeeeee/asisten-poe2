@@ -25,7 +25,7 @@ Pilihan kedua di Naik level, bagian Passive tree: **Susun ulang**, di samping **
 
 1. Mesin mengukur nilai setiap passive yang dipakai kalau dilepas, dan setiap efek berbeda dalam jangkauan kalau ditambah.
 2. Aplikasi menyusun ribuan pohon dari angka itu, dengan batas pindah yang berbeda-beda.
-3. Mesin menghitung sungguhan calon terbaiknya. Yang menang menjadi titik awal putaran berikutnya, sampai tidak ada yang lebih baik.
+3. Mesin menghitung sungguhan calon terbaiknya. Yang menang menjadi titik awal putaran berikutnya, sampai tidak ada yang lebih baik. Sebelum berhenti, putaran berikutnya dimulai dari susunan lain yang jauh berbeda.
 4. Pilihan akhir dibuka sebagai build sungguhan. Angka yang tampil dari sana.
 
 Pencarian berjalan hanya selama layarnya terbuka, dalam potongan sekitar 0,4 detik, supaya Putusan kilat dan layar lain tetap didahulukan.
@@ -36,11 +36,14 @@ Keystone, soket jewel, ascendancy, hadiah quest, dan poin khusus weapon set. Key
 
 ## Animasi
 
-- **Cahaya mengalir** di jalur yang sudah dimiliki, dari titik awal class ke ujungnya. Di jalur rencana lebih terang dan cepat.
-- **Notable** milik pemain berdenyut pelan.
-- **Selama mencari**, susunan yang sedang dicoba berkedip di pohon. Itu susunan sungguhan, bukan hiasan.
-- **Setelah ketemu**, yang dilepas menjadi bara merah, lalu jalur barunya menyala satu per satu.
-- **Tetap enteng**: digambar di lapisan sendiri, paling banyak 30 gambar per detik, dan berhenti kalau jendelanya tidak dipakai. Jadi selama bermain tidak ada yang bergerak. Pengaturan Windows "Animation effects" mati juga mematikannya.
+Versi pertamanya digambar seperti kartu tempel, dan pemilik minta yang lebih elegan dengan pencahayaan yang lebih bagus. Yang sekarang dihitung kartu grafis (WebGL), tanpa pustaka tambahan.
+
+- **Cahaya mengalir** di jalur yang sudah dimiliki, dari titik awal class ke ujungnya. Setiap passive menjawab tepat saat cahayanya lewat.
+- **Terang yang sungguhan**: cahaya dihitung jauh lebih terang dari yang bisa ditampilkan layar, disebarkan halus (bloom), lalu dipetakan kembali tanpa kehilangan warna emasnya. Batu di sekitarnya ikut tersinari menurut arah cahayanya.
+- **Selama mencari**, susunan yang sedang dicoba muncul seperti rasi bintang berwarna cahaya bulan. Itu susunan sungguhan, bukan hiasan.
+- **Setelah ketemu**, yang dilepas terbakar dari ujung ke pangkal dan melepas percikan, lalu cahaya berlari menggambar jalur barunya. Passive baru menyala saat cahaya itu sampai.
+- **Tenang sesudahnya**: baranya meredup, supaya mata tertuju ke yang baru.
+- **Tetap enteng**: berhenti total kalau jendelanya tidak dipakai, jadi selama bermain tidak ada yang bergerak. Pengaturan Windows "Animation effects" mati juga mematikannya. Tanpa kartu grafis yang sanggup, pohonnya tampil diam seperti dulu.
 
 ## Cara lain yang tidak dipilih
 

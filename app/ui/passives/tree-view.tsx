@@ -2,11 +2,11 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import type { PassiveTree, PassiveWorth, RouteStep } from "../../core/types.ts";
-import { isCalm } from "../motion.tsx";
+import { isCalm, watchCalm } from "../motion.tsx";
 import { boxOf, type Camera, clampCamera, fit, nearest, type Size, toTree, zoomAt } from "./camera.ts";
 import { drawTree, makeScene } from "./draw.ts";
 import { makeFlow } from "./flow.ts";
-import { drawGlow } from "./glow.ts";
+import { LINES, type LitLine, type LitStar, STARS, TreeLight } from "./light.ts";
 
 type TreeViewProps = {
   /** Whose tree it is: another character starts at its own place. */
@@ -27,86 +27,196 @@ type TreeViewProps = {
   children?: ComponentChildren;
 };
 
-const [FLIGHT, LIGHTING, STEP_KEY] = [380, 750, 90];
-/** In milliseconds: for each passive in place of others, after those have burnt for a moment. */
-const [BURNING, IGNITION] = [650, 170];
-/** Light does not need more pictures than this. */
-const PICTURES = 30;
+const [FLIGHT, STEP_KEY] = [380, 90];
+/** In milliseconds: the least between two pictures of the light. A fast screen shows every second one, and every third while nothing happens. */
+const [PAUSE, CALM_PAUSE] = [12.5, 19.5];
+/** In seconds: how long it takes to burn, when the new way begins, and how long that takes at least and at most. */
+const [BURNS, WAITS, QUICKEST, SLOWEST] = [1.5, 1, 0.8, 2.4];
+/** How far the light comes on a new way in a second. */
+const PACE = 1300;
+/** In seconds: how long something that is being tried can be seen, as the shader has it. */
+const GHOST = 1.25;
+/** How many of those begin at the same time. */
+const MOST_GHOSTS = 16;
 const NONE: ReadonlySet<number> = new Set();
+const NOTHING: number[] = [];
 /** The search is above, and the buttons and what the colours mean below. */
 const AROUND = { side: 60, top: 66, bottom: 106 };
 /** Where the player looked, for when they come back from another screen. */
 let remembered: { owner: string; camera: Camera } | null = null;
 
-export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = [], matches, selected, onSelect, goal, children }: TreeViewProps) {
+export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = NOTHING, matches, selected, onSelect, goal, children }: TreeViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const above = useRef<HTMLCanvasElement>(null);
   const scene = useMemo(() => makeScene(tree), [tree]);
-  const now = useRef({ camera: null as Camera | null, size: { width: 0, height: 0 } as Size, hovered: null as number | null, lit: 1, frame: 0, isMoved: false, isAwake: false, burningSince: 0, litAt: new Map<number, number>() });
+  const now = useRef({ camera: null as Camera | null, size: { width: 0, height: 0 } as Size, hovered: null as number | null, frame: 0, isMoved: false, isAwake: false });
   const taken = useMemo(() => new Set(tree.taken.map(({ id }) => id)), [tree]);
   const lights = useMemo(() => new Map(worth.map((one) => [one.id, one])), [worth]);
   const order = useMemo(() => route.flatMap(({ id, nodes, number }) => nodes.map((node) => [node, node === id ? number : null] as const)), [route]);
 
+  // ---- The light: what it runs through, and since when
+  const light = useRef<TreeLight | null>(null);
+  /** The same, also while the player does not want anything to move. */
+  const card = useRef<TreeLight | null>(null);
+  /** When it came, in seconds: it does not jump in. */
+  const rose = useRef(0);
+  const born = useRef(performance.now());
+  const clock = () => (performance.now() - born.current) / 1000;
+  const starts = useMemo(() => [tree.start, ...(tree.ascendancyStart === null ? [] : [tree.ascendancyStart])], [tree]);
+  const kept = useMemo(() => new Set([...taken].filter((id) => !dropped.has(id))), [taken, dropped]);
+  const flows = useMemo(() => ({
+    own: makeFlow(scene.curves, starts, kept),
+    ahead: makeFlow(scene.curves, [...starts, ...kept], new Set(order.map(([id]) => id))),
+    lost: makeFlow(scene.curves, [...starts, ...kept], dropped),
+  }), [scene, kept, order]);
+  /** When the last change began, in seconds, and what it was. */
+  const change = useRef({ at: -100, key: "" });
+  /** How far the light has come now. Without a light, or while nobody looks, everything is there at once. */
+  const progress = () => {
+    const { ahead } = flows;
+    const speed = ahead.length / Math.min(SLOWEST, Math.max(QUICKEST, ahead.length / PACE)) || PACE;
+    const since = clock() - change.current.at;
+    const isMoving = now.current.isAwake && light.current !== null;
+    return { speed, since, front: isMoving ? (since - (dropped.size > 0 ? WAITS : 0)) * speed : 1e6, burn: isMoving ? Math.min(1, Math.max(0, since / BURNS)) : 1 };
+  };
+  /** What of it the tree itself shows by now. */
+  const shownBy = ({ front, burn }: { front: number; burn: number }) => ({
+    route: order.filter(([id]) => (flows.ahead.reach.get(id) ?? 0) <= front),
+    lost: [...dropped].filter((id) => 1 - (flows.lost.reach.get(id) ?? 0) / Math.max(1, flows.lost.length) <= burn * 1.35),
+  });
+  const drawn = useRef("");
+
   const draw = () => {
-    const { camera, size, hovered, lit } = now.current;
+    const { camera, size, hovered } = now.current;
     const element = canvas.current;
     if (!camera || !element || size.width === 0) return;
+    const { route: lit, lost } = shownBy(progress());
+    drawn.current = `${lit.length} ${lost.length}`;
     drawTree(element.getContext("2d")!, scene, {
-      camera, size, ratio: devicePixelRatio, taken, worth: lights, dropped, matches, selected, hovered, route: new Map(order.slice(0, Math.ceil(order.length * lit))),
+      camera, size, ratio: devicePixelRatio, taken, worth: lights, dropped: new Set(lost), matches, selected, hovered, route: new Map(lit), hasLight: light.current !== null,
     });
-    if (now.current.isAwake) shine.current();
-    else above.current?.getContext("2d")!.clearRect(0, 0, size.width, size.height); // It would be in the wrong place.
+    shine.current();
     // For the tests, and for nobody else.
     element.dataset.view = [camera.x, camera.y, camera.zoom].join();
   };
   const latest = useRef(draw);
   latest.current = draw;
-  // ---- What moves
-  const starts = useMemo(() => [tree.start, ...(tree.ascendancyStart === null ? [] : [tree.ascendancyStart])], [tree]);
-  const own = useMemo(() => new Set([...taken].filter((id) => !dropped.has(id))), [taken, dropped]);
-  const flow = useMemo(() => makeFlow(scene.curves, starts, own), [scene, own]);
-  const ahead = useMemo(() => {
-    const isNew = new Set(order.map(([id]) => id));
-    return makeFlow(scene.curves, starts, new Set([...own, ...isNew])).filter(({ curve: { p, q } }) => isNew.has(p.id) || isNew.has(q.id));
-  }, [scene, own, order]);
-  const notables = useMemo(() => [...own].filter((id) => scene.dots.get(id)?.kind === "Notable"), [scene, own]);
+  /** What is being tried, and since when: one after the other, so that it looks like looking around. */
+  const ghosts = useRef(new Map<number, number>());
+  const arrange = () => {
+    if (!light.current) return;
+    const time = clock();
+    for (const [id, since] of ghosts.current) if (time - since > GHOST) ghosts.current.delete(id);
+    // Some of them, from all over the tree.
+    const every = Math.max(1, trying.length / MOST_GHOSTS);
+    for (let i = 0; i < trying.length; i += every) {
+      const id = trying[Math.floor(i)];
+      if (time - (ghosts.current.get(id) ?? -100) > 0.8) ghosts.current.set(id, time + 0.4 * ((i * 0.618) % 1));
+    }
+    const passing = makeFlow(scene.curves, [...starts, ...kept], new Set(ghosts.current.keys()));
+    const [lines, stars]: [LitLine[], LitStar[]] = [[], []];
+    for (const strand of flows.own.strands) lines.push({ strand, kind: LINES.own, since: 0 });
+    for (const strand of flows.ahead.strands) lines.push({ strand, kind: LINES.ahead, since: 0 });
+    for (const strand of flows.lost.strands) lines.push({ strand, kind: LINES.lost, since: 0 });
+    for (const strand of passing.strands) lines.push({ strand, kind: LINES.trying, since: Math.max(ghosts.current.get(strand.curve.p.id) ?? 0, ghosts.current.get(strand.curve.q.id) ?? 0) });
+    for (const [id, at] of flows.own.reach) stars.push({ id, kind: scene.dots.get(id)?.kind === "Normal" ? STARS.own : STARS.notable, at, since: (id * 0.618) % 1 });
+    for (const [id] of order) stars.push({ id, kind: STARS.ahead, at: flows.ahead.reach.get(id) ?? 0, since: (id * 0.618) % 1 });
+    for (const id of dropped) stars.push({ id, kind: STARS.lost, at: flows.lost.reach.get(id) ?? 0, since: (id * 0.618) % 1 });
+    for (const [id, since] of ghosts.current) stars.push({ id, kind: STARS.trying, at: id % 97, since });
+    const isLit = new Set([...kept, ...order.map(([id]) => id)]);
+    if (!matches) for (const { id, dps, toughness } of worth) if (!isLit.has(id)) {
+      const isDamage = (dps ?? 0) >= toughness;
+      stars.push({ id, kind: isDamage ? STARS.damage : STARS.survival, at: id % 7, since: 0.3 + 0.8 * Math.min(1, Math.max(dps ?? 0, toughness) / 22) });
+    }
+    light.current.set(scene, lines, stars);
+  };
   const shine = useRef(() => {});
   shine.current = () => {
-    const { camera, size, lit, burningSince, litAt } = now.current;
-    const element = above.current;
-    if (!camera || !element || size.width === 0) return;
-    drawGlow(element.getContext("2d")!, scene, { camera, size, time: performance.now(), own: flow, ahead: lit === 1 ? ahead : [], notables, dropped, burningSince, lit: litAt, trying });
-    // For the tests, and for nobody else.
-    element.dataset.pictures = String(Number(element.dataset.pictures ?? 0) + 1);
+    const { camera, size } = now.current;
+    if (!camera || !light.current || size.width === 0) return;
+    const { front, speed, burn, since } = progress();
+    light.current.draw({ camera, size, time: clock(), front, frontSpeed: speed, burn, burnsSince: since, lostLength: flows.lost.length, rise: Math.min(1, Math.max(0, (clock() - rose.current) / 0.9)) ** 2 });
+    above.current!.dataset.pictures = String(Number(above.current!.dataset.pictures ?? 0) + 1);
+  };
+  const isQuiet = useRef<() => boolean>(() => true);
+  isQuiet.current = () => trying.length === 0 && clock() - change.current.at > 6;
+  const step = useRef(() => {});
+  step.current = () => {
+    const { route: lit, lost } = shownBy(progress());
+    // The tree itself only changes when the light has reached another passive.
+    if (drawn.current !== `${lit.length} ${lost.length}`) latest.current();
+    else shine.current();
   };
   // Only while the player looks at this window: next to the game nothing may cost anything.
-  useEffect(() => {
-    let [frame, last] = [0, 0];
+  useLayoutEffect(() => {
+    const element = above.current!;
+    let [frame, last, before] = [0, 0, 0];
     const run = (time: number) => {
       frame = requestAnimationFrame(run);
-      if (time - last < 1000 / PICTURES - 3) return;
+      const isFast = time - before < 10;
+      before = time;
+      if (time - last < (isFast && isQuiet.current() ? CALM_PAUSE : PAUSE)) return;
       last = time;
-      shine.current();
+      step.current();
     };
     const check = () => {
-      const isAwake = document.hasFocus() && !document.hidden && !isCalm();
+      const isAwake = light.current !== null && document.hasFocus() && !document.hidden;
       if (isAwake === now.current.isAwake) return;
       now.current.isAwake = isAwake;
       if (isAwake) frame = requestAnimationFrame(run);
       else cancelAnimationFrame(frame);
     };
-    check();
+    let isGone = false;
+    let making: Promise<void> | null = null;
+    const show = () => {
+      if (isGone) return;
+      if (light.current === null) rose.current = clock();
+      light.current = isCalm() ? null : card.current;
+      element.hidden = light.current === null;
+      latestArrange.current();
+      check();
+      redraw();
+    };
+    const begin = () => {
+      show();
+      if (isCalm() || card.current || making) return;
+      making = TreeLight.make(element).then((made) => {
+        making = null;
+        if (isGone) made?.dispose();
+        else card.current = made;
+        show();
+      });
+    };
+    // The graphics card can take everything back, for example when the computer has slept.
+    const lose = (event: Event) => {
+      event.preventDefault();
+      card.current = null;
+      show();
+    };
+    begin();
+    element.addEventListener("webglcontextlost", lose);
+    element.addEventListener("webglcontextrestored", begin);
     window.addEventListener("focus", check);
     window.addEventListener("blur", check);
     document.addEventListener("visibilitychange", check);
+    const stopWatching = watchCalm(begin);
     return () => {
+      isGone = true;
+      stopWatching();
       cancelAnimationFrame(frame);
-      now.current.isAwake = false;
+      element.removeEventListener("webglcontextlost", lose);
+      element.removeEventListener("webglcontextrestored", begin);
       window.removeEventListener("focus", check);
       window.removeEventListener("blur", check);
       document.removeEventListener("visibilitychange", check);
+      now.current.isAwake = false;
+      card.current?.dispose();
+      light.current = card.current = null;
     };
   }, []);
+  const latestArrange = useRef(arrange);
+  latestArrange.current = arrange;
+  useEffect(arrange, [flows, trying, worth, matches]);
 
   /** At most once for each picture of the screen. */
   const redraw = () => {
@@ -121,7 +231,7 @@ export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = [
     redraw();
   };
   /** Calls `step` with 0 to 1 while the time runs. Returns what stops it. */
-  const animate = (ms: number, step: (part: number) => void, isEven = false) => {
+  const animate = (ms: number, step: (part: number) => void) => {
     if (isCalm()) {
       step(1);
       return () => {};
@@ -130,7 +240,7 @@ export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = [
     let frame = 0;
     const run = () => {
       const part = Math.min(1, (performance.now() - start) / ms);
-      step(isEven ? part : 1 - (1 - part) ** 3);
+      step(1 - (1 - part) ** 3);
       if (part < 1) frame = requestAnimationFrame(run);
     };
     run();
@@ -157,8 +267,9 @@ export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = [
       now.current.size = { width, height };
       element.width = Math.round(width * devicePixelRatio);
       element.height = Math.round(height * devicePixelRatio);
-      // Light is soft anyway, so this one does not follow the density of the screen.
-      Object.assign(above.current!, { width: Math.round(width), height: Math.round(height) });
+      // Thin lines need every pixel, but not more than that.
+      const density = Math.min(1.5, devicePixelRatio);
+      Object.assign(above.current!, { width: Math.round(width * density), height: Math.round(height * density) });
       if (!now.current.camera && remembered?.owner === owner) Object.assign(now.current, { camera: remembered.camera, isMoved: true });
       now.current.camera = clampCamera(now.current.camera ?? home(), now.current.size, scene.box);
       latest.current(); // At once: a canvas is empty after it got another size.
@@ -190,24 +301,12 @@ export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = [
     if (!now.current.isMoved && now.current.camera && order.length > 0) fly(home());
   }, [order.map(([id]) => id).join()]);
   // A new way lights up from the character on. When it comes in the place of something else, that burns first.
-  useEffect(() => {
-    const state = now.current;
-    const [isSwap, begin] = [dropped.size > 0, performance.now()];
-    Object.assign(state, { lit: isSwap && !isCalm() ? 0 : state.lit, burningSince: isSwap ? begin : 0, litAt: new Map() });
-    const light = () => animate(isSwap ? Math.min(2400, IGNITION * order.length) : LIGHTING, (part) => {
-      state.lit = part;
-      for (const [id] of order.slice(0, Math.ceil(order.length * part))) if (!state.litAt.has(id)) state.litAt.set(id, performance.now());
-      redraw();
-    }, isSwap);
-    if (!isSwap || isCalm()) return light();
+  useLayoutEffect(() => {
+    const key = order.map(([id]) => id).join() + [...dropped].join();
+    if (key === change.current.key) return;
+    change.current = { at: clock(), key };
     redraw();
-    let stop = () => {};
-    const timer = setTimeout(() => (stop = light()), BURNING);
-    return () => {
-      clearTimeout(timer);
-      stop();
-    };
-  }, [order.map(([id]) => id).join(), dropped]);
+  }, [order, dropped]);
   useEffect(() => {
     const places = goal && now.current.camera ? boxOf(placesOf(goal.ids)) : null;
     if (!places) return;

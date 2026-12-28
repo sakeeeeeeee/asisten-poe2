@@ -5,7 +5,7 @@
 ### Baru
 
 - **Susun ulang** di Naik level: aplikasi mencari tempat yang lebih baik untuk passive point yang sudah kamu pakai, dengan jumlah poin yang sama. Paling banyak tiga pilihan, dari yang hemat sampai yang terkuat, dengan urutan yang bisa dikerjakan di game. DPS dan ketahanan tidak pernah turun lebih dari 1%, dan efek yang hilang tapi tidak dihitung selalu disebut.
-- **Passive tree yang hidup**: cahaya mengalir di jalur milikmu, notable berdenyut, dan susunan baru menyala menggantikan yang lama. Semuanya diam begitu kamu kembali ke game.
+- **Passive tree yang hidup**, dengan cahaya yang dihitung kartu grafis: emas mengalir di jalur milikmu dan setiap passive menjawab saat dilewati, batunya ikut tersinari, yang dilepas terbakar, dan cahaya berlari menggambar jalur barunya. Semuanya diam begitu kamu kembali ke game.
 
 ## 0.17.0 (29 Des 2026)
 

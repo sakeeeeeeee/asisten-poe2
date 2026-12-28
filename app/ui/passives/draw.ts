@@ -24,6 +24,8 @@ export type Look = {
   matches: ReadonlySet<number> | null;
   selected: number | null;
   hovered: number | null;
+  /** The light is on a picture of its own above this one. */
+  hasLight: boolean;
 };
 
 export function makeScene(tree: PassiveTree): Scene {
@@ -79,7 +81,7 @@ let materials: { own: HTMLCanvasElement; damage: HTMLCanvasElement; survival: HT
 
 export function drawTree(context: CanvasRenderingContext2D, { dots, curves, className, ascendancy, ascendancies }: Scene, look: Look): void {
   materials ??= { own: glow(LIGHTS.own), damage: glow(LIGHTS.damage), survival: glow(LIGHTS.survival), stone: grain() };
-  const { camera, size: { width, height }, ratio, taken, route, dropped, worth, matches, selected, hovered } = look;
+  const { camera, size: { width, height }, ratio, taken, route, dropped, worth, matches, selected, hovered, hasLight } = look;
   const { zoom } = camera;
   const at = (x: number, y: number) => toScreen(camera, look.size, x, y);
   const isLit = ({ id }: Dot) => (taken.has(id) && !dropped.has(id)) || route.has(id);
@@ -159,11 +161,16 @@ export function drawTree(context: CanvasRenderingContext2D, { dots, curves, clas
   stroke(DARK_GOLD, 22, 2.4);
   stroke(GOLD, 10, 1.3);
   trace(isPlanned);
-  context.globalCompositeOperation = "lighter";
-  stroke("#ff8a1e", 90, 9, 0.16);
-  stroke("#ff8a1e", 44, 5, 0.3);
-  context.globalCompositeOperation = "source-over";
-  stroke(PALE, 13, 1.8);
+  if (hasLight) {
+    stroke(DARK_GOLD, 22, 2.4);
+    stroke("#f2c25c", 10, 1.4);
+  } else {
+    context.globalCompositeOperation = "lighter";
+    stroke("#ff8a1e", 90, 9, 0.16);
+    stroke("#ff8a1e", 44, 5, 0.3);
+    context.globalCompositeOperation = "source-over";
+    stroke(PALE, 13, 1.8);
+  }
 
   // ---- The light of what is worth it, and of what the character has
   const seen = [...dots.values()].filter((dot) => dot.kind !== "ClassStart" && isSeen(dot));
@@ -175,8 +182,8 @@ export function drawTree(context: CanvasRenderingContext2D, { dots, curves, clas
   context.globalCompositeOperation = "lighter";
   for (const dot of seen) {
     const value = worth.get(dot.id);
-    if (matches ? matches.has(dot.id) : isLit(dot) && dot.kind !== "Normal") shine(materials.own, dot, 190 * zoom + 5, 0.7);
-    else if (!matches && value && !isLit(dot)) {
+    if (matches ? matches.has(dot.id) : !hasLight && isLit(dot) && dot.kind !== "Normal") shine(materials.own, dot, 190 * zoom + 5, 0.7);
+    else if (!hasLight && !matches && value && !isLit(dot)) {
       const strength = Math.min(1, Math.max(value.dps ?? 0, value.toughness) / 22);
       shine((value.dps ?? 0) >= value.toughness ? materials.damage : materials.survival, dot, (110 + 170 * strength) * zoom + 5, 0.45 + 0.5 * strength);
     }

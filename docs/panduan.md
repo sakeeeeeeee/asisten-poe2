@@ -143,7 +143,7 @@ Sebelum mengerjakannya:
 - Keystone, soket jewel, Ascendancy, dan poin khusus weapon set tidak dipindah.
 - Mengembalikan passive memakai gold. PoB tidak punya data jumlahnya, jadi lihat dulu di game.
 
-**Cahaya di pohon** mengalir di jalur milikmu selama jendela aplikasinya dipakai. Begitu kamu kembali ke game, semuanya diam, jadi tidak membebani laptop. Kalau tidak suka, matikan "Animation effects" di pengaturan Windows.
+**Cahaya di pohon** mengalir di jalur milikmu selama jendela aplikasinya dipakai, dan bintang kebiruan saat mencari adalah susunan yang sedang dihitung. Begitu kamu kembali ke game, semuanya diam, jadi tidak membebani laptop. Kalau tidak suka, matikan "Animation effects" di pengaturan Windows.
 
 ### Gem dan pindah poin
 

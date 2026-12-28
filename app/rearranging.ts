@@ -26,6 +26,9 @@ export class Rearranging {
   #answers: Result[] = [];
   #size = 5;
   #trying: number[] = [];
+  /** What was found but is not certain yet, and what is. null: the search goes on. */
+  #found: Rearrangement[] | null = null;
+  #certain: Rearrangement[] = [];
   #options: Rearrangement[] | null = null;
   #work: Promise<TreeSearch> | null = null;
 
@@ -54,8 +57,16 @@ export class Rearranging {
     this.#trying = [];
     while (!this.#options && performance.now() - start < PART_MS) {
       if (this.#asked && this.#answers.length < this.#asked.length) await this.#ask(this.#asked);
-      else if (!this.#next()) this.#options = await this.#confirm();
-      else if (this.#asked!.length === 0) await new Promise((resolve) => setImmediate(resolve));
+      else if (this.#found) {
+        await this.#confirm(this.#found);
+        break;
+      } else if (!this.#next()) {
+        [this.#found, this.#certain] = [pickOptions(this.#tree, this.#search), []];
+        if (this.#found.length > 0) {
+          this.#trying = this.#found[0].take;
+          break;
+        }
+      } else if (this.#asked!.length === 0) await new Promise((resolve) => setImmediate(resolve));
     }
     const { part, start: numbers } = this.#search;
     // Not over before the options are certain.
@@ -81,21 +92,22 @@ export class Rearranging {
     this.#trying = [...new Set([...part.flatMap(({ nodes = [] }) => nodes), ...this.#trying])].slice(0, MOST_SHOWN);
   }
 
-  /** Opens every option as a real build. What does less than was promised is not shown, and neither is what PoB refuses. */
-  async #confirm(): Promise<Rearrangement[]> {
-    const confirmed: Rearrangement[] = [];
-    for (const { drop, take, end } of pickOptions(this.#tree, this.#search)) {
+  /** Opens the next option as a real build. What does less than was promised is not shown, and neither is what PoB refuses. */
+  async #confirm(found: Rearrangement[]): Promise<void> {
+    if (found.length > 0) {
+      const [{ drop, take, end }] = found;
       const hasChoice = take.some((id) => this.#tree.nodes.find((node) => node.id === id)!.isAttribute);
       const xml = await this.#service.editBuild([{ refundAll: drop }, { takeAll: take, attribute: "Str" }]).catch((error) => {
         if (error instanceof AppError && error.code === "bad_change") return null;
         throw error;
       });
-      if (xml === null) continue;
-      const { info } = await this.#inspect(xml);
-      const isTrue = end.dps === null || (info.dps.value ?? 0) >= end.dps * 0.99;
+      const info = xml === null ? null : (await this.#inspect(xml)).info;
+      const isTrue = info !== null && (end.dps === null || (info.dps.value ?? 0) >= end.dps * 0.99);
       // With an attribute that the player still has to choose, the number without it is the honest one.
-      if (isTrue) confirmed.push({ drop, take, end: hasChoice || end.dps === null ? end : { ...end, dps: info.dps.value } });
+      if (isTrue) this.#certain.push({ drop, take, end: hasChoice || end.dps === null ? end : { ...end, dps: info.dps.value } });
+      found.shift();
+      this.#trying = found[0]?.take ?? [];
     }
-    return confirmed;
+    if (found.length === 0) [this.#options, this.#found] = [this.#certain, null];
   }
 }
