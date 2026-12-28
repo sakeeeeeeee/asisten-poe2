@@ -1,11 +1,12 @@
 // Rak: items that may become useful, judged again whenever the character changes.
 import { useState } from "preact/hooks";
+import { hasScore, verdictText } from "../../core/messages.ts";
 import { percent } from "../../core/numbers.ts";
 import type { ShelfView, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { Did } from "../changes.tsx";
 import { Confirm, ErrorText, useAnswer } from "../parts.tsx";
-import { canWear, hasScore, verdictText } from "./check.tsx";
+import { canWear } from "./check.tsx";
 
 export function ShelfScreen({ view, openCheck }: { view: View; openCheck: () => void }) {
   const [removing, setRemoving] = useState<ShelfView | null>(null);

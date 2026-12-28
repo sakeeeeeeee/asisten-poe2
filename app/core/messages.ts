@@ -1,6 +1,6 @@
 // What the player reads when something does not work: the cause, and what to do next.
 import { AppError } from "./errors.ts";
-import type { Direction, Enemy, Focus } from "./types.ts";
+import type { Direction, Enemy, Focus, SlotVerdict } from "./types.ts";
 
 export const FOCUS_NAMES: Record<Focus, string> = { seimbang: "Seimbang", tahan: "Lebih tahan", sakit: "Lebih sakit" };
 export const DIRECTION_NAMES: Record<Direction, string> = { sakit: "Sakit dulu", dua: "Dua-duanya", tahan: "Tahan dulu" };
@@ -50,6 +50,12 @@ export function messageFor(error: unknown): string {
   const known = error instanceof AppError ? MESSAGES[error.code] : undefined;
   return known ?? "Ada yang tidak beres di aplikasi ini. Coba lagi, atau tutup lalu buka lagi aplikasinya.";
 }
+
+export const verdictText = ({ verdict, keepUntilLevel }: SlotVerdict): string =>
+  verdict === "SIMPAN" ? `SIMPAN sampai level ${keepUntilLevel}` : verdict;
+
+/** With something in the way of using the item its score says nothing. */
+export const hasScore = ({ verdict, lostOnScore, hasNoScore }: SlotVerdict): boolean => !hasNoScore && (verdict !== "LEWATI" || lostOnScore);
 
 const date = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
