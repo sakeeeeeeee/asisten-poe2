@@ -149,6 +149,7 @@ Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Ce
 - Game-nya harus memakai mode **Windowed** atau **Windowed Fullscreen**. Di mode Fullscreen kotaknya tidak terlihat.
 - Aplikasi ini harus tetap terbuka. Boleh diminimalkan. Selama Putusan kilat menyala, ia memakai sekitar 100 MB memori lebih banyak.
 - Letaknya bisa dipilih, dan **Lihat letaknya** menampilkannya sebentar.
+- Kalau kotaknya tidak muncul, buka jendela aplikasi ini sekali, lalu kembali ke game. Windows bisa menolak jendela di atas game dari program yang baru dibuka saat kamu bermain.
 - Kotaknya tidak menghalangi mouse. Kamu tetap bisa mengeklik yang ada di bawahnya.
 - Rincian item terakhir menunggu di Cek item. Tidak ada yang masuk ke Rak sendiri.
 

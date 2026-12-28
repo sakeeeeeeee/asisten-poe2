@@ -62,13 +62,21 @@ test("mati dulu, dijelaskan, lalu putusan muncul setelah Ctrl+C di game dan item
   assert.match(await teks(page), /sekali untuk setiap Ctrl\+C/);
   assert.match(await teks(page), /Windowed Fullscreen/);
 
+  // What the app asks for: Windows can refuse it while someone plays on this computer.
+  await app.evaluate(({ BrowserWindow }) => {
+    const asli = BrowserWindow.prototype.setAlwaysOnTop;
+    BrowserWindow.prototype.setAlwaysOnTop = function (...minta) {
+      if (this.getTitle() === "Putusan kilat") (globalThis as any).diminta = minta;
+      return asli.apply(this, minta);
+    };
+  });
   const layar = await nyalakan(jendela);
   assert.equal((await layar.locator("body").innerText()).trim(), "");
   const sifat = await app.evaluate(({ BrowserWindow }) => {
     const box = BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Putusan kilat")!;
-    return { fokus: box.isFocusable(), diAtas: box.isAlwaysOnTop(), terlihat: box.isVisible() };
+    return { fokus: box.isFocusable(), diminta: (globalThis as any).diminta, terlihat: box.isVisible() };
   });
-  assert.deepEqual(sifat, { fokus: false, diAtas: true, terlihat: false });
+  assert.deepEqual(sifat, { fokus: false, diminta: [true, "screen-saver"], terlihat: false });
 
   await salin(jendela, ringFire30.replaceAll("\n", "\r\n"));
   await layar.locator(".stamp").waitFor();

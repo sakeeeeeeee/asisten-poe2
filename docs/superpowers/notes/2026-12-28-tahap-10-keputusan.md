@@ -27,6 +27,7 @@ Pemilik diberi tahu bahwa "satu Ctrl+C, satu kali baca" adalah tafsiran kita, bu
 ## Terbukti
 
 - Dengan pengamat, clipboard, dan kotak yang asli, di atas jendela tiruan yang memenuhi layar dan berjudul sama dengan game: kotaknya muncul 0,13 detik setelah disalin, putusannya setelah 1,8 detik, dan hilang 6,2 detik kemudian. Clipboard dibaca tepat satu kali, dan jendela di depan tetap di depan.
+- Kotaknya tetap di atas dan fokusnya tidak berpindah, juga di atas jendela tiruan yang mengunci posisi depan (`LockSetForegroundWindow`), keadaan yang dulu membuat Windows menolak "Jendela selalu di atas".
 - Putusan, nilai, dan alasannya sama dengan Cek item.
 - Aplikasi hasil paket dicoba dengan cara yang sama, dengan salinan data pemilik: dua salinan berurutan, putusannya setelah 1,6 dan 1,4 detik, clipboard dibaca dua kali. Selama menyala, aplikasi memakai sekitar 100 MB memori lebih banyak.
 
