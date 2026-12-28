@@ -25,6 +25,26 @@ test("item di clipboard terisi dan dinilai saat jendela dibuka", async () => {
   await page.getByRole("heading", { name: "monk" }).waitFor();
 });
 
+test("putusan tampil sebelum hitungan penuh selesai, dan isinya tidak bergeser atau berubah sesudahnya", async () => {
+  const jendela = await siap(kuat);
+  const { page } = jendela;
+  // What is on the screen at every change, from the first verdict on.
+  await page.evaluate(() => {
+    const g = window as any;
+    g.jejak = [];
+    new MutationObserver(() => {
+      const cap = document.querySelector("[data-testid=putusan]");
+      if (cap) g.jejak.push({ y: Math.round(cap.getBoundingClientRect().top), putusan: document.querySelector(".verdict-row")!.textContent, pasti: !document.querySelector("[data-testid=memastikan]") });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await salinLaluBuka(jendela, ringFire30);
+  await page.waitForFunction(() => (window as any).jejak.at(-1)?.pasti);
+  const jejak: { y: number; putusan: string; pasti: boolean }[] = await page.evaluate(() => (window as any).jejak);
+  assert.ok(jejak.some(({ pasti }) => !pasti), "putusannya tampil lebih dulu");
+  assert.equal(new Set(jejak.map(({ y }) => y)).size, 1, JSON.stringify(jejak));
+  assert.equal(new Set(jejak.map(({ putusan }) => putusan)).size, 1);
+});
+
 test("clipboard hanya dibaca saat jendela dibuka, dan teks biasa diabaikan", async () => {
   const jendela = await siap(kuat);
   const { page, app } = jendela;

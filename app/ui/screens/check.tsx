@@ -77,6 +77,8 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
       <div class="row" style={{ marginTop: "8px" }}>
         <button disabled={isBusy || !text.trim()} onClick={check}>Nilai item</button>
         {text && <button class="link" onClick={() => setText("")}>Kosongkan</button>}
+        {/* Next to the buttons, so that nothing moves when it goes. */}
+        {good && !isSure && <span class="dim small" data-testid="memastikan">Memastikan dengan hitungan penuh…</span>}
       </div>
 
       <div role="status">
@@ -84,7 +86,6 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
         {!isBusy && !answer && !text.trim() && (
           <div class="card"><b>Belum ada item</b><p>Di game, arahkan kursor ke item, tekan Ctrl+C, lalu kembali ke sini. Kotaknya terisi sendiri.</p></div>
         )}
-        {good && !isSure && <p class="dim small sure">Memastikan dengan hitungan penuh…</p>}
         {good && <Result key={text} {...good} slot={slot} setPlace={setPlace} character={character} text={text} />}
       </div>
       {!isBusy && answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}

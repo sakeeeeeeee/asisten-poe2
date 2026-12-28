@@ -63,7 +63,8 @@ describe("paket untuk pemain", { skip }, () => {
     await page.getByRole("heading", { name: "monk" }).waitFor();
     await salinLaluBuka({ app, page, k }, ringFire30);
     await putusan(page).waitFor();
-    const tampil = async (p: typeof page) => p.locator("main").innerText();
+    // Of the full calculation: the verdict is there before that.
+    const tampil = async (p: typeof page) => (await p.getByTestId("memastikan").waitFor({ state: "detached" }), p.locator("main").innerText());
     const jendela = await siap(kuat);
     await salinLaluBuka(jendela, ringFire30);
     await putusan(jendela.page).waitFor();
