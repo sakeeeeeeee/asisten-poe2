@@ -52,6 +52,8 @@ CARA MEMAKAI
      kosong di item yang kamu salin ikut terbaca.
    - Di Impor & ekspor, masukkan build dari kode PoB, link, atau berkas,
      dan kirim karaktermu ke PoB atau ke build planner di dalam game.
+     Tempel build orang lain di sana, lalu klik "Bedah bedanya", untuk melihat
+     kenapa ia lebih sakit atau lebih tahan.
    - Kalau kamu memakai aplikasi Claude di laptop ini, kamu bisa bertanya di
      sana tentang karaktermu. Caranya ada di layar Tanya Claude. Boleh
      dilewati.

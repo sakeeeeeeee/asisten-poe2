@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FilterGear, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, Blend, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FilterGear, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, Part, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -166,6 +166,12 @@ export class EngineService {
   /** What is in another build. The one that is open stays open. */
   inspect(xml: string, skill?: SkillChoice, enemy?: Build["enemy"]): Promise<Inspected> {
     return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "inspectBuild", { xml, skill, enemy }) });
+  }
+
+  /** The open build with these parts of another one, each mix calculated as a build of its own. skill: the one of the other build that counts.
+   * About 0.3 seconds for each, and 1.5 more the first time for a build. */
+  blend(xml: string, skill: SkillChoice | undefined, mixes: Part[][]): Promise<(Blend | { error: string })[]> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "blendBuilds", { xml, skill, mixes }) });
   }
 
   /** The open build as a file for the build planner in the game. steps: passives that are still to come, with what the player reads at them. Fails with `no_planner` when this PoB cannot do that. */

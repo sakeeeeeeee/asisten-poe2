@@ -279,6 +279,20 @@ Memasukkan dan mengirim build tanpa membuka PoB.
 
 Link yang bisa langsung dibaca hanya pobb.in dan poe2db.tw, karena dua situs itu menyediakan alamatnya untuk program. Untuk situs lain, buka halamannya dan salin kode PoB-nya. Kalau build itu punya beberapa passive tree, yang dibaca hanya yang terpilih saat disimpan.
 
+**Kenapa dia lebih sakit?**
+
+![Dari mana bedanya](gambar/bedah-build.png)
+
+Setelah build orang terbaca, klik **Bedah bedanya** di ringkasannya. Biasanya 15 sampai 25 detik. PoB menghitung karaktermu dengan satu bagian dari build itu, lalu bagian berikutnya, dan sebaliknya. Hasilnya daftar dari yang paling berpengaruh, untuk **DPS** atau **Ketahanan**:
+
+- **×10** berarti bagian itu membuatnya sepuluh kali lebih besar. **25% dari bedanya** adalah porsinya dari seluruh beda.
+- **Kalau hanya ini yang kamu tiru** adalah angkamu kalau hanya bagian itu yang kamu ganti. Kadang malah turun: passive tree orang lain bisa mengandalkan gear yang belum kamu punya.
+- **Butuh level …** muncul kalau itemnya belum bisa kamu pakai.
+- **Pengaturan di Config PoB** bukan gear. Itu keadaan yang dianggap terjadi, misalnya musuh yang selalu kena shock. Kalau porsinya besar, jangan heran DPS di game lebih rendah.
+- Kalau skill utamanya berbeda, weapon dan gem dihitung sebagai satu bagian, karena skill dia tidak jalan dengan weapon-mu.
+
+Situs seperti poe.ninja menyediakan kode PoB dari karakter publik. Salin kodenya di sana, lalu tempel di sini.
+
 **Ekspor**, sesuai yang tercatat di aplikasi
 
 | Pilihan | Gunanya |

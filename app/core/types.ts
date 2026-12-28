@@ -703,8 +703,8 @@ export type BuildParts = {
 export type Inspected = {
   info: BuildInfo;
   parts: BuildParts;
-  /** Everything that is worn or carried in a slot. lines: what tells it apart from another item with the same name. */
-  items: { slot: string; label: string; name: string; lines: string[] }[];
+  /** Everything that is worn or carried in a slot. lines: what tells it apart from another item with the same name. level: that it needs. */
+  items: { slot: string; label: string; name: string; lines: string[]; level: number }[];
   /** isBig: a notable, a keystone or a jewel socket. set: the weapon set that it is for, or 0. */
   passives: { id: number; name: string; isBig: boolean; set: number }[];
   /** What the player set in PoB's Config tab. */
@@ -713,6 +713,29 @@ export type Inspected = {
   versions: number;
   version: string | null;
 };
+
+// ---- What makes another build stronger -------------------------------------------
+
+/** What can be taken over from another build by itself. tree: with the jewels in it and the ascendancy. config: what is assumed in PoB's Config tab. */
+export const PARTS = ["weapon", "gems", "tree", "body", "helmet", "gloves", "boots", "amulet", "rings", "belt", "flasks", "other", "config", "level"] as const;
+export type Part = (typeof PARTS)[number];
+/** The character with some parts of another build. dps: null when the skill is not there or PoB has no number for it. */
+export type Blend = { dps: number | null; ehp: number };
+
+/** A part that differs. id: "skill" for weapon and gems together, because one does not work without the other.
+ * mine, theirs: what there is in it. level: the highest that its items need, or 0. */
+export type DissectPart = { id: Part | "skill"; parts: Part[]; mine: string[]; theirs: string[]; level: number };
+/** times: how many times as much it makes. share: of the whole difference, in percent, or null when the difference is too small for that.
+ * alone: what the character would have with only this part, or null when that is not known. */
+export type PartWorth = { times: number; share: number | null; alone: number | null };
+export type DissectedPart = DissectPart & { dps: PartWorth | null; ehp: PartWorth | null };
+/** rest: what no part has by itself, in percent, because parts make each other stronger. */
+export type Dissection = {
+  mine: PlanNumbers; theirs: PlanNumbers; skill: { mine: string | null; theirs: string | null }; myLevel: number;
+  parts: DissectedPart[]; rest: { dps: number | null; ehp: number | null };
+};
+/** done, total: builds that PoB has to calculate for it. */
+export type DissectAnswer = { ok: true; done: number; total: number; result: Dissection | null } | { ok: false; message: string };
 
 export type PlayersAnswer = { ok: true; players: LogPlayer[] } | { ok: false; message: string };
 export type PartsAnswer = { ok: true; parts: BuildParts } | { ok: false; message: string };

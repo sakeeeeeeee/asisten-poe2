@@ -25,7 +25,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 | **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya, dan **filter loot** untuk game yang sesuai karaktermu |
 | **Beli** | Membuka situs trade resmi dengan pencarian yang sudah terisi untuk karaktermu |
 | **Tanya Claude** | Bertanya di aplikasi Claude dengan data dari aplikasi ini. Boleh dilewati |
-| **Impor & ekspor** | Memasukkan build dari kode, link, atau berkas, dan mengirim karaktermu ke PoB atau ke build planner di game |
+| **Impor & ekspor** | Memasukkan build dari kode, link, atau berkas, **membedah kenapa build orang lebih sakit** dari punyamu, dan mengirim karaktermu ke PoB atau ke build planner di game |
 
 Kondisi karaktermu selalu tampil di samping semua layar: DPS, life, resist, dan pukulan terbesar yang masih bisa ditahan.
 

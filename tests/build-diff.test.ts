@@ -13,7 +13,7 @@ function build({ level = 19, act = 2, className = "Monk", ascendancy = "None", m
   return { info, parts: { ascendancy, ascendancies: [], slots: [], skills, quests, taken: [] }, items, passives, config, versions: 1, version: null };
 }
 const beda = (then: Isi, now: Isi = {}) => compareBuilds(build(now), build(then));
-const item = (slot: string, name: string, ...lines: string[]) => ({ slot, label: slot, name, lines });
+const item = (slot: string, name: string, ...lines: string[]) => ({ slot, label: slot, name, lines, level: 0 });
 const passive = (id: number, name: string, isBig = false, set = 0) => ({ id, name, isBig, set });
 
 test("build yang sama tidak punya perubahan", () => {

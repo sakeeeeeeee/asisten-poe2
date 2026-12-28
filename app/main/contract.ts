@@ -5,7 +5,7 @@ import type { QuickBox, QuickChoice, QuickPlace, QuickView } from "../core/quick
 import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices, View } from "../core/types.ts";
 
 export const METHODS = [
-  "rescan", "addCharacter", "previewImport", "applyImport", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setEnemy", "setLeague",
+  "rescan", "addCharacter", "previewImport", "dissect", "applyImport", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setEnemy", "setLeague",
   "setCount", "check", "glance", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "outlook", "toughSlots", "passiveTree", "exploreTree", "tryPassive", "rearrange", "choosePlan", "edit", "undo", "findPassives", "findGems", "describeBuild",
   "startOptions", "createCharacter", "findPlayers", "setLogbook",
 ] as const;

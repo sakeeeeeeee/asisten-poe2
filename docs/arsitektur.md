@@ -72,6 +72,7 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `inspectBuild` | `transfer.lua` | Isi build lain, tanpa menutup build yang terbuka |
 | `lootFilter` | `filter.lua` | Kelas item, jenis defence, dan base yang cocok untuk karakter, untuk filter loot |
 | `outlook` | `outlook.lua` | Berapa pukulan boss biasa yang bisa ditahan sekarang dan di Act berikutnya |
+| `blendBuilds` | `blend.lua` | Karakter yang terbuka dengan beberapa bagian dari build lain, masing-masing dihitung sebagai build sendiri |
 | `plannerFile` | `transfer.lua` | Berkas `.build` untuk build planner di game, dibuat modul milik PoB |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
@@ -84,6 +85,7 @@ Cek item dan Putusan kilat menampilkan hitungan cepat dulu (`glance`, `compareIt
 - `core/build-plan.ts` memilih langkah satu per satu: yang paling menaikkan per poin, dari notable dalam jarak 9 poin dan passive kecil di sebelahnya. Mesin menilai kumpulan passive tanpa membuka ulang build, dan yang dulu kecil nilainya tidak dicoba lagi. Tiga arah untuk 20 poin selesai dalam sekitar 2 detik.
 - Kenaikan diukur dengan logaritma supaya bisa dijumlahkan. Ketahanan adalah rata-rata perubahan max hit dan `TotalEHP`. Bobot setiap arah ada di `thresholds.json`.
 - Rencana yang dipilih tersimpan di karakter (`plan`). `follow()` memeriksa apakah pemain masih mengikutinya; kalau tidak, atau gear dan gem berganti, `assistant.ts` menghitung sisanya lagi.
+- `core/dissect.ts` menentukan bagian mana yang berbeda antara dua build, campuran apa yang dihitung PoB, dan porsi masing-masing. `dissecting.ts` menjalankannya tiga campuran setiap kali layar meminta. Kalau semua bagian ditukar, hasilnya harus sama persis dengan build yang lain; itu yang dijaga tesnya.
 - `core/rearrange.ts` mencari tempat yang lebih baik untuk poin yang sudah dipakai. Mesin mengukur nilai setiap passive satu per satu, ribuan pohon disusun dari angka itu (sebagian diperbaiki sedikit demi sedikit, sebagian dari nol), lalu mesin menghitung sungguhan calon terbaiknya. Yang menang menjadi titik awal putaran berikutnya. Yang dikembalikan selalu bisa dilepas satu per satu sebelum yang baru diambil.
 - `rearranging.ts` menjalankannya sepotong demi sepotong, sekitar 0,4 detik setiap kali layar meminta kelanjutannya. Jadi pencarian berhenti sendiri kalau layarnya ditutup, dan item yang disalin pemain didahulukan. Hasil akhirnya dibuka sebagai build sungguhan sebelum ditampilkan.
 - `ui/passives/`: `camera.ts` letak dan zoom, `draw.ts` gambarnya di satu canvas, `tree-view.tsx` mouse dan tombolnya. Pohonnya hanya digambar ulang kalau ada yang berubah. Yang bergerak ada di canvas kedua di atasnya, dan dihitung kartu grafis: `flow.ts` jalan cahayanya, `light.ts` mesinnya (cahaya, bloom, batu yang tersinari), dan `shaders.ts` yang dijalankan di kartu grafis. Hanya selama jendelanya dipakai. Tidak ada gambar milik game.

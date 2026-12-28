@@ -193,6 +193,16 @@ try {
   await page.getByRole("button", { name: "Baca build" }).click();
   await page.getByRole("region", { name: "Ringkasan build" }).waitFor();
   await shoot("impor-ekspor");
+  // Someone with better gear, for the same skill.
+  await page.getByRole("button", { name: "Batal" }).click();
+  const further = pakai(pakai(dukung(at(78, 160), "Ice Strike", "Concentrated Area"), "Weapon 1", quarterstaff), "Ring 1", ringFire30).replace(/(<ConfigSet [^>]*>)/, '$1<Input name="conditionEnemyShocked" boolean="true"/>');
+  await page.getByLabel("Kode atau link build").fill(encodeBuildCode(further));
+  await page.getByRole("button", { name: "Baca build" }).click();
+  const apart = page.getByRole("region", { name: "Bedah bedanya" });
+  await apart.getByRole("button", { name: "Bedah bedanya" }).click();
+  await apart.getByRole("listitem").first().waitFor({ timeout: 90_000 });
+  await apart.screenshot({ path: join(out, "bedah-build.png") });
+  console.log("bedah-build");
 
   // The opening moves, and now there is a name to carve.
   await app.close();

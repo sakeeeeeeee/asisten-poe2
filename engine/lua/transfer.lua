@@ -36,7 +36,7 @@ return function(api, core)
 		for _, slot in ipairs(slots) do
 			local item = itemsTab.items[itemsTab.slots[slot.slot].selItemId]
 			if item then
-				table.insert(items, { slot = slot.slot, label = slot.label, name = item.name, lines = describeItem(item) })
+				table.insert(items, { slot = slot.slot, label = slot.label, name = item.name, lines = describeItem(item), level = item.requirements.level or 0 })
 			end
 		end
 		return items

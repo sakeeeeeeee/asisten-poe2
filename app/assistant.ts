@@ -20,12 +20,13 @@ import type { Health } from "./core/health.ts";
 import { isGear, isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
-  LogbookView, OutlookAnswer, PlayersAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
+  LogbookView, OutlookAnswer, PlayersAnswer, DissectAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
+import { Dissecting } from "./dissecting.ts";
 import { RoutePlanner } from "./planner.ts";
 import { downloadBuild, findBuildLink } from "./data/build-links.ts";
 import { findGameLog } from "./data/game-log.ts";
@@ -68,7 +69,7 @@ type Done = { itemId: string; resource: string; uses: number; league: string };
 type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers" | "replaced";
 
 /** A build that the player is looking at. before: the version of the character that it was compared with. */
-type Pending = { preview: ImportPreview; xml: string; before: { id: string; xml: string } | null };
+type Pending = { preview: ImportPreview; xml: string; before: { id: string; xml: string } | null; dissecting: Dissecting | null };
 
 /** How far back the player can go. */
 const MOST_UNDO = 10;
@@ -262,10 +263,25 @@ export class Assistant {
         const then = await this.#inspect(xml);
         const now = loaded && (await this.#inspect(loaded.xml));
         preview = describeImport(from, now, then);
-        this.#pending = { preview, xml, before: loaded && { id: loaded.id, xml: loaded.xml } };
+        // The skill of the character when the build has it too, and otherwise its own.
+        const skill = (then.info.skillFound && this.#active()?.skill) || then.info.fileSkill || undefined;
+        this.#pending = { preview, xml, before: loaded && { id: loaded.id, xml: loaded.xml }, dissecting: now && new Dissecting(this.#service, xml, skill, now, then) };
       });
       if (!preview) throw new AppError("closed", "the app is closing");
       return { ok: true, preview };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Finds out a little further where the difference comes from between the character and the build that the player has read about.
+   * Until there is a result the screen asks again; without that it stops. */
+  async dissect(id: string): Promise<DissectAnswer> {
+    try {
+      const pending = this.#pending;
+      const loaded = this.#loaded;
+      if (pending?.preview.id !== id || !pending.dissecting || loaded?.id !== pending.before?.id || loaded?.xml !== pending.before?.xml) throw new AppError("old_preview", "another build was read meanwhile");
+      return { ok: true, ...(await pending.dissecting.advance()) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

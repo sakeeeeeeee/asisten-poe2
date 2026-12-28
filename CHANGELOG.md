@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 0.19.0 (29 Des 2026)
+
+### Baru
+
+- **Kenapa dia lebih sakit?** di Impor & ekspor: tempel build orang, klik Bedah bedanya, dan lihat dari mana bedanya datang. Setiap bagian punya porsinya untuk DPS dan ketahanan, angkamu kalau hanya bagian itu yang ditiru, dan level yang dibutuhkan. Pengaturan ideal di Config PoB ikut disebut, karena itu anggapan dan bukan gear.
+
 ## 0.18.0 (29 Des 2026)
 
 ### Baru

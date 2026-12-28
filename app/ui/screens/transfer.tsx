@@ -5,6 +5,7 @@ import { formatNumber } from "../../core/numbers.ts";
 import type { CharacterView, ImportPreview } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { ErrorText, useAnswer } from "../parts.tsx";
+import { Dissect } from "./dissect.tsx";
 
 /** onCreated: the build has become a new character. */
 export function TransferScreen({ character, onCreated }: { character: CharacterView; onCreated: () => void }) {
@@ -85,6 +86,7 @@ function Preview({ preview, character, onClose, onCreated }: PreviewProps) {
         <>
           <h4>Yang berbeda dari {character.name}</h4>
           {isDifferent ? <ul>{changes.map((change) => <li key={change}>{change}</li>)}</ul> : <p>Isinya sama dengan {character.name} sekarang.</p>}
+          {isDifferent && <Dissect id={preview.id} name={character.name} />}
           <div class="list" role="radiogroup" aria-label="Build ini untuk apa">
             <label>
               <input type="radio" name="import-as" checked={isUpdate} disabled={!isDifferent} onChange={() => setUpdate(true)} />
