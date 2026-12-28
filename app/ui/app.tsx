@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { LastChange } from "./changes.tsx";
@@ -47,6 +47,13 @@ function App() {
     return () => stops.forEach((stop) => stop());
   }, []);
 
+  // What was asked for is in sight, also when the previous screen was scrolled down.
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    page.current?.scrollTo(0, 0);
+    scrollTo(0, 0);
+  }, [tab, panel]);
+
   // What was open above the screen was about the previous character.
   useEffect(() => setPanel(null), [view?.character?.id]);
 
@@ -78,7 +85,7 @@ function App() {
         </label>
         <p class="dim small">Versi {version}{view.pob.kind === "ok" && `, mesin hitung PoB ${view.pob.version}`}</p>
       </Side>
-      <div class="page">
+      <div class="page" ref={page}>
         <nav aria-label="Menu">
           {Object.entries(TABS).map(([key, name], index) => (
             <button key={key} title={`Ctrl+${index + 1}`} aria-current={key === tab ? "page" : undefined} onClick={() => setTab(key as Tab)}>

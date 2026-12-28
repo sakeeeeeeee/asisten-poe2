@@ -25,6 +25,24 @@ test("kolom karakter ada di semua layar, dan berubah dari layar mana pun", async
   assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Tanya Claude");
 });
 
+test("panel yang dibuka dan layar baru langsung terlihat, juga setelah digulir ke bawah", async () => {
+  const { page } = await siap(kuat);
+  const gulir = () => page.evaluate(() => { const el = document.querySelector(".page")!; el.scrollTop = el.scrollHeight; return el.scrollTop; });
+  await pilihTab(page, "Ubah karakter");
+  await page.getByRole("heading", { name: "Hadiah quest" }).waitFor();
+  assert.ok(await gulir() > 300);
+  await kolom(page).getByRole("button", { name: "Ganti karakter" }).click();
+  await page.getByRole("heading", { name: "Karakter di aplikasi ini" }).waitFor();
+  const atas = (nama: string) => page.getByRole("heading", { name: nama, exact: true }).evaluate((el) => el.getBoundingClientRect().top);
+  const terlihat = async (nama: string) => assert.ok(await atas(nama) >= 0 && await atas(nama) < 500, `${nama}: ${await atas(nama)}`);
+  await terlihat("Karakter di aplikasi ini");
+  await kolom(page).getByRole("button", { name: "Ganti karakter" }).click();
+  await gulir();
+  await page.keyboard.press("Control+2");
+  await page.getByRole("heading", { level: 1, name: "Naik level" }).waitFor();
+  await terlihat("Naik level");
+});
+
 test("angka yang berubah lagi saat masih berputar berakhir di yang terbaru", async () => {
   const { page } = await siap(kuat);
   await page.emulateMedia({ reducedMotion: "no-preference" });
