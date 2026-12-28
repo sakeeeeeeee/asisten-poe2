@@ -725,11 +725,11 @@ export type Blend = { dps: number | null; ehp: number };
 /** A part that differs. id: "skill" for weapon and gems together, because one does not work without the other.
  * mine, theirs: what there is in it. level: the highest that its items need, or 0. */
 export type DissectPart = { id: Part | "skill"; parts: Part[]; mine: string[]; theirs: string[]; level: number };
-/** times: how many times as much it makes. share: of the whole difference, in percent, or null when the difference is too small for that.
- * alone: what the character would have with only this part, or null when that is not known. */
+/** times: how many times as much it makes; under 1 the character has the better one. share: of what all parts do together, up or down, in
+ * percent, or null when that is as good as nothing. alone: what the character would have with only this part, or null when that is not known. */
 export type PartWorth = { times: number; share: number | null; alone: number | null };
 export type DissectedPart = DissectPart & { dps: PartWorth | null; ehp: PartWorth | null };
-/** rest: what no part has by itself, in percent, because parts make each other stronger. */
+/** rest: what the parts together do more or less than each by itself, as percent of the same whole. */
 export type Dissection = {
   mine: PlanNumbers; theirs: PlanNumbers; skill: { mine: string | null; theirs: string | null }; myLevel: number;
   parts: DissectedPart[]; rest: { dps: number | null; ehp: number | null };

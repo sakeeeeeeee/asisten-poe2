@@ -3,6 +3,7 @@
 Berlaku di atas rencananya. Pemilik minta ide berikutnya dilanjutkan setelah 0.18.0 terbit, dan pilihannya diserahkan ke kami.
 
 - **Dua hitungan untuk setiap bagian**: karakter pemain dengan bagian itu dari dia, dan dia dengan bagian itu dari pemain. Porsinya rata-rata keduanya. Mengganti satu per satu sampai menjadi dia akan memberi porsi yang bergantung pada urutan karangan kami.
+- **Porsi dari semua pengaruh, naik maupun turun.** Awalnya porsi dari beda akhirnya, dan dua build yang saling unggul memberi "205%" dan "−69%". Sekarang selalu 0 sampai 100%, dan kesimpulannya menyebut siapa yang unggul di bagian mana.
 - **Skill dan musuh ditulis ke berkasnya dulu**, jadi PoB hanya menghitung sekali untuk setiap campuran: 0,27 detik, dulu 0,55. Untuk karakter level 98 sekitar 0,5 detik.
 - **Tiga campuran untuk satu permintaan**, sekitar 2 detik, supaya item yang disalin pemain tidak menunggu lebih lama dari itu.
 - **Nomor item build lain digeser** supaya tidak bertabrakan. Jewel ikut dengan passive tree-nya, dan skill dari item ikut dengan itemnya.

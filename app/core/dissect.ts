@@ -90,23 +90,28 @@ export function weighParts(parts: DissectPart[], answers: Answer[], now: Inspect
   const read = (answer: Answer, measure: Measure) => ("error" in answer ? null : answer[measure]);
   const { mine, theirs } = ends;
   const whole = (measure: Measure) => (mine[measure] && theirs[measure] ? Math.log(theirs[measure] / mine[measure]) : null);
-  const worthOf = (i: number, measure: Measure): PartWorth | null => {
-    const all = whole(measure);
-    if (all === null) return null;
+  const gainOf = (i: number, measure: Measure): number | null => {
+    if (whole(measure) === null) return null;
     const [withIt, withoutIt] = [read(answers[2 * i], measure), read(answers[2 * i + 1], measure)];
     // Zero is no measure: it only says that something does not work together.
     const gains = [...(withIt ? [Math.log(withIt / mine[measure]!)] : []), ...(withoutIt ? [Math.log(theirs[measure]! / withoutIt)] : [])];
     if (gains.length === 0) return null;
-    const gain = gains.reduce((sum, one) => sum + one, 0) / gains.length;
-    return { times: Math.exp(gain), share: Math.abs(all) < SAME ? null : (100 * gain) / all, alone: withIt };
+    return gains.reduce((sum, one) => sum + one, 0) / gains.length;
   };
-  const judged = parts.map((part, i): DissectedPart => ({ ...part, dps: worthOf(i, "dps"), ehp: worthOf(i, "ehp") }));
-  const rest = (measure: Measure) => {
-    const shares = judged.map((part) => part[measure]?.share ?? null);
-    return whole(measure) === null || Math.abs(whole(measure)!) < SAME ? null : 100 - shares.reduce<number>((sum, one) => sum + (one ?? 0), 0);
+  /** Up and down both count: two builds can each be better somewhere, and still end up the same. */
+  const judge = (measure: Measure): { worths: (PartWorth | null)[]; rest: number | null } => {
+    const gains = parts.map((_, i) => gainOf(i, measure));
+    const all = gains.reduce<number>((sum, one) => sum + Math.abs(one ?? 0), 0);
+    const share = (gain: number) => (all < SAME ? null : (100 * gain) / all);
+    return {
+      worths: gains.map((gain, i) => (gain === null ? null : { times: Math.exp(gain), share: share(Math.abs(gain)), alone: read(answers[2 * i], measure) })),
+      rest: whole(measure) === null ? null : share(whole(measure)! - gains.reduce<number>((sum, one) => sum + (one ?? 0), 0)),
+    };
   };
+  const [dps, ehp] = [judge("dps"), judge("ehp")];
+  const judged = parts.map((part, i): DissectedPart => ({ ...part, dps: dps.worths[i], ehp: ehp.worths[i] }));
   return {
     mine: { dps: mine.dps, ehp: mine.ehp }, theirs: { dps: theirs.dps, ehp: theirs.ehp }, skill: { mine: now.info.mainSkill, theirs: then.info.mainSkill },
-    myLevel: now.info.level, parts: judged, rest: { dps: rest("dps"), ehp: rest("ehp") },
+    myLevel: now.info.level, parts: judged, rest: { dps: dps.rest, ehp: ehp.rest },
   };
 }

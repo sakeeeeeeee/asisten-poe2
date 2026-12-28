@@ -195,13 +195,16 @@ try {
   await shoot("impor-ekspor");
   // Someone with better gear, for the same skill.
   await page.getByRole("button", { name: "Batal" }).click();
-  const further = pakai(pakai(dukung(at(78, 160), "Ice Strike", "Concentrated Area"), "Weapon 1", quarterstaff), "Ring 1", ringFire30).replace(/(<ConfigSet [^>]*>)/, '$1<Input name="conditionEnemyShocked" boolean="true"/>');
+  const further = pakai(pakai(dukung(at(60, 90), "Ice Strike", "Concentrated Area").replace('level="60"', 'level="78"'), "Weapon 1", quarterstaff.replace("Adds 21 to 40", "Adds 90 to 160")), "Ring 1", ringFire30).replace(/(<ConfigSet [^>]*>)/, '$1<Input name="conditionEnemyShocked" boolean="true"/>');
   await page.getByLabel("Kode atau link build").fill(encodeBuildCode(further));
   await page.getByRole("button", { name: "Baca build" }).click();
   const apart = page.getByRole("region", { name: "Bedah bedanya" });
   await apart.getByRole("button", { name: "Bedah bedanya" }).click();
   await apart.getByRole("listitem").first().waitFor({ timeout: 90_000 });
+  await page.setViewportSize({ width, height: 2400 });
+  await page.waitForTimeout(300);
   await apart.screenshot({ path: join(out, "bedah-build.png") });
+  await page.setViewportSize({ width, height: 800 });
   console.log("bedah-build");
 
   // The opening moves, and now there is a name to carve.

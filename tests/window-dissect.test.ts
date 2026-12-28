@@ -29,9 +29,9 @@ test("build orang dibedah: porsi terbesar dulu, untuk DPS dan ketahanan", async 
   await daftar.first().waitFor({ timeout: 60_000 });
   const isi = await bedah(page).innerText();
   assert.match(isi, /DPS-(nya|mu) \d+,\d+ kali (punyamu|punya dia)\./);
-  assert.match(isi, /Terutama dari .+: \d+% dari bedanya\./);
+  assert.match(isi, /(Ia|Kamu) unggul terutama di .+\./);
   const weapon = await daftar.filter({ hasText: "Weapon" }).innerText();
-  assert.match(weapon, /×\d+,\d+ −?\d+% dari bedanya[\s\S]*Dia: .*Quarterstaff[\s\S]*Kalau hanya ini yang kamu tiru: DPS [\d.]+ \([+−]\d+%\)/);
+  assert.match(weapon, /×\d+,\d+ \d+% pengaruhnya[\s\S]*Dia: .*Quarterstaff[\s\S]*Kalau hanya ini yang kamu tiru: DPS [\d.]+ \([+−]\d+%\)/);
   // The largest first.
   const kali = (await daftar.locator(".end b").allInnerTexts()).map((t) => Math.abs(Math.log(Number(t.slice(1).replace(",", ".")))));
   assert.deepEqual(kali, kali.toSorted((a, b) => b - a));

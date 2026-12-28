@@ -71,8 +71,15 @@ test("yang saling menguatkan dibagi dua, dan yang melemahkan dikatakan", () => {
   const satu = (id: string) => hasil.parts.find((part) => part.id === id)!;
   dekat(satu("weapon").dps?.times, 2 * Math.sqrt(1.5), "weapon mendapat separuh dari pasangannya");
   dekat(satu("weapon").dps?.alone, 200, "sendirian tidak mendapat apa-apa darinya");
-  assert.ok(satu("level").dps!.share! < 0 && satu("level").dps!.times < 1);
-  dekat(hasil.parts.reduce((sum, { dps }) => sum + (dps?.share ?? 0), 0) + hasil.rest.dps!, 100, "jumlahnya");
+  assert.ok(satu("level").dps!.share! > 0 && satu("level").dps!.times < 1);
+  dekat(hasil.parts.reduce((sum, { dps }) => sum + (dps?.share ?? 0), 0), 100, "jumlahnya");
+  dekat(hasil.rest.dps, 0, "pasangannya sudah terbagi");
+});
+
+test("dua build yang masing-masing unggul di bagian lain", () => {
+  const { hasil } = hitung({}, DIA, { weapon: 0.5, gems: 2 });
+  assert.deepEqual(hasil.parts.filter(({ dps }) => dps!.share! > 1).map(({ id, dps }) => [id, Math.round(dps!.times * 100) / 100, Math.round(dps!.share!)]), [["weapon", 0.5, 50], ["gems", 2, 50]]);
+  assert.equal(hasil.mine.dps, hasil.theirs.dps);
 });
 
 test("yang tidak jalan sendirian memakai separuh yang lain, dan tanpa angka tidak ada porsi", () => {

@@ -12,10 +12,11 @@ const NAMES: Record<DissectedPart["id"], string> = {
 const MEASURES = { dps: "DPS", ehp: "Ketahanan" } as const;
 type Measure = keyof typeof MEASURES;
 const WRONG: DissectAnswer = { ok: false, message: "Ada yang tidak beres di aplikasi ini. Coba lagi." };
-/** In percent of the whole difference: from here a part is worth a word, and from here the assumptions of PoB's Config tab are worth a warning. */
-const [SMALL, MANY_ASSUMPTIONS] = [2, 15];
-/** Parts are named in the conclusion until they have so much of it together. */
-const MOST = 65;
+/** In percent: from here a part is worth a word, from here one that goes the other way is worth naming, and from here the assumptions of
+ * PoB's Config tab are worth a warning. */
+const [SMALL, OPPOSITE, MANY_ASSUMPTIONS] = [2, 10, 15];
+/** Parts are named in the conclusion until they have so much of their side together. */
+const MOST = 0.65;
 
 const oneDecimal = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const twoDecimals = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -67,17 +68,18 @@ function Result({ result, name }: { result: Dissection; name: string }) {
   const times = from > 0 ? to / from : null;
   const what = MEASURES[measure];
   const ranked = parts.filter((part) => part[measure] !== null).sort((a, b) => Math.abs(Math.log(b[measure]!.times)) - Math.abs(Math.log(a[measure]!.times)));
-  const isWorthIt = (worth: PartWorth) => (worth.share === null ? Math.abs(worth.times - 1) > 0.005 : Math.abs(worth.share) >= SMALL);
+  const isWorthIt = (worth: PartWorth) => (worth.share === null ? Math.abs(worth.times - 1) > 0.005 : worth.share >= SMALL);
   const [large, small] = [ranked.filter((part) => isWorthIt(part[measure]!)), ranked.filter((part) => !isWorthIt(part[measure]!))];
   const unknown = parts.filter((part) => part[measure] === null);
-  const assumed = parts.find(({ id }) => id === "config")?.[measure]?.share ?? 0;
-  // The few that make most of the difference.
+  const config = parts.find(({ id }) => id === "config")?.[measure];
+  const assumed = config && config.times > 1 ? (config.share ?? 0) : 0;
+  const isStronger = (times ?? 1) >= 1;
+  // The few that make most of the difference, and those that go the other way.
+  const same = large.filter((part) => part[measure]!.times >= 1 === isStronger);
+  const against = large.filter((part) => part[measure]!.times >= 1 !== isStronger && (part[measure]!.share ?? 0) >= OPPOSITE);
+  const all = same.reduce((sum, part) => sum + (part[measure]!.share ?? 0), 0);
   const main: DissectedPart[] = [];
-  let sum = 0;
-  for (const part of large) if (sum < MOST && (part[measure]!.share ?? 0) > 0) {
-    main.push(part);
-    sum += part[measure]!.share!;
-  }
+  for (let sum = 0; main.length < same.length && sum < MOST * all; sum += main.at(-1)![measure]!.share ?? 0) main.push(same[main.length]);
   if (parts.length === 0) return <p>Tidak ada bagian yang berbeda.</p>;
   return (
     <>
@@ -85,19 +87,19 @@ function Result({ result, name }: { result: Dissection; name: string }) {
         {(Object.keys(MEASURES) as Measure[]).map((one) => <button key={one} aria-pressed={one === measure} disabled={one === "dps" && !hasDps} onClick={() => setMeasure(one)}>{MEASURES[one]}</button>)}
       </div>
       <p class="num verdict-line"><b>{describeDifference(measure, times)}</b> <span class="dim">{formatNumber(from)} dan {formatNumber(to)}</span></p>
-      {main.length > 0 && <p>Terutama dari <b>{main.map(({ id }) => NAMES[id].toLowerCase()).join(main.length > 2 ? ", " : " dan ")}</b>: {Math.round(sum)}% dari bedanya.</p>}
+      {main.length > 0 && <p>{isStronger ? "Ia unggul" : "Kamu unggul"} terutama di <b>{listNames(main)}</b>.{against.length > 0 && <> Tapi di <b>{listNames(against)}</b> {isStronger ? "punyamu" : "punya dia"} lebih baik.</>}</p>}
       {!hasDps && <p class="dim small">PoB tidak punya angka DPS untuk salah satunya, jadi hanya ketahanan yang bisa dibedah.</p>}
       {skill.mine !== skill.theirs && <p class="small">Skill utamanya berbeda: {name} memakai {skill.mine ?? "tidak ada"}, build ini {skill.theirs ?? "tidak ada"}. Jadi weapon dan gem dihitung sebagai satu bagian.</p>}
       {assumed >= MANY_ASSUMPTIONS && (
-        <p class="small TERGANTUNG">Sekitar {Math.round(assumed)}% bedanya dari pengaturan di tab Config PoB, misalnya musuh yang dianggap selalu kena shock. Itu anggapan, bukan gear, jadi di game bisa lebih rendah.</p>
+        <p class="small TERGANTUNG">Sekitar {Math.round(assumed)}% pengaruhnya dari pengaturan di tab Config PoB, misalnya musuh yang dianggap selalu kena shock. Itu anggapan, bukan gear, jadi di game bisa lebih rendah.</p>
       )}
       <ol class="shares">
         {large.map((part) => <Share key={part.id} part={part} measure={measure} from={from} myLevel={myLevel} name={name} />)}
       </ol>
       {small.length > 0 && <p class="dim small">Hampir tidak berpengaruh ke {what}: {small.map(({ id }) => NAMES[id]).join(", ")}.</p>}
       {unknown.length > 0 && <p class="dim small">Tidak bisa dihitung sendiri: {unknown.map(({ id }) => NAMES[id]).join(", ")}.</p>}
-      {rest[measure] !== null && Math.abs(rest[measure]!) >= 5 && (
-        <p class="dim small">{rest[measure]! > 0 ? `Sisanya ${describeShare(rest[measure]!)} muncul karena bagian-bagian itu saling menguatkan.` : "Jumlahnya lebih dari 100%, karena bagian-bagian itu saling tumpang tindih."}</p>
+      {rest[measure] !== null && Math.abs(rest[measure]!) >= 10 && (
+        <p class="dim small">{rest[measure]! > 0 ? "Dipakai bersama, bagian-bagian itu saling menguatkan lebih dari jumlahnya." : "Dipakai bersama, bagian-bagian itu saling tumpang tindih, jadi hasilnya kurang dari jumlahnya."}</p>
       )}
       <p class="dim small">Porsinya rata-rata dari dua hitungan: {name} dengan bagian itu dari dia, dan dia dengan bagian itu dari {name}. Harga dan peluang mendapatkannya tidak ada datanya.</p>
     </>
@@ -110,7 +112,8 @@ function describeDifference(measure: Measure, times: number | null): string {
   if (Math.abs(Math.log(times)) < Math.log(1.03)) return `${what} kalian hampir sama.`;
   return times > 1 ? `${theirs} ${describeTimes(times).slice(1)} kali punyamu.` : `${mine} ${describeTimes(1 / times).slice(1)} kali punya dia.`;
 }
-const describeShare = (share: number) => `${share < 0 ? "−" : ""}${Math.abs(Math.round(share))}%`;
+const listNames = (parts: DissectedPart[]) => parts.map(({ id }) => NAMES[id].replace(/^[A-Z](?=[a-z])/, (one) => one.toLowerCase()))
+  .reduce((all, one, i) => (i === 0 ? one : `${all}${i === parts.length - 1 ? (parts.length > 2 ? ", dan " : " dan ") : ", "}${one}`), "");
 
 function Share({ part: { id, mine, theirs, level, ...worths }, measure, from, myLevel, name }: { part: DissectedPart; measure: Measure; from: number; myLevel: number; name: string }) {
   const { times, share, alone } = worths[measure]!;
@@ -119,9 +122,9 @@ function Share({ part: { id, mine, theirs, level, ...worths }, measure, from, my
     <li>
       <div class="row">
         <b class="named">{NAMES[id]}</b>
-        <span class={`end num ${times >= 1 ? "up" : "down"}`}><b>{describeTimes(times)}</b>{share !== null && <span class="dim small"> {describeShare(share)} dari bedanya</span>}</span>
+        <span class={`end num ${times >= 1 ? "up" : "down"}`}><b>{describeTimes(times)}</b>{share !== null && <span class="dim small"> {Math.round(share)}% pengaruhnya</span>}</span>
       </div>
-      {share !== null && <div class="bar" aria-hidden="true"><i class={share < 0 ? "less" : undefined} style={{ width: `${Math.min(100, Math.abs(share))}%` }} /></div>}
+      {share !== null && <div class="bar" aria-hidden="true"><i class={times < 1 ? "less" : undefined} style={{ width: `${share}%` }} /></div>}
       <p class="small"><span class="dim">Dia:</span> {theirs.join(", ") || "kosong"}</p>
       <p class="small"><span class="dim">{name}:</span> {mine.join(", ") || "kosong"}</p>
       {id === "level" && <p class="dim small">Musuh yang dihitung ikut naik level bersama karakternya.</p>}

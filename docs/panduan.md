@@ -285,7 +285,7 @@ Link yang bisa langsung dibaca hanya pobb.in dan poe2db.tw, karena dua situs itu
 
 Setelah build orang terbaca, klik **Bedah bedanya** di ringkasannya. Biasanya 15 sampai 25 detik. PoB menghitung karaktermu dengan satu bagian dari build itu, lalu bagian berikutnya, dan sebaliknya. Hasilnya daftar dari yang paling berpengaruh, untuk **DPS** atau **Ketahanan**:
 
-- **×10** berarti bagian itu membuatnya sepuluh kali lebih besar. **25% dari bedanya** adalah porsinya dari seluruh beda.
+- **×10** berarti bagian itu membuatnya sepuluh kali lebih besar. **25% pengaruhnya** adalah porsinya dari pengaruh semua bagian. Kalau di bawah ×1 dan batangnya merah, bagian itu lebih baik punyamu.
 - **Kalau hanya ini yang kamu tiru** adalah angkamu kalau hanya bagian itu yang kamu ganti. Kadang malah turun: passive tree orang lain bisa mengandalkan gear yang belum kamu punya.
 - **Butuh level …** muncul kalau itemnya belum bisa kamu pakai.
 - **Pengaturan di Config PoB** bukan gear. Itu keadaan yang dianggap terjadi, misalnya musuh yang selalu kena shock. Kalau porsinya besar, jangan heran DPS di game lebih rendah.

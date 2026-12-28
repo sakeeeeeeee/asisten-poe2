@@ -40,7 +40,7 @@ test("dari mana bedanya, sepotong demi sepotong, dan karakternya tidak berubah",
   // The same numbers as in the summary above it.
   const [mine, theirs] = [sebelum.info.dps.value!, numbers.find(({ name }) => /DPS/.test(name))!.then!];
   assert.ok(Math.abs(hasil.mine.dps! - mine) < 1e-6 * mine && Math.abs(hasil.theirs.dps! - theirs) < 1e-6 * theirs, JSON.stringify([hasil.mine, mine, hasil.theirs, theirs]));
-  const jumlah = hasil.parts.reduce((sum, { dps }) => sum + dps!.share!, 0) + hasil.rest.dps!;
+  const jumlah = hasil.parts.reduce((sum, { dps }) => sum + dps!.share!, 0);
   assert.ok(Math.abs(jumlah - 100) < 1e-6);
   assert.ok(hasil.parts.find(({ id }) => id === "config")!.dps!.times > 1, "shock dari Config terlihat");
   assert.deepEqual(app.view.character!.info, sebelum.info);
