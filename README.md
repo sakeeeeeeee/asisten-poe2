@@ -16,7 +16,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 
 | Layar | Gunanya |
 |---|---|
-| **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, gear yang dipakai, dan riwayat perkembangannya |
+| **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, apakah karaktermu siap ke Act berikutnya, gear yang dipakai, dan riwayat perkembangannya |
 | **Naik level** | Passive tree lengkap dengan tiga arah untuk poin berikutnya, dan support gem serta level skill gem yang paling berguna |
 | **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
 | **Catat otomatis** | Level dan Act dicatat sendiri dari log game, kalau kamu menyalakannya. Ada juga pengingat poin passive yang belum dicatat |

@@ -631,8 +631,10 @@ export type FindAnswer = { ok: true; passives: FoundPassive[]; more: number } | 
 export type OutlookStage = { id: "now" | "end" | "next"; act: number; level: number; hits: number; resists: Record<Resist, number> };
 /** act, next: 7 is the end of the game. */
 export type Outlook = { act: number; next: number; stages: OutlookStage[] };
-/** outlook: null after the last act. slots: where new gear adds the most to what the character survives. */
-export type OutlookAnswer = { ok: true; outlook: Outlook | null; slots: GrindHint[] } | { ok: false; message: string };
+/** outlook: null after the last act. */
+export type OutlookAnswer = { ok: true; outlook: Outlook | null } | { ok: false; message: string };
+/** Where new gear adds the most to what the character survives, the best first. */
+export type ToughSlotsAnswer = { ok: true; slots: GrindHint[] } | { ok: false; message: string };
 
 /** One thing that the player did in the game. place: a slot like the app names it, also "Jewel Socket 1", "Life Flask" and
  * "Charm". attribute: what the passives on the way become that let the player choose. */

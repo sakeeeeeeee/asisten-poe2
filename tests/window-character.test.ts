@@ -132,6 +132,10 @@ test("siap ke act berikutnya: kesimpulan, tabel, dan slot yang menolong, juga di
   const api = await page.evaluate(() => (window as any).assistant.outlook());
   const tampil = await bagian.getByRole("row").nth(3).innerText();
   assert.ok(tampil.endsWith(api.outlook.stages[2].hits.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })), tampil);
+  if (!(await bagian.getByTestId("siap-act").innerText()).startsWith("Siap")) {
+    await bagian.getByRole("listitem").first().waitFor();
+    assert.ok((await bagian.getByRole("listitem").count()) <= 3);
+  }
   await page.setViewportSize({ width: 480, height: 800 });
   assert.deepEqual(await masalah(page), []);
 

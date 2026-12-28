@@ -29,6 +29,8 @@ CARA MEMAKAI
    - Level dan act juga bisa dicatat sendiri dari log game. Nyalakan lewat
      "Catat otomatis dari game" di kolom karakter.
    - Kalau pindah act, ganti "Sampai di". Setiap act mengurangi resist-mu.
+   - Sebelum pindah act, lihat "Siap ke Act ...?" di Karakterku. Di sana ada
+     berapa pukulan boss yang bisa kamu tahan, dan slot yang paling menolong.
    - Setelah naik level, buka Naik level. Di sana ada passive tree lengkap,
      dengan sampai tiga arah untuk poin berikutnya yang dihitung dari
      karaktermu. Bagian keduanya menunjukkan support gem yang berguna, dan

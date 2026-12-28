@@ -70,6 +70,7 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `describeBuild`, `findGems` | `edit.lua` | Isi layar Ubah karakter |
 | `startOptions`, `newBuild` | `edit.lua` | Karakter baru |
 | `inspectBuild` | `transfer.lua` | Isi build lain, tanpa menutup build yang terbuka |
+| `outlook` | `outlook.lua` | Berapa pukulan boss biasa yang bisa ditahan sekarang dan di Act berikutnya |
 | `plannerFile` | `transfer.lua` | Berkas `.build` untuk build planner di game, dibuat modul milik PoB |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
@@ -114,6 +115,7 @@ Dengan begitu aturannya bisa dites dengan mesin tiruan, dan `followPlan` memecah
 | `trade.ts` | Pencarian di situs trade |
 | `levelup.ts` | Passive, support gem, dan level skill gem berikutnya |
 | `next.ts` | Tiga hal di "Berikutnya" |
+| `outlook.ts` | Siap atau belum ke Act berikutnya |
 | `history.ts` | Apa yang berubah di antara dua versi |
 
 ## Tampilan

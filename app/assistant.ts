@@ -18,7 +18,7 @@ import { listPlayers, progressOf } from "./core/game-log.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
-  LogbookView, OutlookAnswer, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
+  LogbookView, OutlookAnswer, PlayersAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -732,19 +732,27 @@ export class Assistant {
     }
   }
 
-  /** What the next act will be like for the character, and which gear helps the most. */
+  /** What the next act will be like for the character. */
   async outlook(): Promise<OutlookAnswer> {
     try {
       return await this.#forCharacter(async (loaded) => {
         const { info } = loaded;
         if (this.#outlook?.info !== info) {
           const outlook = await this.#service.outlook();
-          const slots = outlook ? (await this.#advisor.hints("tahan")).slice(0, thresholds.outlook.slots) : [];
           this.#checkSame(loaded);
-          this.#outlook = { info, answer: { ok: true, outlook, slots } };
+          this.#outlook = { info, answer: { ok: true, outlook } };
         }
         return this.#outlook.answer;
       });
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** Which gear helps the most to survive. What the player asks for goes first, so this can take a while. */
+  async toughSlots(): Promise<ToughSlotsAnswer> {
+    try {
+      return { ok: true, slots: await this.#forCharacter(async () => (await this.#advisor.hints("tahan")).slice(0, thresholds.outlook.slots)) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

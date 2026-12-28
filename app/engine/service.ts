@@ -196,7 +196,7 @@ export class EngineService {
 
   /** What the next act will be like. null: there is none. Takes about 1.5 seconds. */
   outlook(): Promise<Outlook | null> {
-    return this.#enqueue({ later: true, build: this.#buildNumber, run: (engine) => this.#call(engine, "outlook") });
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "outlook") });
   }
 
   /** The names of all runes and essences that PoB knows. */

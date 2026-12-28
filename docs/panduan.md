@@ -77,8 +77,21 @@ Selalu ada di samping, di semua layar. Di jendela yang sempit isinya satu baris 
 ![Karakterku](gambar/karakterku.png)
 
 - **Berikutnya** berisi paling banyak tiga hal yang bisa kamu lakukan sekarang, dari yang paling menaikkan nilai. Yang paling berguna labelnya paling besar. Lingkaran kecil di bawah label passive adalah jumlah poin sampai ke sana. Klik labelnya untuk membuka layarnya.
+- **Siap ke Act …?** membandingkan ketahananmu sekarang dengan di Act berikutnya, lihat di bawah. Untuk karakter di endgame bagian ini tidak ada.
 - **Gear yang dipakai** disusun seperti di inventory. Slot bergaris putus-putus hijau adalah yang paling mudah diperbaiki sambil grinding. Rinciannya ada di [Resource](#resource).
 - **Riwayat** menyebut apa yang berubah di setiap versi. Grafiknya muncul setelah ada tiga versi dengan skill dan musuh yang sama.
+
+### Siap ke Act berikutnya?
+
+![Siap ke Act berikutnya](gambar/siap-act.png)
+
+Setiap pindah Act, resist fire, cold, dan lightning turun 10%, dan musuhnya memukul jauh lebih keras. Tabelnya menunjukkan berapa pukulan boss biasa yang bisa kamu tahan sekarang, di area terakhir Act ini, dan di area pertama Act berikutnya.
+
+- **Siap** berarti ketahananmu di sana hampir sama dengan sekarang atau lebih baik.
+- **Belum** disertai berapa kali lipat ketahananmu perlu naik, dan sampai tiga slot yang paling menolong dengan stat yang dicari.
+- **Boss biasa** di sini perkiraan PoB, bukan boss tertentu. Boss di game bisa lebih ringan atau lebih berat. Pakai angkanya untuk membandingkan, bukan sebagai jaminan.
+- Karaktermu dihitung dengan level, gear, dan passive sekarang. Naik level di jalan tentu ikut menolong.
+- Musuh yang kamu pilih di "Dihitung melawan" tidak berpengaruh di bagian ini.
 
 ## Naik level
 

@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## 0.15.0 (29 Des 2026)
+
+### Baru
+
+- **Siap ke Act berikutnya?** di Karakterku: berapa pukulan boss biasa yang bisa kamu tahan sekarang, di akhir Act ini, dan di awal Act berikutnya, dengan resist-mu di sana. Kalau belum siap, ada sampai tiga slot yang paling menambah ketahananmu.
+
+Boss biasa di sini perkiraan Path of Building, jadi pakai angkanya untuk membandingkan.
+
 ## 0.14.0 (28 Des 2026)
 
 ### Baru

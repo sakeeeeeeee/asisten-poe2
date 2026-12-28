@@ -116,6 +116,14 @@ try {
   await tab("Karakterku");
   await settle();
   await shoot("karakterku");
+  await page.evaluate(() => (window as any).assistant.edit([{ level: 30 }, { act: 2 }], "Contoh"));
+  const ready = page.getByRole("region", { name: "Siap ke Act 3?" });
+  await ready.getByTestId("siap-act").waitFor();
+  await ready.getByText("Mencari slotnya…").waitFor({ state: "detached" });
+  await ready.screenshot({ path: join(out, "siap-act.png") });
+  console.log("siap-act");
+  await page.evaluate(() => (window as any).assistant.undo());
+  await ready.waitFor({ state: "detached" });
   await page.getByRole("button", { name: "Catat otomatis dari game" }).click();
   await page.getByRole("button", { name: "Cari namaku di log" }).click();
   await page.getByText("Yang mana kamu di game?").waitFor();

@@ -34,7 +34,7 @@
 
 ## Task 3: Aplikasi dan layar (`app/assistant.ts`, `app/ui/screens/character.tsx`)
 
-- `outlook(): Promise<OutlookAnswer>` dan `toughSlots(): Promise<SlotsAnswer>`.
+- `outlook(): Promise<OutlookAnswer>` dan `toughSlots(): Promise<ToughSlotsAnswer>`: kesimpulannya didahulukan, slotnya menyusul.
 - Tes: `tests/outlook-assistant.test.ts`, `tests/window-character.test.ts`.
 
 ## Task 4: Dokumentasi, versi 0.15.0, semua tes, dan coba dengan salinan data pemilik

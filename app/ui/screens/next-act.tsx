@@ -2,7 +2,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { formatHits, judgeOutlook, nameAct } from "../../core/outlook.ts";
 import { percent } from "../../core/numbers.ts";
-import type { CharacterView, OutlookAnswer, OutlookStage } from "../../core/types.ts";
+import type { CharacterView, GrindHint, OutlookAnswer, OutlookStage } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 
 const RESISTS = ["Fire", "Cold", "Lightning", "Chaos"] as const;
@@ -10,6 +10,32 @@ const STAGES: Record<OutlookStage["id"], (act: number) => string> = {
   now: () => "Sekarang", end: (act) => `Akhir ${nameAct(act)}`, next: (act) => `Awal ${nameAct(act)}`,
 };
 const resist = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value)}%`;
+
+/** Asked for after the rest, because it takes longer. */
+function ToughSlots() {
+  const [slots, setSlots] = useState<GrindHint[] | "busy" | null>("busy");
+  useEffect(() => {
+    let isCurrent = true;
+    const show = (slots: GrindHint[] | null) => isCurrent && setSlots(slots);
+    api.toughSlots().then((answer) => show(answer.ok ? answer.slots : null), () => show(null));
+    return () => void (isCurrent = false);
+  }, []);
+  if (slots === null) return null;
+  return (
+    <>
+      <h3>Yang paling menambah ketahananmu</h3>
+      {slots === "busy" ? <p class="dim" role="status">Mencari slotnya…</p> : slots.length === 0 ? (
+        <p>Gear-mu sekarang sudah mengalahkan item dasar dengan satu stat bagus. Yang menambah ketahanan tinggal level, passive, dan gear yang benar-benar lebih baik.</p>
+      ) : (
+        <ol class="toughen">
+          {slots.map(({ slot, worn, base, scoreWithStat, stats }) => (
+            <li key={slot}><b>{slot}</b> dengan {stats[0]}, misalnya di {base}. <span class="dim">Nilai {percent(scoreWithStat)} dibanding {worn ?? "slot yang kosong"}, dengan fokus Lebih tahan.</span></li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
 
 export function NextAct({ character }: { character: CharacterView }) {
   const { act, level } = character.info;
@@ -32,7 +58,7 @@ export function NextAct({ character }: { character: CharacterView }) {
   return (
     <section aria-labelledby="next-act-title" aria-busy={!outlook}>
       <h2 id="next-act-title">Siap ke {nameAct(act + 1)}?</h2>
-      {!outlook || !verdict || !answer?.ok ? <p class="dim" role="status">Menghitung…</p> : (
+      {!outlook || !verdict ? <p class="dim" role="status">Menghitung…</p> : (
         <>
           <p class={`outlook ${verdict.kind}`} data-testid="siap-act">{verdict.text}</p>
           <div class="scroll">
@@ -49,16 +75,7 @@ export function NextAct({ character }: { character: CharacterView }) {
               </tbody>
             </table>
           </div>
-          {verdict.kind !== "ready" && (answer.slots.length > 0 ? (
-            <>
-              <h3>Yang paling menambah ketahananmu</h3>
-              <ol class="toughen">
-                {answer.slots.map(({ slot, worn, base, scoreWithStat, stats }) => (
-                  <li key={slot}><b>{slot}</b> dengan {stats[0]}, misalnya di {base}. <span class="dim">Nilai {percent(scoreWithStat)} dibanding {worn ?? "slot yang kosong"}, dengan fokus Lebih tahan.</span></li>
-                ))}
-              </ol>
-            </>
-          ) : <p>Gear-mu sekarang sudah mengalahkan item dasar dengan satu stat bagus. Yang menambah ketahanan tinggal level, passive, dan gear yang benar-benar lebih baik.</p>)}
+          {verdict.kind !== "ready" && <ToughSlots key={key} />}
           <p class="dim small">Boss biasa di sini perkiraan PoB: satu pukulannya berisi physical, fire, cold, dan lightning sama besar, ditambah sedikit chaos. Boss di game bisa lebih ringan atau lebih berat. Karaktermu dihitung dengan level, gear, dan passive sekarang.</p>
         </>
       )}
