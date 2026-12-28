@@ -1,14 +1,33 @@
-// Naik level: which passives and support gems are worth most from here, and a higher level of the main skill gem.
+// Naik level: the passive tree with a direction for the next points, and what the gems could do better.
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { uncutName } from "../../core/levelup.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
-import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, type PassiveAdvice, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
+import { type CharacterView, type LevelUpAnswer, type LevelUpPlan, SUPPORT_TIERS, type SupportAdvice, type Worth } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { Did, FindPassive, Took } from "../changes.tsx";
-import { Dots, EnemyTooHard, ErrorText } from "../parts.tsx";
+import { Did } from "../changes.tsx";
+import { EnemyTooHard, ErrorText } from "../parts.tsx";
+import { PlanPart } from "./plan.tsx";
 
-export function LevelUpScreen({ character }: { character: CharacterView }) {
+const PARTS = { tree: "Passive tree", gems: "Gem dan pindah poin" };
+export type LevelUpPart = keyof typeof PARTS;
+
+export function LevelUpScreen({ character, part, setPart }: { character: CharacterView; part: LevelUpPart; setPart: (part: LevelUpPart) => void }) {
+  return (
+    <>
+      <div class="row parts">
+        <h1>Naik level</h1>
+        <div class="row" role="group" aria-label="Bagian Naik level">
+          {Object.entries(PARTS).map(([key, name]) => <button key={key} class="link" aria-pressed={key === part} onClick={() => setPart(key as LevelUpPart)}>{name}</button>)}
+        </div>
+      </div>
+      <EnemyTooHard character={character} />
+      {!character.isEnemyTooHard && (part === "tree" ? <PlanPart character={character} /> : <GemPart character={character} />)}
+    </>
+  );
+}
+
+function GemPart({ character }: { character: CharacterView }) {
   const [tier, setTier] = useState<number | null>(null);
   const key = JSON.stringify([tier, character.id, character.savedAt, character.skill, character.focus, character.enemy]);
   const [state, setState] = useState<{ key: string; answer: LevelUpAnswer } | null>(null);
@@ -22,20 +41,14 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
   const answer = state?.answer;
   return (
     <div data-testid="naik-level" aria-busy={isBusy}>
-      <div class="row">
-        <h1>Naik level</h1>
-        <span class="dim small" role="status">{isBusy && answer ? "Menghitung ulang…" : ""}</span>
-      </div>
-      <p class="dim">Yang paling menaikkan nilai dari posisimu sekarang, satu langkah saja. Untuk merencanakan pohon passive lengkap, tetap pakai PoB.</p>
-      <EnemyTooHard character={character} />
-      {!character.isEnemyTooHard && !answer && <div class="card" role="status"><b>Menghitung…</b><p>Mencoba setiap passive di dekatmu dan setiap support gem yang cocok. Biasanya beberapa detik.</p></div>}
+      <p class="dim small" role="status">{isBusy && answer ? "Menghitung ulang…" : ""}</p>
+      {!answer && <div class="card" role="status"><b>Menghitung…</b><p>Mencoba setiap support gem yang cocok dan setiap passive yang bisa dikembalikan. Biasanya beberapa detik.</p></div>}
       {answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}
-      {!character.isEnemyTooHard && answer?.ok && (
+      {answer?.ok && (
         <>
-          <Passives plan={answer.plan} />
-          <FindPassive character={character} />
           <Gem gem={answer.plan.gem} />
           <Supports support={answer.plan.support} tier={tier} setTier={setTier} />
+          <Refunds refunds={answer.plan.refunds} />
         </>
       )}
     </div>
@@ -45,64 +58,24 @@ export function LevelUpScreen({ character }: { character: CharacterView }) {
 const describeWorth = ({ dpsChange, durability }: Worth) =>
   [...(dpsChange ? [`DPS ${percent(dpsChange)}`] : []), ...(durability ? [`${dpsChange ? "ketahanan" : "Ketahanan"} ${percent(durability)}`] : [])].join(", ");
 
-function Passives({ plan: { passives, onePoint, refunds, tried } }: { plan: LevelUpPlan }) {
-  const isListed = passives.some((passive) => passive.points === 1 && passive.name === onePoint?.name);
+function Refunds({ refunds }: Pick<LevelUpPlan, "refunds">) {
   return (
     <section>
-      <h2>Passive berikutnya</h2>
-      {passives.length === 0 && !onePoint && (
-        <div class="card">
-          <b>Tidak ada yang menaikkan nilai</b>
-          <p>{tried === 0 ? "Tidak ada notable dalam jarak 5 poin dari passive-mu." : `${tried} passive di dekatmu sudah dicoba, dan tidak ada yang menaikkan DPS atau ketahananmu.`}</p>
-        </div>
-      )}
-      {passives.length > 0 && <p class="dim small">{tried} passive dalam jarak 5 poin sudah dicoba. Urut dari yang paling menaikkan nilai per poin.</p>}
-      <div class="stack">{passives.map((passive) => <PassiveCard key={passive.path.join()} passive={passive} />)}</div>
-      {onePoint && !isListed && (
-        <>
-          <h3 class="sub">Kalau cuma punya 1 poin</h3>
-          <PassiveCard passive={onePoint} />
-        </>
-      )}
-      {refunds.length > 0 && (
-        <>
-          <h3 class="sub">Poin yang bisa dipindah</h3>
-          <p class="dim small">Menurut hitungan, tanpa passive ini DPS dan ketahananmu hampir sama. Tapi mana, stun, area, dan Movement Speed tidak masuk nilai, jadi baca dulu efeknya. Mengembalikan passive di game memakai gold.</p>
-          <div class="stack">
-            {refunds.map(({ id, names, stats, lost }) => (
-              <article class="card tight" key={id}>
-                <div class="row"><h3>{names.join(", ")}</h3><span class="chip">{names.length} poin</span><span class="end dim num">{lost === 0 ? "nilainya tidak berubah" : `nilai turun ${percent(lost).slice(1)}`}</span></div>
-                <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
-                <div class="row took">
-                  <Did changes={[{ refund: id }]} what={`Mengembalikan ${names.join(", ")}`} label={`Sudah kukembalikan ${names.join(", ")}`}>Sudah kukembalikan</Did>
-                </div>
-              </article>
-            ))}
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
-function PassiveCard({ passive }: { passive: PassiveAdvice }) {
-  const { name, points, path, hasAttributes, stats, uncounted, score, perPoint } = passive;
-  const [isLit, setLit] = useState(false);
-  return (
-    <article class="advice">
-      <span class="gain num"><small>Nilai</small> {percent(score)}</span>
-      <div>
-        <h3 class="plate">{name}</h3>
-        <p class="row dim"><Dots points={points} isLit={isLit} />{points} poin</p>
-        <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
-        <p class="dim small num">
-          {describeWorth(passive)}{points > 1 && `. Per poin ${percent(perPoint)}. Jalurnya: ${path.join(" → ")}`}.
-        </p>
-        {hasAttributes && <p class="dim small">Passive Attribute di jalurnya belum masuk nilai. Pilih atribut yang kamu butuhkan.</p>}
-        {uncounted.length > 0 && <p class="small TERGANTUNG">Belum dihitung PoB: {uncounted.join("; ")}</p>}
-        <Took passive={passive} onBusy={setLit} />
+      <h2>Poin yang bisa dipindah</h2>
+      {refunds.length === 0 && <p class="dim small">Tidak ada. Setiap passive yang kamu punya masih berguna untuk DPS atau ketahananmu, atau yang di dekatmu tidak lebih baik.</p>}
+      {refunds.length > 0 && <p class="dim small">Menurut hitungan, tanpa passive ini DPS dan ketahananmu hampir sama. Tapi mana, stun, area, dan Movement Speed tidak masuk nilai, jadi baca dulu efeknya. Mengembalikan passive di game memakai gold.</p>}
+      <div class="stack">
+        {refunds.map(({ id, names, stats, lost }) => (
+          <article class="card tight" key={id}>
+            <div class="row"><h3>{names.join(", ")}</h3><span class="chip">{names.length} poin</span><span class="end dim num">{lost === 0 ? "nilainya tidak berubah" : `nilai turun ${percent(lost).slice(1)}`}</span></div>
+            <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
+            <div class="row took">
+              <Did changes={[{ refund: id }]} what={`Mengembalikan ${names.join(", ")}`} label={`Sudah kukembalikan ${names.join(", ")}`}>Sudah kukembalikan</Did>
+            </div>
+          </article>
+        ))}
       </div>
-    </article>
+    </section>
   );
 }
 

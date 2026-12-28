@@ -140,10 +140,15 @@ export function LevelBar({ character: { info: { level, act, actGuess } } }: { ch
 
 const ATTRIBUTES: Record<Attribute, string> = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };
 
-type TookProps = { passive: { id: number; name: string; points: number; hasAttributes: boolean }; onBusy?: (isBusy: boolean) => void };
+type TookProps = {
+  passive: { id: number; name: string; points: number; hasAttributes: boolean };
+  /** Exactly this way to it. Without it, the one that PoB finds. */
+  nodes?: number[];
+  onBusy?: (isBusy: boolean) => void;
+};
 
 /** "I took this passive", with the choice for the passives on the way that let the player choose an attribute. */
-export function Took({ passive: { id, name, points, hasAttributes }, onBusy }: TookProps) {
+export function Took({ passive: { id, name, points, hasAttributes }, nodes, onBusy }: TookProps) {
   const [attribute, setAttribute] = useState<Attribute | "">("");
   return (
     <div class="row took">
@@ -155,7 +160,7 @@ export function Took({ passive: { id, name, points, hasAttributes }, onBusy }: T
           </select>
         </label>
       )}
-      <Did changes={[{ take: id, ...(attribute ? { attribute } : {}) }]} what={`Passive ${name}, ${points} poin`} isMain isDisabled={hasAttributes && !attribute} onBusy={onBusy} label={`Sudah kuambil ${name}`}>Sudah kuambil</Did>
+      <Did changes={[{ ...(nodes ? { takeAll: nodes } : { take: id }), ...(attribute ? { attribute } : {}) }]} what={`Passive ${name}, ${points} poin`} isMain isDisabled={hasAttributes && !attribute} onBusy={onBusy} label={`Sudah kuambil ${name}`}>Sudah kuambil</Did>
     </div>
   );
 }

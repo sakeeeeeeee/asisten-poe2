@@ -43,15 +43,14 @@ test("level skill gem yang bisa dinaikkan, juga di Berikutnya", async () => {
   assert.match(isi, /Level 7 butuh karakter level 22\./);
 });
 
-test("Naik level: passive dan support dengan angka, jalur, dan tier", async () => {
+test("Naik level: support gem dengan angka dan tier", async () => {
   const { page } = await siap(rendah);
   await pilihTab(page, "Naik level");
   await page.getByText("Hitunganmu melawan musuh yang terlalu kuat").waitFor();
   assert.equal(await page.getByRole("article").count(), 0);
   await page.getByRole("button", { name: "Pakai monster level 18" }).click();
-  await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
+  await page.getByRole("button", { name: "Gem dan pindah poin" }).click();
   await page.locator("[data-testid=naik-level][aria-busy=false]").waitFor();
-  await page.getByRole("heading", { name: "Passive berikutnya" }).waitFor();
   await page.getByRole("heading", { name: "Support gem untuk Ice Strike" }).waitFor();
   // The gem of the example is of level 13, far above what level 18 can use.
   await page.getByRole("heading", { name: "Level skill gem" }).waitFor();

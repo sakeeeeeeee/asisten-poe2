@@ -29,14 +29,15 @@ export class RoutePlanner {
     return this.#once(info, `routes ${points}`, async () => followPlan(planRoutes(await this.tree(info), await this.around(info), points), this.#try));
   }
 
-  /** What one passive would do with everything on the way to it, or what goes when it is given back. */
-  async tryPassive(info: BuildInfo, id: number): Promise<TreePassive> {
+  /** What one passive would do with everything on the way to it, or what goes when it is given back.
+   * planned: the way goes through these where that makes no difference. */
+  async tryPassive(info: BuildInfo, id: number, planned: ReadonlySet<number>): Promise<TreePassive> {
     const [tree, graph] = await Promise.all([this.tree(info), this.#graph(info)]);
     const node = graph.nodes.get(id);
     if (!node || node.kind === "ClassStart" || node.kind === "AscendClassStart") throw new AppError("bad_params", `no such passive: ${id}`);
     const taken = tree.taken.map((one) => one.id);
     const isTaken = taken.includes(id);
-    const nodes = isTaken ? dependents(graph, taken, id) : (pathTo(graph, taken, id) ?? []);
+    const nodes = isTaken ? dependents(graph, taken, id) : (pathTo(graph, taken, id, planned) ?? []);
     const [result] = nodes.length > 0 ? await this.#service.tryLevelUp([isTaken ? { refund: id } : { nodes }]) : [];
     const change = (before: number | null, after: number | null) => (before ? round1(((after ?? 0) / before - 1) * 100) : null);
     const isKnown = result !== undefined && !("error" in result);
@@ -50,7 +51,8 @@ export class RoutePlanner {
     return this.#once(info, "graph", async () => makeGraph(await this.tree(info)));
   }
 
-  readonly #try = (trials: LevelUpTrial[]) => this.#service.tryLevelUp(trials, { later: true });
+  /** The player is waiting for it, so it goes before what the app does by itself. */
+  readonly #try = (trials: LevelUpTrial[]) => this.#service.tryLevelUp(trials);
 
   #once<T>(info: BuildInfo, what: string, work: () => Promise<T>): Promise<T> {
     if (this.#info !== info) {

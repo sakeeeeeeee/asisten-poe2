@@ -227,9 +227,18 @@ export class EngineService {
     if (this.#isWorking) return;
     this.#isWorking = true;
     clearTimeout(this.#idleTimer);
+    let wasLater = true;
     while (this.#queue.length > 0) {
-      const next = Math.max(0, this.#queue.findIndex((job) => !job.later));
+      let next = this.#queue.findIndex((job) => !job.later);
+      if (next < 0 && !wasLater) {
+        // Who works something out for the player asks for one part after the other. The next part may only now be on its way.
+        await new Promise((resolve) => setImmediate(resolve));
+        next = this.#queue.findIndex((job) => !job.later);
+      }
+      next = Math.max(0, next);
+      if (this.#queue.length === 0) break; // Closed meanwhile.
       const [job] = this.#queue.splice(next, 1);
+      wasLater = job.later;
       try {
         const result = await this.#run(job);
         if (job.build !== undefined && job.build !== this.#buildNumber) throw superseded();

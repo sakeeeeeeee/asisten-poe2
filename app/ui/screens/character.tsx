@@ -11,7 +11,7 @@ import { BuildList, Confirm, CreateForm, describeSkill, Dots, EnemyTooHard, Erro
 
 const HISTORY_SHOWN = 8;
 
-type Props = { view: View; character: CharacterView; open: (tab: NextStep["tab"]) => void };
+type Props = { view: View; character: CharacterView; open: (step: NextStep) => void };
 
 export function CharacterScreen({ view, character, open }: Props) {
   return (
@@ -64,17 +64,18 @@ function Next({ view, character, open }: Props) {
       {isWaiting && <p>Jawab dulu pertanyaan di atas, supaya sarannya tidak untuk musuh yang salah.</p>}
       {steps.length === 0 && !isBusy && !isWaiting && <p>Belum ada yang bisa menaikkan karaktermu sekarang. Lanjutkan grinding, dan cek item yang kamu temukan.</p>}
       <ol class="drops" ref={list}>
-        {steps.map(({ tab, title, score, note, plate, points, detail }) => (
-          <li key={title}>
-            <button class="drop" aria-label={`${title}. ${note ?? `Nilai ${percent(score!)}`}`} onClick={() => open(tab)}>
+        {steps.map((step) => {
+          const { title, score, note, plate, points, detail } = step;
+          return (<li key={title}>
+            <button class="drop" aria-label={`${title}. ${note ?? `Nilai ${percent(score!)}`}`} onClick={() => open(step)}>
               <span class="gain num">{score === null ? <small>{note}</small> : <><small>Nilai</small> {percent(score)}</>}</span>
               <span>
                 <span class={`plate ${plate.kind} ${plate.rarity ?? ""}`} data-plate={plate.name}><ItemName name={plate.name} /></span>
                 <span class="about">{points !== null && <Dots points={points} />}{detail}</span>
               </span>
             </button>
-          </li>
-        ))}
+          </li>);
+        })}
         {/* The places are there while the first advice is worked out. */}
         {steps.length === 0 && isBusy && [18, 14, 11].map((letters) => (
           <li class="ghost" key={letters} aria-hidden="true"><div class="drop"><span /><span><span class="plate">{"m".repeat(letters)}</span><span class="about">&nbsp;</span></span></div></li>

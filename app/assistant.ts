@@ -669,7 +669,7 @@ export class Assistant {
 
   async tryPassive(id: number): Promise<PassiveAnswer> {
     try {
-      return { ok: true, passive: await this.#forCharacter(({ info }) => this.#planner.tryPassive(info, id)) };
+      return { ok: true, passive: await this.#forCharacter(({ info }, { plan }) => this.#planner.tryPassive(info, id, new Set(plan?.steps.flatMap(({ nodes }) => nodes)))) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

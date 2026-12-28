@@ -18,8 +18,12 @@ export function makeGraph({ nodes, start, ascendancyStart }: PassiveTree): Graph
 
 const isStart = ({ kind }: TreeNode) => kind === "ClassStart" || kind === "AscendClassStart";
 
-/** Every passive that takes at most so many points from those that are taken. avoid: what the way may not go through. */
-export function reach({ nodes, links, start, ascendancyStart }: Graph, taken: Iterable<number>, most: number, avoid: (node: TreeNode) => boolean = () => false): Map<number, Way> {
+/** Every passive that takes at most so many points from those that are taken. avoid: what the way may not go through.
+ * prefer: between two ways of the same length, the one through these. */
+export function reach(
+  { nodes, links, start, ascendancyStart }: Graph, taken: Iterable<number>, most: number,
+  { avoid = () => false, prefer }: { avoid?: (node: TreeNode) => boolean; prefer?: ReadonlySet<number> } = {},
+): Map<number, Way> {
   const from = [...new Set([start, ...(ascendancyStart === null ? [] : [ascendancyStart]), ...taken])].filter((id) => nodes.has(id));
   const previous = new Map<number, number | null>(from.map((id) => [id, null]));
   const ways = new Map<number, Way>();
@@ -36,13 +40,14 @@ export function reach({ nodes, links, start, ascendancyStart }: Graph, taken: It
         next.push(other);
       }
     }
-    edge = next;
+    edge = prefer ? next.sort((a, b) => Number(prefer.has(b)) - Number(prefer.has(a))) : next;
   }
   return ways;
 }
 
 /** null: the character has it already, or cannot get there. */
-export const pathTo = (graph: Graph, taken: Iterable<number>, id: number): number[] | null => reach(graph, taken, Infinity).get(id)?.path ?? null;
+export const pathTo = (graph: Graph, taken: Iterable<number>, id: number, prefer?: ReadonlySet<number>): number[] | null =>
+  reach(graph, taken, Infinity, { prefer }).get(id)?.path ?? null;
 
 /** What goes when this one is given back: it, and what is only connected through it. */
 export function dependents({ nodes, links, start, ascendancyStart }: Graph, taken: Iterable<number>, id: number): number[] {

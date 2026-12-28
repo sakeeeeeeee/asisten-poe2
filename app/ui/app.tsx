@@ -10,7 +10,7 @@ import { Characters, CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
 import { ClaudeScreen } from "./screens/claude.tsx";
 import { EditScreen } from "./screens/edit.tsx";
-import { LevelUpScreen } from "./screens/levelup.tsx";
+import { type LevelUpPart, LevelUpScreen } from "./screens/levelup.tsx";
 import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
@@ -25,6 +25,7 @@ const CHANGING: Tab[] = ["character", "levelup", "edit", "check", "transfer"];
 function App() {
   const [view, setView] = useState<View | null>(null);
   const [tab, setTab] = useState<Tab>("character");
+  const [part, setPart] = useState<LevelUpPart>("tree");
   const [itemText, setItemText] = useState("");
   const [isOnTop, setOnTop] = useState(false);
   const [version, setVersion] = useState("");
@@ -110,9 +111,12 @@ function App() {
             </section>
           )}
           {CHANGING.includes(tab) && <LastChange character={character} />}
-          {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={setTab} />}
+          {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={({ tab, plate }) => {
+            if (tab === "levelup") setPart(plate.kind === "gem" ? "gems" : "tree");
+            setTab(tab);
+          }} />}
           {tab === "edit" && <EditScreen key={character.id} character={character} />}
-          {tab === "levelup" && <LevelUpScreen key={character.id} character={character} />}
+          {tab === "levelup" && <LevelUpScreen key={character.id} character={character} part={part} setPart={setPart} />}
           {tab === "check" && <CheckScreen character={character} text={itemText} setText={setItemText} setTrial={setTrial} />}
           {tab === "shelf" && <ShelfScreen view={view} openCheck={() => setTab("check")} />}
           {tab === "resources" && <ResourceScreen view={view} openBuy={() => setTab("buy")} />}

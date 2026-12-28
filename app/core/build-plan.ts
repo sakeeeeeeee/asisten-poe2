@@ -32,7 +32,7 @@ const isGoal = ({ kind, isAttribute }: TreeNode, points: number) => kind === "No
 /** What everything close to the character does. For the lights in the tree, and where every route starts from. */
 export function* measureAround(tree: PassiveTree): Asking<Around> {
   const graph = makeGraph(tree);
-  const goals = [...reach(graph, tree.taken.map(({ id }) => id), LIMITS.reach, avoid)].filter(([id, { points }]) => isGoal(graph.nodes.get(id)!, points));
+  const goals = [...reach(graph, tree.taken.map(({ id }) => id), LIMITS.reach, { avoid })].filter(([id, { points }]) => isGoal(graph.nodes.get(id)!, points));
   const results = goals.length > 0 ? yield goals.map(([, { path }]) => ({ nodes: path })) : [];
   const gains = new Map<number, Gain>();
   const worth: Around["worth"] = [];
@@ -74,7 +74,7 @@ function* planRoute(graph: Graph, tree: PassiveTree, start: State, gains: Around
   const steps: RouteStep[] = [];
   let state = start;
   while (added.length < points) {
-    const ways = reach(graph, [...tree.taken.map(({ id }) => id), ...added], Math.min(LIMITS.reach, points - added.length), avoid);
+    const ways = reach(graph, [...tree.taken.map(({ id }) => id), ...added], Math.min(LIMITS.reach, points - added.length), { avoid });
     const goals = [...ways].filter(([id, way]) => isGoal(graph.nodes.get(id)!, way.points)).map(([id, way]) => {
       const gain = known.get(id);
       return { id, ...way, hope: gain ? (valueOf(gain) * LIMITS.margin) / way.points : Infinity };

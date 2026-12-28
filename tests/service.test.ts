@@ -28,6 +28,18 @@ test("cek pemain didahulukan dari antrean rak", async () => {
   assert.deepEqual(selesai, ["rak 1", "pemain", "rak 2", "rak 3", "rak 4"]);
 });
 
+test("hitungan pemain yang berpotong-potong tidak disela pekerjaan latar", async () => {
+  await service.load(reference);
+  const selesai: string[] = [];
+  const latar = [1, 2, 3].map((n) => service.compare(amulet, { later: true }).then(() => selesai.push(`latar ${n}`)));
+  for (const n of [1, 2, 3]) {
+    await service.compare(ringFire30);
+    selesai.push(`potongan ${n}`);
+  }
+  await Promise.all(latar);
+  assert.deepEqual(selesai, ["latar 1", "potongan 1", "potongan 2", "potongan 3", "latar 2", "latar 3"]);
+});
+
 test("item yang mematikan mesin ditolak, yang lain tetap jalan dengan build yang sama", async () => {
   await service.load(reference);
   const normal = await service.compare(ringFire30);
