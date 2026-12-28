@@ -11,9 +11,11 @@ import { isSource } from "../core/craft-rules.ts";
 import { AppError } from "../core/errors.ts";
 import { clipboardItem } from "../core/item-text.ts";
 import { messageFor } from "../core/messages.ts";
+import { QUICK_PLACES, type QuickChoice } from "../core/quick.ts";
 import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices } from "../core/types.ts";
 import type { Hello } from "./contract.ts";
 import { LINKS, METHODS } from "./contract.ts";
+import { QuickBoxes } from "./quick-boxes.ts";
 
 const HERE = import.meta.dirname;
 const ENGINE = join(HERE, "engine");
@@ -32,6 +34,8 @@ const PLANNER = join(documents, "My Games", "Path of Exile 2", "BuildPlanner");
 const MOST_BYTES = 20_000_000;
 /** Only in the package for the player: while developing, the app takes the PoB that is installed. */
 const BUNDLED = folder("pob", join(ENGINE, "pob"));
+const HOST = join(ENGINE, process.platform === "win32" ? "pobhost.exe" : "pobhost");
+const WATCHER = folder("watcher", join(ENGINE, "lua/watch.lua"));
 
 app.setName("Asisten PoE2");
 // What the browser part of Electron stores stays apart from the player's data.
@@ -39,6 +43,7 @@ app.setPath("userData", join(dataDir, "jendela"));
 
 let assistant: Assistant | undefined;
 let window: BrowserWindow | undefined;
+let quick: QuickBoxes | undefined;
 /** Where the window was asked to be, and where Windows put it: with a scaled screen that differs a little. */
 let asked: { bounds: Place["bounds"]; got: Rectangle } | undefined;
 /** What the player chose. Windows refuses it to a program that opens while the player is busy in a game. */
@@ -77,7 +82,7 @@ async function start(): Promise<void> {
       dataDir, appData, documents,
       programDir: dirname(process.execPath),
       bundled: existsSync(BUNDLED) ? BUNDLED : null,
-      host: join(ENGINE, process.platform === "win32" ? "pobhost.exe" : "pobhost"),
+      host: HOST,
       script: join(ENGINE, "lua/bridge.lua"),
       reference: {
         xml: readFileSync(join(ENGINE, "reference.xml"), "utf8"),
@@ -109,15 +114,30 @@ function openWindow(assistant: Assistant): void {
   const { webContents } = window;
   webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   webContents.on("will-navigate", (event) => event.preventDefault());
-  const stop = assistant.onChange((view) => webContents.send("view", view));
-  window.on("closed", stop);
+  quick = new QuickBoxes({
+    choice: place.quick, dir: HERE, host: HOST, watcher: WATCHER, isHidden,
+    // The one of the app itself never changes. While developing there is none.
+    pobDir: () => (existsSync(BUNDLED) ? BUNDLED : assistant.engineDir),
+    check: (text) => assistant.check(text),
+    onView: (view) => webContents.send("quick", view),
+  });
+  const stop = assistant.onChange((view) => {
+    webContents.send("view", view);
+    quick!.update();
+  });
+  window.on("closed", () => {
+    stop();
+    // The app only stops when no window is left.
+    quick!.close();
+  });
   window.on("close", () => writePlace(window!));
   void window.loadFile(PAGE);
 
   app.on("browser-window-focus", async () => {
     // Windows grants it now, when it refused before.
     if (isOnTop) window!.setAlwaysOnTop(true);
-    const item = clipboardItem(await clipboard.readText(), lastItem);
+    quick!.stayOnTop();
+    const item = clipboardItem(quick!.item ?? (await clipboard.readText()), lastItem);
     if (item) {
       lastItem = item;
       webContents.send("item", item);
@@ -127,18 +147,21 @@ function openWindow(assistant: Assistant): void {
   });
 }
 
-type Place = { bounds: { width: number; height: number; x?: number; y?: number }; isOnTop: boolean };
+type Place = { bounds: { width: number; height: number; x?: number; y?: number }; isOnTop: boolean; quick: QuickChoice };
 
 /** Where the window was the last time, when that is still on a screen. */
 function readPlace(): Place {
-  const usual: Place = { bounds: { width: 1100, height: 800 }, isOnTop: false };
+  const usual: Place = { bounds: { width: 1100, height: 800 }, isOnTop: false, quick: { isOn: false, place: "top" } };
   try {
-    const { bounds, isOnTop } = JSON.parse(readFileSync(PLACE, "utf8")) as Place;
-    if (bounds.x === undefined || bounds.y === undefined) return { ...usual, isOnTop: isOnTop === true };
+    const { bounds, ...saved } = JSON.parse(readFileSync(PLACE, "utf8")) as Place;
+    const isOnTop = saved.isOnTop === true;
+    // Not there yet in a file of an older version.
+    const quick: QuickChoice = { isOn: saved.quick?.isOn === true, place: Object.hasOwn(QUICK_PLACES, saved.quick?.place) ? saved.quick.place : "top" };
+    if (bounds.x === undefined || bounds.y === undefined) return { ...usual, isOnTop, quick };
     const { workArea } = screen.getDisplayMatching(bounds as Rectangle);
     const isVisible = bounds.x < workArea.x + workArea.width - 100 && bounds.x + bounds.width > workArea.x + 100
       && bounds.y >= workArea.y - 10 && bounds.y < workArea.y + workArea.height - 50;
-    return { bounds: isVisible ? bounds : usual.bounds, isOnTop: isOnTop === true };
+    return { bounds: isVisible ? bounds : usual.bounds, isOnTop, quick };
   } catch {
     return usual; // The first time, or a file that cannot be read.
   }
@@ -149,7 +172,7 @@ function writePlace(window: BrowserWindow): void {
     // Without a move the same as before, or the window would grow a little every time.
     const now = window.getNormalBounds();
     const isMoved = !asked || (["x", "y", "width", "height"] as const).some((side) => now[side] !== asked!.got[side]);
-    writeFileSync(PLACE, JSON.stringify({ bounds: isMoved ? now : asked!.bounds, isOnTop } satisfies Place));
+    writeFileSync(PLACE, JSON.stringify({ bounds: isMoved ? now : asked!.bounds, isOnTop, quick: quick!.choice } satisfies Place));
   } catch {
     // The window opens at its usual place then.
   }
@@ -162,7 +185,7 @@ function answerScreens(assistant: Assistant): void {
       if (event.senderFrame?.url !== pathToFileURL(PAGE).href) throw new Error("not our page");
       return handler(...args);
     });
-  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem, isOnTop, version: app.getVersion() }));
+  answer("hello", (): Hello => ({ view: assistant.view, item: lastItem, isOnTop, quick: quick!.view, version: app.getVersion() }));
   for (const method of METHODS) answer(method, (...args) => (assistant[method] as (...args: unknown[]) => unknown)(...args));
   answer("openLink", (name: unknown) => {
     const url = findLink(String(name), assistant);
@@ -173,6 +196,12 @@ function answerScreens(assistant: Assistant): void {
     window!.setAlwaysOnTop(isOnTop);
     writePlace(window!);
   });
+  answer("setQuick", (choice: QuickChoice) => {
+    const view = quick!.set(choice?.isOn === true, choice?.place);
+    writePlace(window!);
+    return view;
+  });
+  answer("showQuickPlace", () => quick!.showPlace());
   answer("choosePobFolder", async () => {
     const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pilih folder Path of Building (PoE2)", properties: ["openDirectory"] });
     if (filePaths[0]) await assistant.setPobDir(filePaths[0]);

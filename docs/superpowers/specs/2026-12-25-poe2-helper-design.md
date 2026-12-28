@@ -19,7 +19,7 @@ Pemain mendapat semua gear dari grinding dan belum pernah membeli item. Ia terbu
 - Setiap angka bisa ditelusuri ke data karakter atau hitungan Path of Building (PoB).
 - Data karakter tetap ada saat aplikasi dibuka lagi minggu depan.
 
-**Tidak dikerjakan:** build planner lengkap (PoB sudah melakukannya), farming otomatis, overlay di dalam game, versi HP, versi konsol, multi-pengguna.
+**Tidak dikerjakan:** build planner lengkap (PoB sudah melakukannya), farming otomatis, overlay di dalam game (sejak Tahap 10 ada satu kotak putusan yang bisa dinyalakan, lihat `2026-12-28-putusan-kilat-design.md`), versi HP, versi konsol, multi-pengguna.
 
 **Gagal kalau, meski secara teknis jalan:**
 

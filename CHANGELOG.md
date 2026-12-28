@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## 0.13.0 (28 Des 2026)
+
+### Baru
+
+- **Putusan kilat**: tekan Ctrl+C di atas item dalam game, dan putusannya muncul beberapa detik di atas game. Kamu tidak perlu pindah jendela. Nyalakan di bagian bawah Cek item, dan pilih letaknya.
+
+Bawaannya mati. Kalau menyala, clipboard dibaca satu kali untuk setiap Ctrl+C di Path of Exile 2, dan yang kamu salin di program lain tidak dibaca. Tidak ada yang dikirim ke game. Game-nya harus memakai mode Windowed atau Windowed Fullscreen.
+
 ## 0.12.0 (28 Des 2026)
 
 ### Baru

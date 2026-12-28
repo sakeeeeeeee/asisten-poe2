@@ -20,6 +20,9 @@ CARA MEMAKAI
    - Di game, arahkan kursor ke item, tekan Ctrl+C, lalu buka aplikasi ini.
      Itemnya langsung dinilai: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai
      level tertentu.
+   - Kalau tidak mau pindah jendela, nyalakan Putusan kilat di bagian bawah
+     Cek item. Putusannya lalu muncul beberapa detik di atas game setelah
+     Ctrl+C. Game-nya harus memakai mode Windowed atau Windowed Fullscreen.
    - Setelah ada yang berubah di game, catat dengan tombol "Naik ke level",
      "Sudah kuambil", "Sudah kupasang", atau "Sudah kupakai". Salah tekan
      bisa dibatalkan. Impor lagi lewat PoB juga bisa.
@@ -65,7 +68,10 @@ YANG DILAKUKAN APLIKASI INI
      mengirimnya ke Anthropic, seperti isi chat lainnya. Izinnya mati dulu
      sampai kamu nyalakan.
    - Clipboard hanya dibaca saat jendela aplikasi ini kamu buka, dan yang
-     bukan item langsung dibuang.
+     bukan item langsung dibuang. Kalau Putusan kilat kamu nyalakan,
+     clipboard juga dibaca satu kali untuk setiap Ctrl+C di game. Yang kamu
+     salin di program lain tidak dibaca.
+   - Tidak mengirim klik atau tombol ke game.
    - Datamu disimpan di laptop ini, di folder:
      %APPDATA%\Asisten PoE2
    - Kalau di laptopmu ada PoB yang lebih baru dari yang ada di dalam

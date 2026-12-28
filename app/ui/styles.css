@@ -309,4 +309,18 @@ ol.steps.install { margin-top: 0; } ol.steps.install .row { margin-top: 8px; }
   .shelf td, .history td { border: 0; padding: 0; }
   .shelf td:first-child, .shelf td:nth-child(4), .shelf td[colspan], .history td:first-child, .history td:last-child { width: 100%; }
 }
+/* ---- Putusan kilat, in its own window above the game ---- */
+body.quick { background: none; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; padding: 20px; }
+.quick.top-left { justify-content: flex-start; } .quick.top-right { justify-content: flex-end; } .quick.bottom { align-items: flex-end; }
+.glance { position: relative; width: 372px; padding: 12px 18px 15px; overflow: hidden; overflow-wrap: anywhere; color: var(--text); background: #0c0c10f2; outline: 1px solid #6b5529; box-shadow: 0 4px 18px #000a; line-height: 1.4; animation: appear .14s ease-out; }
+.glance.PAKAI { outline-color: #6fae4a; }
+.glance p { margin: 0; } .glance .name { font: 800 18px/1.15 var(--named); color: var(--title); } .glance .name small { font: 500 14.5px/1.2 "Barlow", sans-serif; color: var(--dim); }
+.glance .RARE { color: var(--rare); } .glance .MAGIC { color: var(--magic); } .glance .UNIQUE, .glance .RELIC { color: var(--unique); }
+.glance .row { gap: 8px; margin-bottom: 8px; } .glance .stamp { font-size: 27px; border-width: 11px 15px 12px; border-image-width: 19px; padding: 0 8px 2px; } .glance .stamp.SIMPAN { font-size: 17px; }
+.glance .gain { font-size: 34px; } .glance .gain.low { color: var(--lewati); }
+.glance ul { margin: 6px 0 0; padding: 0; list-style: none; } .glance .small { margin-top: 6px; }
+.clock { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: #b8963f; transform-origin: left; animation: run-out linear forwards; }
+@keyframes appear { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes run-out { to { transform: scaleX(0); } }
+
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

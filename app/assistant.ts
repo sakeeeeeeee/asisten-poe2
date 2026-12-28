@@ -154,6 +154,11 @@ export class Assistant {
     return this.#view;
   }
 
+  /** The folder of the PoB that calculates, or null while there is none. */
+  get engineDir(): string | null {
+    return this.#engineFor?.dir ?? null;
+  }
+
   /** Returns a function that removes the listener. */
   onChange(listener: (view: View) => void): () => void {
     this.#listeners.add(listener);

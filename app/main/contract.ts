@@ -1,5 +1,6 @@
 // What the screens can ask the rest of the app for. Nothing else gets through.
 import type { Assistant } from "../assistant.ts";
+import type { QuickBox, QuickChoice, QuickPlace, QuickView } from "../core/quick.ts";
 import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices, View } from "../core/types.ts";
 
 export const METHODS = [
@@ -20,12 +21,19 @@ export const LINKS = {
 export type LinkName = keyof typeof LINKS | `craft-source:${number}`;
 
 /** The first answer to the page: what to show, and an item that was on the clipboard before it was ready. */
-export type Hello = { view: View; item: string | null; /** The window stays above the game. */ isOnTop: boolean; version: string };
+export type Hello = { view: View; item: string | null; /** The window stays above the game. */ isOnTop: boolean; quick: QuickView; version: string };
+
+/** To the box above the game. null: nothing any more. stays: for how long it is there, in milliseconds. */
+export type QuickMessage = { box: QuickBox | null; place: QuickPlace; stays: number };
 
 export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   hello(): Promise<Hello>;
   /** Whether the window stays above the others, for example next to the game. */
   setOnTop(isOnTop: boolean): Promise<void>;
+  /** Whether the verdict appears above the game after Ctrl+C, and where. */
+  setQuick(choice: QuickChoice): Promise<QuickView>;
+  /** Shows for a moment where that is. */
+  showQuickPlace(): Promise<void>;
   /** Opens a page in the player's browser: one of LINKS, or the source of a rule for currency, by its number. */
   openLink(name: LinkName): Promise<void>;
   /** Lets the player point out where PoB is. */
@@ -44,7 +52,8 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   openTrade(choices: TradeChoices, budget: TradeBudget | null): Promise<Answer>;
   /** Copies one of QUESTIONS. */
   copyQuestion(index: number): Promise<void>;
-  /** Both return a function that removes the listener. */
+  /** These return a function that removes the listener. */
   onView(listener: (view: View) => void): () => void;
   onItem(listener: (text: string) => void): () => void;
+  onQuick(listener: (view: QuickView) => void): () => void;
 };

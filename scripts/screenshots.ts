@@ -1,7 +1,7 @@
 // Takes a picture of every screen, with the example character and a made-up player, in docs/gambar
 // or in the folder that is given. For the documentation, and to compare before and after a change.
 //   npm run screenshots -- [folder] [--width=480]
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,9 +29,12 @@ const base = pakai(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet"
 const at = (level: number, life: number) => denganMod(base, `+${life} to maximum Life`).replace('level="60"', `level="${level}"`);
 const save = (xml: string) => writeFile(join(builds, "Contoh.xml"), xml);
 
+// Says that something was copied in the game, when this script writes that down next to it.
+await cp(join(ROOT, "tests/fixtures/watch-file.lua"), join(home, "watch-file.lua"));
+
 const launch = () => _electron.launch({
   executablePath: electron as unknown as string,
-  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`, `--pob=${POB}`],
+  args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`, `--pob=${POB}`, `--watcher=${join(home, "watch-file.lua")}`],
 });
 let app = await launch();
 try {
@@ -84,7 +87,20 @@ try {
     await page.getByTestId("putusan").waitFor();
     if (item === ringFire30) {
       await page.getByRole("button", { name: "Lihat rincian" }).click();
+      const opened = app.waitForEvent("window");
+      await page.getByLabel("Tampilkan putusan di atas game setelah Ctrl+C").check();
+      const glance = await opened;
+      await glance.emulateMedia({ reducedMotion: "reduce" });
+      await glance.waitForLoadState();
       await shoot("cek-item");
+      await app.evaluate(({ clipboard }, item) => void (clipboard.readText = async () => item), item);
+      await writeFile(join(home, "salinan"), "game 0 0");
+      await glance.locator(".stamp").waitFor();
+      // Under it is the game, which is not in the picture.
+      await glance.evaluate(() => void (document.documentElement.style.background = "#2a2620"));
+      const { height } = (await glance.locator(".glance").boundingBox())!;
+      await glance.screenshot({ path: join(out, "putusan-kilat.png"), clip: { x: 0, y: 0, width: 412, height: height + 40 } });
+      console.log("putusan-kilat");
     }
     await page.getByRole("button", { name: "Simpan ke Rak" }).click();
     await page.getByText("Tersimpan di Rak.").waitFor();

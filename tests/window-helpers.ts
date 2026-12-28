@@ -40,11 +40,11 @@ export function useJendela(program: { executablePath: string; args: string[] } =
     return { app, page, k };
   };
   /** The app of a player who has done the setup with this build. */
-  const siap = async (xml: string): Promise<Jendela> => {
+  const siap = async (xml: string, switches: string[] = []): Promise<Jendela> => {
     const k = await komputerBaru();
     await k.pasangPob();
     await k.simpan("monk", xml);
-    const jendela = await buka(k);
+    const jendela = await buka(k, switches);
     await jendela.page.getByRole("button", { name: /monk/ }).click();
     await jendela.page.getByRole("button", { name: "Pakai Ice Strike" }).click();
     await jendela.page.getByRole("heading", { name: "monk" }).waitFor();

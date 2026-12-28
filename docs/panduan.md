@@ -8,6 +8,7 @@ Gambar di halaman ini memakai karakter contoh, bukan karakter sungguhan.
 - [Naik level](#naik-level)
 - [Ubah karakter](#ubah-karakter)
 - [Cek item](#cek-item)
+- [Putusan kilat](#putusan-kilat)
 - [Rak](#rak)
 - [Resource](#resource)
 - [Beli](#beli)
@@ -138,6 +139,22 @@ Kalau itemnya cocok di beberapa slot, misalnya ring, pilih slotnya di bawah putu
 Nyalakan **Advanced Mod Descriptions** di pengaturan game. Dengan itu aplikasi tahu mana yang prefix dan suffix, jadi item di Rak bisa mendapat saran craft.
 
 Centang **Jendela selalu di atas** di kolom karakter kalau kamu ingin melihat aplikasi ini di samping game dalam mode windowed.
+
+## Putusan kilat
+
+![Kotak putusan yang muncul di atas game](gambar/putusan-kilat.png)
+
+Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Cek item, lalu tekan **Ctrl+C** di atas item dalam game. Putusannya muncul di atas game, biasanya dalam satu sampai dua detik, dan hilang sendiri setelah enam detik.
+
+- Game-nya harus memakai mode **Windowed** atau **Windowed Fullscreen**. Di mode Fullscreen kotaknya tidak terlihat.
+- Aplikasi ini harus tetap terbuka. Boleh diminimalkan.
+- Letaknya bisa dipilih, dan **Lihat letaknya** menampilkannya sebentar.
+- Kotaknya tidak menghalangi mouse. Kamu tetap bisa mengeklik yang ada di bawahnya.
+- Rincian item terakhir menunggu di Cek item. Tidak ada yang masuk ke Rak sendiri.
+
+**Yang dibaca.** Selama menyala, aplikasi memperhatikan kapan ada yang disalin. Isinya baru dibaca kalau salinan itu berasal dari Path of Exile 2, tepat satu kali untuk setiap Ctrl+C. Yang kamu salin di program lain tidak dibaca. Aplikasi tidak memantau keyboard, dan tidak mengirim apa pun ke game.
+
+**Aturan Grinding Gear Games.** [Dokumen mereka](https://www.pathofexile.com/developer/docs) membolehkan clipboard dibaca sekali untuk setiap tombol yang ditekan pemain (dicek 28 Des 2026). Dokumen itu tidak menyebut Ctrl+C secara khusus. Bahwa satu Ctrl+C sama dengan satu kali baca adalah pembacaan kami, bukan jaminan dari mereka. Kalau kamu ragu, biarkan mati. Cek item tetap bisa dipakai dengan pindah jendela.
 
 ## Rak
 

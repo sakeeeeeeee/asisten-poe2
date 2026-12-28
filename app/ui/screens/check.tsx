@@ -8,6 +8,7 @@ import { api } from "../bridge.ts";
 import { Did } from "../changes.tsx";
 import { fall, play } from "../motion.tsx";
 import { ErrorText, ItemName, useAnswer } from "../parts.tsx";
+import { QuickSettings } from "../quick-settings.tsx";
 import type { Trial } from "../side.tsx";
 
 type Props = { character: CharacterView; text: string; setText: (text: string) => void; setTrial: (trial: Trial | null) => void };
@@ -74,6 +75,7 @@ export function CheckScreen({ character, text, setText, setTrial }: Props) {
         {good && <Result key={text} {...good} slot={slot} setPlace={setPlace} character={character} text={text} />}
       </div>
       {!isBusy && answer && !answer.ok && <ErrorText>{answer.message}</ErrorText>}
+      <QuickSettings />
     </>
   );
 }

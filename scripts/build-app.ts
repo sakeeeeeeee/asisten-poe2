@@ -25,6 +25,8 @@ const bundles = await Promise.all([
   build({ ...common, entryPoints: ["app/main/main.ts"], outfile: join(DIST, "main.js"), platform: "node", format: "esm", external: ["electron"] }),
   // The sandbox of Electron only runs CommonJS here.
   build({ ...common, entryPoints: ["app/main/preload.ts"], outfile: join(DIST, "preload.cjs"), platform: "node", format: "cjs", external: ["electron"] }),
+  build({ ...common, entryPoints: ["app/main/quick-preload.ts"], outfile: join(DIST, "quick-preload.cjs"), platform: "node", format: "cjs", external: ["electron"] }),
+  build({ ...common, entryPoints: ["app/ui/quick.tsx"], outfile: join(DIST, "ui/quick.js"), platform: "browser", format: "esm", jsx: "automatic", jsxImportSource: "preact", minify: true }),
   build({
     ...common, entryPoints: ["app/ui/app.tsx"], outfile: join(DIST, "ui/app.js"), platform: "browser", format: "esm",
     jsx: "automatic", jsxImportSource: "preact", minify: true,
@@ -75,6 +77,7 @@ await writeFile(join(DIST, "package.json"), JSON.stringify({ name: "asisten-poe2
 const host = process.platform === "win32" ? "pobhost.exe" : "pobhost";
 for (const [from, to] of [
   ["app/ui/index.html", "ui/index.html"],
+  ["app/ui/quick.html", "ui/quick.html"],
   ["app/ui/styles.css", "ui/styles.css"],
   ["app/ui/assets/label.webp", "ui/assets/label.webp"],
   ["app/ui/assets/tombol.webp", "ui/assets/tombol.webp"],

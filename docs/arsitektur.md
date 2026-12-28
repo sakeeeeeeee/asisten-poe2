@@ -41,7 +41,8 @@ flowchart LR
 | `app/assistant.ts` | Seluruh aplikasi tanpa jendela |
 | `app/crafts.ts` | Saran craft di latar belakang |
 | `app/planner.ts` | Isi passive tree dan arah build untuk karakter yang terbuka, dihitung sekali sampai karakternya berubah |
-| `app/main/` | Jendela Electron, clipboard, dan izin untuk layar |
+| `app/quick.ts` | Putusan kilat tanpa jendelanya: membaca clipboard sekali dan meminta putusannya |
+| `app/main/` | Jendela Electron, clipboard, dan izin untuk layar. `quick-boxes.ts` kotak putusan di atas game |
 | `app/ui/` | Layar dan gaya. `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak, `passives/` gambar passive tree |
 | `packaging/tampilan/` | Skrip Blender untuk gambar di `app/ui/assets` dan logonya |
 | `scripts/` | Persiapan, build, paket, gambar dokumentasi, dan ikon |
@@ -79,6 +80,13 @@ Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 
 - Kenaikan diukur dengan logaritma supaya bisa dijumlahkan. Ketahanan adalah rata-rata perubahan max hit dan `TotalEHP`. Bobot setiap arah ada di `thresholds.json`.
 - Rencana yang dipilih tersimpan di karakter (`plan`). `follow()` memeriksa apakah pemain masih mengikutinya; kalau tidak, atau gear dan gem berganti, `assistant.ts` menghitung sisanya lagi.
 - `ui/passives/`: `camera.ts` letak dan zoom, `draw.ts` gambarnya di satu canvas, `tree-view.tsx` mouse dan tombolnya. Tidak ada yang digambar kalau tidak ada yang berubah. Tidak ada gambar milik game.
+
+## Putusan kilat
+
+- `engine/lua/watch.lua` berjalan di `pobhost.exe` tersendiri, hanya selama sakelarnya menyala. Dua puluh kali per detik ia menanyakan nomor urut clipboard ke Windows, tanpa membuka clipboard. `copies.lua` memutuskan apakah salinan itu dari game: jendelanya di depan, dan clipboard tidak diisi program lain.
+- Yang dikirim ke aplikasi hanya satu baris, `game <x> <y>` atau `other`. `engine/copies.ts` membacanya, dan `quick.ts` membaca clipboard satu kali untuk setiap `game`.
+- `quick.ts` hanya menghitung item terakhir kalau beberapa disalin berurutan. Item itu disimpan sampai ada salinan lain, jadi membuka jendela aplikasi tidak membaca clipboard lagi.
+- `main/quick-boxes.ts` memegang jendelanya: tanpa fokus, ditembus klik, dan disembunyikan setelah enam detik. Halamannya (`ui/quick.tsx`) hanya bisa menerima isi kotak, tidak bisa meminta apa pun.
 
 ## Aturan yang memilih
 
@@ -118,7 +126,7 @@ Di `%APPDATA%\Asisten PoE2`:
 | `builds/<id>.xml` | Build terakhir yang bisa dibaca, atau yang diubah di aplikasi |
 | `builds/<id>.batal.json` | Versi sebelum sepuluh perubahan terakhir |
 | `craft-rules.json` | Aturan currency yang dimasukkan pemain, kalau ada |
-| `jendela.json` | Ukuran dan posisi jendela |
+| `jendela.json` | Ukuran dan posisi jendela, dan pilihan Putusan kilat |
 | `pob/<versi>/` | Salinan PoB yang lebih baru dari yang disertakan, kalau ada |
 | `claude.json` | Kunci untuk ekstensi Claude, hanya selama izinnya menyala |
 
