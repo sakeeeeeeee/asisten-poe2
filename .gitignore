@@ -7,3 +7,4 @@ node_modules/
 # The textures and renders of packaging/tampilan
 packaging/tampilan/bahan/
 packaging/tampilan/render/
+__pycache__/
