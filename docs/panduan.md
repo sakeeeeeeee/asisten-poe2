@@ -175,7 +175,7 @@ Centang **Jendela selalu di atas** di kolom karakter kalau kamu ingin melihat ap
 
 ![Kotak putusan yang muncul di atas game](gambar/putusan-kilat.png)
 
-Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Cek item, lalu tekan **Ctrl+C** di atas item dalam game. Putusannya muncul di atas game, biasanya dalam satu sampai dua detik, dan hilang sendiri setelah enam detik.
+Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Cek item, lalu tekan **Ctrl+C** di atas item dalam game. Putusannya langsung muncul di atas game, dan hilang sendiri setelah enam detik.
 
 - Game-nya harus memakai mode **Windowed** atau **Windowed Fullscreen**. Di mode Fullscreen kotaknya tidak terlihat.
 - Aplikasi ini harus tetap terbuka. Boleh diminimalkan. Selama Putusan kilat menyala, ia memakai sekitar 100 MB memori lebih banyak.

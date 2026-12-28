@@ -32,6 +32,15 @@ Kode sejak Tahap 10 dibaca ulang dua kali, lalu aplikasinya dicoba sebagai pemai
 - Filter meredupkan senjata di weapon set kedua, dan menonjolkan armour yang tidak bisa dipakai sama sekali.
 - Saran ketahanan menyarankan damage untuk karakter level rendah.
 
+## Putusan seketika (0.16.1)
+
+Ditambahkan malam itu juga, setelah pemilik bilang masih ada waktu.
+
+- **Putusan tampil 0,15 sampai 0,22 detik setelah Ctrl+C**, dulu 1,4 sampai 1,8 detik. Hitungan cepat PoB memberi angka yang sama dengan memakai item itu sungguhan.
+- **Diuji dengan 604 item acak** dari data mod PoB, dengan sampai enam efek, di karakter pemilik dan di build contoh: 604 sama persis, 0 beda. Rata-rata 15 milidetik dibanding 350 sampai 750.
+- **Hitungan penuh tetap dijalankan** di belakangnya. Kalau hasilnya sama, kotaknya tidak diulang; kalau beda, diganti.
+- **Sepuluh class di tiga tingkat level** dicoba di semua fitur: 240 permintaan, 0 gagal.
+
 ## Terbukti
 
 - Pemain baru tanpa PoB, tanpa game, dan tanpa data: semua layar terbuka tanpa galat, di lebar 1100 dan 480.

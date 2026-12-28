@@ -76,6 +76,8 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
 
+Cek item dan Putusan kilat menampilkan hitungan cepat dulu (`glance`, `compareItem` dengan `quick`), lalu memastikannya dengan hitungan penuh. Yang cepat hanya menjawab kalau pasti: untuk senjata jenis lain, item yang memberi skill, dan jewel dengan radius, ia tidak menjawab dan hitungan penuh yang ditunggu. Kotak putusan menunggu 0,6 detik sebelum memastikan, supaya item berikutnya tidak tertahan: mesin tidak bisa disela.
+
 ## Passive tree dan arah build
 
 - `core/passive-tree.ts` mencari jalan terpendek seperti PoB. Tesnya membandingkan jarak semua passive dengan milik PoB.

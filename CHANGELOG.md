@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 0.16.1 (29 Des 2026)
+
+### Berubah
+
+- **Putusan item langsung muncul**, di Cek item dan di kotak di atas game: sekitar 0,2 detik setelah Ctrl+C, dulu satu sampai dua detik. Hitungan penuh tetap dijalankan di belakangnya untuk memastikan. Senjata jenis lain dan item yang memberi skill masih butuh waktu seperti dulu.
+
 ## 0.16.0 (29 Des 2026)
 
 ### Baru
