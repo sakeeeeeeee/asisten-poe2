@@ -4,11 +4,15 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Semua ang
 
 ![Layar Karakterku: langkah berikutnya, kondisi karakter, dan riwayat](docs/gambar/karakterku.png)
 
+Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
+
+![Layar loading: passive tree di batu, dengan nama karakter di tengahnya](docs/gambar/loading.jpg)
+
 ## Yang bisa dilakukan
 
 | Layar | Gunanya |
 |---|---|
-| **Karakterku** | Kondisi karakter, tiga hal yang paling berguna dikerjakan sekarang, dan riwayat perkembangannya |
+| **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, gear yang dipakai, dan riwayat perkembangannya |
 | **Naik level** | Passive, support gem, dan level skill gem yang paling menaikkan karaktermu dari posisi sekarang |
 | **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu |
@@ -16,6 +20,8 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Semua ang
 | **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |
 | **Beli** | Membuka situs trade resmi dengan pencarian yang sudah terisi untuk karaktermu |
 | **Tanya Claude** | Bertanya di aplikasi Claude dengan data dari aplikasi ini. Boleh dilewati |
+
+Kondisi karaktermu selalu tampil di samping semua layar: DPS, life, resist, dan pukulan terbesar yang masih bisa ditahan.
 
 Panduan lengkapnya ada di [docs/panduan.md](docs/panduan.md).
 
@@ -54,9 +60,10 @@ npm start
 | `npm run typecheck` | Memeriksa tipe |
 | `npm run package` | Membuat `dist/asisten-poe2.zip` |
 | `npm run screenshots` | Memotret ulang gambar di `docs/gambar` dengan karakter contoh |
-| `npm run icon` | Membuat ulang ikon dari `packaging/icon.svg` |
+| `npm run icon` | Membuat ulang ikon dari `packaging/icon.png` |
 
 - [docs/arsitektur.md](docs/arsitektur.md): cara kerjanya dan letak setiap bagian
+- [packaging/tampilan/](packaging/tampilan/): gambar aplikasi, dan cara merendernya ulang
 - [CHANGELOG.md](CHANGELOG.md): perubahan di setiap versi
 - [docs/superpowers/](docs/superpowers/): rancangan, rencana, dan keputusan di setiap tahap
 - [CLAUDE.md](CLAUDE.md): petunjuk untuk Claude Code di repositori ini

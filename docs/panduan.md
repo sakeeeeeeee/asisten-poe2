@@ -3,6 +3,7 @@
 Gambar di halaman ini memakai karakter contoh, bukan karakter sungguhan.
 
 - [Pertama kali](#pertama-kali)
+- [Kolom karakter](#kolom-karakter)
 - [Karakterku](#karakterku)
 - [Naik level](#naik-level)
 - [Ubah karakter](#ubah-karakter)
@@ -31,22 +32,32 @@ Setelah impor, pilih skill yang paling sering kamu pakai. Semua item dinilai unt
 
 | Yang terjadi di game | Yang kamu tekan |
 |---|---|
-| Naik level | **Naik ke level …** di Karakterku atau Naik level |
-| Pindah act | **Sampai di**. Setiap act mengurangi resist 10%, jadi ini berpengaruh besar |
+| Naik level | **Naik ke level …** di kolom karakter |
+| Pindah act | **Sampai di** di kolom karakter. Setiap act mengurangi resist 10%, jadi ini berpengaruh besar |
 | Mengambil passive | **Sudah kuambil** di sarannya, atau cari namanya |
 | Ganti gear | Ctrl+C item itu di game, lalu **Sudah kupakai** di Cek item |
 | Memasang atau menaikkan gem | **Sudah kupasang** atau **Sudah kunaikkan** di Naik level |
 
 Salah tekan? **Batalkan** mengembalikan perubahan terakhir, sampai sepuluh langkah ke belakang. Kalau ada yang lupa dicatat, impor lagi di PoB: yang terbaru yang dipakai.
 
+## Kolom karakter
+
+Selalu ada di samping, di semua layar. Di jendela yang sempit isinya satu baris di atas, dan **Rincian karakter** membuka sisanya.
+
+- **DPS** dihitung untuk skill utamamu. **Ganti skill** memilih yang lain.
+- **Resist** ditulis dibanding batasnya, misalnya 14 / 75%.
+- Saat kamu mengecek item, angka di sini berubah menjadi keadaanmu kalau item itu dipakai: hijau kalau naik, merah kalau turun, dengan angka lamanya di sebelahnya.
+- **Dihitung melawan** menentukan musuhnya. Bawaan PoB adalah Pinnacle boss level 82, yang terlalu kuat untuk karakter di campaign: penetration dan accuracy terlihat terlalu bagus, dan physical damage terlalu jelek. Pilih **monster biasa** kalau kamu masih naik level. DPS-nya lalu berbeda dari jendela PoB, dan itu wajar. Kalau musuhnya 20 level atau lebih di atasmu, aplikasi bertanya dulu, dan sarannya baru muncul setelah kamu memilih.
+- **Di panel Skills game** adalah angka yang seharusnya tampil di game untuk skill utamamu. Game tidak menghitung armour dan resist musuh, jadi angkanya lebih besar dari DPS di aplikasi. Kalau angka ini jauh berbeda dari yang kamu lihat di game, ada yang belum tercatat: cek gear, gem, passive, dan hadiah quest. Angkanya tidak tampil kalau seranganmu bisa meleset, karena belum diketahui cara game menghitungnya.
+- **Max hit** adalah pukulan terbesar yang masih bisa kamu tahan. Yang ditandai "paling lemah" adalah jenis damage yang paling berbahaya untukmu.
+- **Ganti karakter** juga untuk menambah dan menghapus karakter.
+
 ## Karakterku
 
 ![Karakterku](gambar/karakterku.png)
 
-- **Berikutnya** berisi paling banyak tiga hal yang bisa kamu lakukan sekarang, dari yang paling menaikkan nilai. Klik salah satu untuk membuka layarnya.
-- **Dihitung melawan** menentukan musuhnya. Bawaan PoB adalah Pinnacle boss level 82, yang terlalu kuat untuk karakter di campaign: penetration dan accuracy terlihat terlalu bagus, dan physical damage terlalu jelek. Pilih **monster biasa** kalau kamu masih naik level. DPS-nya lalu berbeda dari jendela PoB, dan itu wajar. Kalau musuhnya 20 level atau lebih di atasmu, aplikasi bertanya dulu, dan sarannya baru muncul setelah kamu memilih.
-- **Di panel Skills game** adalah angka yang seharusnya tampil di game untuk skill utamamu. Game tidak menghitung armour dan resist musuh, jadi angkanya lebih besar dari DPS di aplikasi. Kalau angka ini jauh berbeda dari yang kamu lihat di game, ada yang belum tercatat: cek gear, gem, passive, dan hadiah quest. Angkanya tidak tampil kalau seranganmu bisa meleset, karena belum diketahui cara game menghitungnya.
-- **Max hit** adalah pukulan terbesar yang masih bisa kamu tahan. Yang ditandai "paling lemah" adalah jenis damage yang paling berbahaya untukmu.
+- **Berikutnya** berisi paling banyak tiga hal yang bisa kamu lakukan sekarang, dari yang paling menaikkan nilai. Yang paling berguna labelnya paling besar. Lingkaran kecil di bawah label passive adalah jumlah poin sampai ke sana. Klik labelnya untuk membuka layarnya.
+- **Gear yang dipakai** disusun seperti di inventory. Slot bergaris putus-putus hijau adalah yang paling mudah diperbaiki sambil grinding. Rinciannya ada di [Resource](#resource).
 - **Riwayat** menyebut apa yang berubah di setiap versi. Grafiknya muncul setelah ada tiga versi dengan skill dan musuh yang sama.
 
 ## Naik level
@@ -92,6 +103,8 @@ Di sini semuanya bisa diisi dengan tangan:
 | **LEWATI** | Nilainya turun lebih dari 3%, atau item itu tidak bisa kamu pakai |
 | **SIMPAN sampai level X** | Lebih baik, tapi levelmu belum cukup |
 
+Kalau itemnya cocok di beberapa slot, misalnya ring, pilih slotnya di bawah putusan. Kolom karakter ikut berubah.
+
 - **Fokus** mengatur bobot DPS dan ketahanan.
 - **Jewel** dinilai di soket passive tree yang sudah kamu ambil.
 - **Flask** dinilai dari jumlah yang dipulihkan, kecepatannya, dan berapa kali bisa dipakai. Nilainya tentang flask itu sendiri, bukan karaktermu.
@@ -99,13 +112,13 @@ Di sini semuanya bisa diisi dengan tangan:
 
 Nyalakan **Advanced Mod Descriptions** di pengaturan game. Dengan itu aplikasi tahu mana yang prefix dan suffix, jadi item di Rak bisa mendapat saran craft.
 
-Centang **Jendela selalu di atas** kalau kamu ingin melihat aplikasi ini di samping game dalam mode windowed.
+Centang **Jendela selalu di atas** di kolom karakter kalau kamu ingin melihat aplikasi ini di samping game dalam mode windowed.
 
 ## Rak
 
 ![Rak](gambar/rak.png)
 
-Simpan item yang lumayan dari hasil Cek item. Semuanya dinilai ulang setiap kali karaktermu berubah. **Boleh dibuang** hanya tanda: kamu yang menghapusnya.
+Simpan item yang lumayan dari hasil Cek item. Semuanya dinilai ulang setiap kali karaktermu berubah: yang bisa dipakai naik ke atas, yang dilewati turun dan redup. **Boleh dibuang** hanya tanda: kamu yang menghapusnya.
 
 ## Resource
 

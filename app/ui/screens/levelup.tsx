@@ -92,15 +92,15 @@ function PassiveCard({ passive }: { passive: PassiveAdvice }) {
     <article class="advice">
       <span class="gain num"><small>Nilai</small> {percent(score)}</span>
       <div>
-      <h3 class="plate">{name}</h3>
-      <p class="row dim"><Dots points={points} isLit={isLit} />{points} poin</p>
-      <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
-      <p class="dim small num">
-        {describeWorth(passive)}{points > 1 && `. Per poin ${percent(perPoint)}. Jalurnya: ${path.join(" → ")}`}.
-      </p>
-      {hasAttributes && <p class="dim small">Passive Attribute di jalurnya belum masuk nilai. Pilih atribut yang kamu butuhkan.</p>}
-      {uncounted.length > 0 && <p class="small TERGANTUNG">Belum dihitung PoB: {uncounted.join("; ")}</p>}
-      <Took passive={passive} onBusy={setLit} />
+        <h3 class="plate">{name}</h3>
+        <p class="row dim"><Dots points={points} isLit={isLit} />{points} poin</p>
+        <ul class="plain">{stats.map((line) => <li key={line}>{line}</li>)}</ul>
+        <p class="dim small num">
+          {describeWorth(passive)}{points > 1 && `. Per poin ${percent(perPoint)}. Jalurnya: ${path.join(" → ")}`}.
+        </p>
+        {hasAttributes && <p class="dim small">Passive Attribute di jalurnya belum masuk nilai. Pilih atribut yang kamu butuhkan.</p>}
+        {uncounted.length > 0 && <p class="small TERGANTUNG">Belum dihitung PoB: {uncounted.join("; ")}</p>}
+        <Took passive={passive} onBusy={setLit} />
       </div>
     </article>
   );

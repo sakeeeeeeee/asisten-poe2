@@ -14,7 +14,9 @@ type Scored = Extract<NextStep, { note: null }>;
 export function nextSteps({ shelf, craft }: View, plan: LevelUpPlan | null): NextStep[] {
   const better = shelf.flatMap(({ itemName, rarity, verdict }) => {
     const best = verdict?.slots[0];
-    return best?.verdict === "PAKAI" ? [{ ...best, title: `Pakai ${itemName} di ${best.slot}`, thing: { plate: { name: itemName, kind: "item", rarity }, points: null, detail: `Dari Rak, untuk ${best.slot}` } satisfies Thing }] : [];
+    if (best?.verdict !== "PAKAI") return [];
+    const thing: Thing = { plate: { name: itemName, kind: "item", rarity }, points: null, detail: `Dari Rak, untuk ${best.slot}` };
+    return [{ ...best, title: `Pakai ${itemName} di ${best.slot}`, thing }];
   }).sort((a, b) => b.score - a.score);
   const worn = better.find(({ isOwnScale }) => !isOwnScale);
   const flask = better.find(({ isOwnScale }) => isOwnScale);
@@ -22,19 +24,40 @@ export function nextSteps({ shelf, craft }: View, plan: LevelUpPlan | null): Nex
   const passive = plan?.passives[0] ?? plan?.onePoint;
   const raise = plan?.gem?.levels.find(({ unmet }) => unmet.length === 0);
   const [step] = craft.suggestions;
-  const steps: Scored[] = [
-    ...(worn ? [{ tab: "shelf" as const, title: worn.title, ...worn.thing, score: worn.score, note: null }] : []),
-    ...(swap ? [{ tab: "levelup" as const, title: `Ganti support ${swap.replaces} dengan ${swap.name} di ${plan!.support!.skill}`, plate: { name: swap.name, kind: "gem" as const }, points: null, detail: `Support ${plan!.support!.skill}, menggantikan ${swap.replaces}`, score: swap.score, note: null }] : []),
-    ...(passive ? [{ tab: "levelup" as const, title: `Ambil ${passive.name} di passive tree, ${passive.points} poin`, plate: { name: passive.name, kind: "passive" as const }, points: passive.points, detail: describeWay(passive), score: passive.score, note: null }] : []),
-    ...(raise ? [{ tab: "levelup" as const, title: `Naikkan ${plan!.gem!.name} ke level ${raise.level}`, plate: { name: `${plan!.gem!.name} level ${raise.level}`, kind: "gem" as const }, points: null, detail: `Butuh ${uncutName(plan!.gem!)} level ${raise.level}`, score: raise.score, note: null }] : []),
-    ...(step ? [{ tab: "resources" as const, title: `${step.title[0]}${step.itemName}${step.title[1]}`, plate: { name: step.itemName, kind: "item" as const, rarity: step.rarity }, points: null, detail: `${step.title[0]}item ini${step.title[1]}`, score: step.score.low, note: null }] : []),
-  ];
   const { hint } = craft;
-  return [
-    ...steps.sort((a, b) => b.score - a.score),
-    ...(flask ? [{ tab: "shelf" as const, title: flask.title, ...flask.thing, score: null, note: flask.replaces ? "lebih baik dari yang sekarang" : "slotnya masih kosong" }] : []),
-    ...(hint?.stats.length ? [{ tab: "resources" as const, title: `Cari ${hint.slot} dengan ${hint.stats[0]}`, plate: { name: hint.base, kind: "item" as const }, points: null, detail: `Untuk ${hint.slot}, dengan ${hint.stats[0]}`, score: null, note: "sambil grinding" }] : []),
-  ].slice(0, MOST);
+
+  const steps: Scored[] = [];
+  if (worn) steps.push({ tab: "shelf", title: worn.title, ...worn.thing, score: worn.score, note: null });
+  if (swap) {
+    const { skill } = plan!.support!;
+    steps.push({
+      tab: "levelup", title: `Ganti support ${swap.replaces} dengan ${swap.name} di ${skill}`, score: swap.score, note: null,
+      plate: { name: swap.name, kind: "gem" }, points: null, detail: `Support ${skill}, menggantikan ${swap.replaces}`,
+    });
+  }
+  if (passive) steps.push({
+    tab: "levelup", title: `Ambil ${passive.name} di passive tree, ${passive.points} poin`, score: passive.score, note: null,
+    plate: { name: passive.name, kind: "passive" }, points: passive.points, detail: describeWay(passive),
+  });
+  if (raise) {
+    const gem = plan!.gem!;
+    steps.push({
+      tab: "levelup", title: `Naikkan ${gem.name} ke level ${raise.level}`, score: raise.score, note: null,
+      plate: { name: `${gem.name} level ${raise.level}`, kind: "gem" }, points: null, detail: `Butuh ${uncutName(gem)} level ${raise.level}`,
+    });
+  }
+  if (step) steps.push({
+    tab: "resources", title: `${step.title[0]}${step.itemName}${step.title[1]}`, score: step.score.low, note: null,
+    plate: { name: step.itemName, kind: "item", rarity: step.rarity }, points: null, detail: `${step.title[0]}item ini${step.title[1]}`,
+  });
+
+  const others: NextStep[] = [];
+  if (flask) others.push({ tab: "shelf", title: flask.title, ...flask.thing, score: null, note: flask.replaces ? "lebih baik dari yang sekarang" : "slotnya masih kosong" });
+  if (hint?.stats.length) others.push({
+    tab: "resources", title: `Cari ${hint.slot} dengan ${hint.stats[0]}`, score: null, note: "sambil grinding",
+    plate: { name: hint.base, kind: "item" }, points: null, detail: `Untuk ${hint.slot}, dengan ${hint.stats[0]}`,
+  });
+  return [...steps.sort((a, b) => b.score - a.score), ...others].slice(0, MOST);
 }
 
 /** For example "4 poin passive, lewat Attack Damage dan Attribute". */

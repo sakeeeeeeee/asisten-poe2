@@ -1,5 +1,23 @@
 # Catatan perubahan
 
+## 0.10.0 (28 Des 2026)
+
+### Baru
+
+- **Tampilan baru**, batu dan emas. Saran di Karakterku jadi label seperti loot di game: yang paling berguna yang paling besar.
+- **Kolom karakter** selalu ada di samping: DPS, life, resist, dan max hit. Di Cek item, angkanya berubah menjadi keadaanmu kalau item itu dipakai. Kalau itemnya cocok di beberapa slot, pilih slotnya.
+- **Layar loading** dengan passive tree di batu. Cahayanya mengikuti yang benar-benar sudah siap, lalu nama karaktermu terangkat dan menjadi judul kolomnya. Klik atau tekan tombol apa pun untuk melewati bagian akhirnya.
+- **Gear seperti di inventory**, dengan slot yang masih kosong dan slot yang paling mudah diperbaiki.
+- **Rak diurutkan**: yang bisa dipakai di atas, yang dilewati di bawah dan redup.
+- Logo baru.
+
+### Berubah
+
+- Naik level, Act, musuh, dan skill utama sekarang diatur di kolom karakter, dari layar mana pun.
+- Kalau gerakan dimatikan di Windows, aplikasi ini juga tidak bergerak.
+
+Hitungan, putusan, dan datamu tidak berubah.
+
 ## 0.9.1 (27 Des 2026)
 
 ### Baru

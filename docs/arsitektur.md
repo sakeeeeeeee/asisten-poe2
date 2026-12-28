@@ -38,7 +38,8 @@ flowchart LR
 | `app/assistant.ts` | Seluruh aplikasi tanpa jendela |
 | `app/crafts.ts` | Saran craft di latar belakang |
 | `app/main/` | Jendela Electron, clipboard, dan izin untuk layar |
-| `app/ui/` | Layar, ikon, dan gaya |
+| `app/ui/` | Layar dan gaya. `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak |
+| `packaging/tampilan/` | Skrip Blender untuk gambar di `app/ui/assets` dan logonya |
 | `scripts/` | Persiapan, build, paket, gambar dokumentasi, dan ikon |
 | `tests/` | Tes. Namanya menunjukkan bagiannya: `window-*` memakai jendela asli yang tersembunyi |
 
@@ -82,6 +83,14 @@ Dengan begitu aturannya bisa dites dengan mesin tiruan, dan `followPlan` memecah
 | `levelup.ts` | Passive, support gem, dan level skill gem berikutnya |
 | `next.ts` | Tiga hal di "Berikutnya" |
 | `history.ts` | Apa yang berubah di antara dua versi |
+
+## Tampilan
+
+- **Kerangka:** `app.tsx` menaruh kolom karakter di kiri, menu di atas, dan satu layar di bawahnya. Di bawah 760 px kolomnya jadi satu baris di atas.
+- **Gambar batu dan emas** dirender sekali di Blender dan ikut di dalam program. Label dan tombol adalah `border-image` di `styles.css`.
+- **Gerak** lewat `play` di `motion.tsx`: hanya saat ada yang berubah, mengikuti jam, dan langsung selesai kalau gerakan dimatikan di Windows. Saat diam tidak ada yang digambar.
+- **Layar loading** menyatukan gambar gelap dan terang di WebGL. Sejauh mana cahayanya ditentukan `advance` di `tree.ts` dari dua hal: mesin siap (`pob.kind`) dan karakter siap (`isReady`). Nama karakternya datang dari `View.activeName`, yang sudah diketahui sebelum mesinnya menyala. Tanpa WebGL gambarnya diam.
+- **Huruf** Alegreya SC, Barlow, dan Barlow Condensed ikut sebagai berkas, karena jendelanya tidak punya internet.
 
 ## Data pemain
 

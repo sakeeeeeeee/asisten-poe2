@@ -3,3 +3,7 @@ dist/
 node_modules/
 .superpowers/
 *.bundle
+
+# The textures and renders of packaging/tampilan
+packaging/tampilan/bahan/
+packaging/tampilan/render/

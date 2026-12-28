@@ -16,8 +16,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 10. `docs/superpowers/plans/2026-12-26-tahap-4-beli.md`: rencana Tahap 4. Mockupnya di `docs/superpowers/mockups/2026-12-26-tahap-4.html`.
 11. `docs/superpowers/notes/2026-12-26-tahap-5-keputusan.md`: keputusan Tahap 5 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-26-tahap-5-naik-level.md`.
 12. `docs/superpowers/notes/2026-12-27-tahap-6-keputusan.md`: keputusan Tahap 6 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-27-tahap-6-tanpa-pob.md`.
-13. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
-14. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+13. `docs/superpowers/notes/2026-12-28-tahap-7-keputusan.md`: keputusan Tahap 7 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-7-tampilan.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-tampilan-baru-design.md`.
+14. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
+15. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -30,6 +31,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 4 (Beli) sudah dibuat** di branch `tahap-4-beli`: menu Beli menyusun pencarian di situs trade resmi untuk satu slot, dengan panduan membeli pertama. Dari item acak yang lolos saringannya, 1.090 dari 1.092 memang PAKAI. Tiga item dari pencarian sungguhan (ring, quarterstaff, body armour) juga lebih baik dari gear pemilik. Belum ada pembelian sungguhan: trade baru terbuka kalau akunnya punya karakter level 25, dan pemilik masih level 18. Ini tahap terakhir di rancangan.
 - **Tahap 5 (Naik level) sudah dibuat** di branch `tahap-5-level-up`, dengan kuasa penuh dari pemilik saat ia tidur: passive, support gem, dan level skill gem berikutnya, pilihan musuh, jewel, flask, charm, ringkasan "Berikutnya", riwayat bergambar, tampilan baru, dan dokumentasi. Satu pertukaran support gem di game sungguhan cocok dengan janjinya (12 angka, 0 beda), dan satu passive (Tenfold Attacks) memberi DPS yang sama dengan panel Skills di game (187). Dua bug saran yang ditemukan saat itu diperbaiki di 0.5.1. Keputusannya belum ditinjau pemilik.
 - **Tahap 6 (Tanpa PoB) sudah dibuat** di branch `tahap-6-tanpa-pob`: mesin PoB ikut di dalam paket, perubahan dicatat di aplikasi (level, Act, passive, gem, gear, hadiah quest) dengan Batalkan, dan karakter bisa dibuat dari nol. Level dan passive yang dicatat pemilik di aplikasi sama persis dengan impor baru dari akun (16 angka, 0 beda); gear dan gem belum dibandingkan begitu. Impor langsung dari akun belum bisa, karena Grinding Gear Games tidak menerima pendaftaran aplikasi.
+- **Tahap 7 (Tampilan) sudah dibuat** di branch `tahap-7-tampilan`: batu dan emas, kolom karakter di semua layar, label seperti loot, dan loading "Pohon passive" yang dipilih pemilik. Hitungannya tidak berubah.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -69,13 +71,13 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 - `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (memilih PoB yang disertakan atau salinan yang lebih baru).
 - `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
 - `app/claude/`: `tools.ts` (alat dan aturan untuk Claude), `answers.ts` (jawabannya), `pipe.ts` (jalan dari aplikasi Claude ke sini), `bridge.ts` (isi ekstensinya). `tools.ts` dan `pipe.ts` ikut masuk ke ekstensi, jadi tidak boleh memuat bagian lain aplikasi.
-- `app/crafts.ts`: menghitung saran craft di latar belakang. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact.
+- `app/crafts.ts`: menghitung saran craft di latar belakang. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact; `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak. Gambarnya dari `packaging/tampilan/` (Blender).
 
 ## Perintah di laptop ini
 
 - `npm install`, lalu `npm run setup` sekali. Setup menyalin PoB 0.28.1 yang terpasang ke `.dev/` untuk tes. Kalau PoB sudah lebih baru, simpan salinan yang ada.
 - `npm test`: semua tes, sekitar 2 menit, atau 5 menit kalau game sedang terbuka. `npm run typecheck`: cek tipe.
-- `npm run screenshots`: memotret ulang gambar di `docs/gambar` setelah tampilan berubah. `npm run icon`: membuat ulang ikon dari `packaging/icon.svg`.
+- `npm run screenshots`: memotret ulang gambar di `docs/gambar` setelah tampilan berubah. `npm run icon`: membuat ulang ikon dari `packaging/icon.png`.
 - `npm start`: membuka aplikasi. `npm run package`: membuat `dist/asisten-poe2.zip`. Folder `dist/Asisten PoE2` ikut diganti hanya kalau aplikasinya tidak sedang terbuka.
 - npm memakai Node 24 dari `node_modules`, bukan Node 20 yang terpasang. Menjalankan satu berkas tes: `node_modules/node/bin/node.exe --test tests/<nama>.test.ts`.
 

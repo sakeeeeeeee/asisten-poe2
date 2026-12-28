@@ -68,6 +68,6 @@ describe("paket untuk pemain", { skip }, () => {
     await salinLaluBuka(jendela, ringFire30);
     await putusan(jendela.page).waitFor();
     assert.equal(await tampil(page), await tampil(jendela.page));
-    assert.match(await page.locator("nav").innerText(), /mesin hitung PoB 0\.28\.1[\s\S]*isn't affiliated with or endorsed by Grinding Gear Games in any way\./);
+    assert.match(await page.locator(".side").innerText(), /mesin hitung PoB 0\.28\.1[\s\S]*isn't affiliated with or endorsed by Grinding Gear Games in any way\./);
   });
 });
