@@ -5,6 +5,7 @@ import { describeEnemy, formatDate } from "../core/messages.ts";
 import { formatNumber } from "../core/numbers.ts";
 import { type Answer, type BuildFile, type CharacterView, type Dps, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type StartOptions, type View } from "../core/types.ts";
 import { api } from "./bridge.ts";
+import { play } from "./motion.tsx";
 
 /** What is not as it should be, above every screen. */
 export function Notices({ view }: { view: View }) {
@@ -241,4 +242,29 @@ export function SkillPicker({ character, onDone, onCancel }: { character: Charac
       <ErrorText>{error}</ErrorText>
     </div>
   );
+}
+
+const STEP = 22;
+
+/** The way to a passive as it looks in the tree: one point for each passive, the last one large. isLit: they are taken now. */
+export function Dots({ points, isLit = false }: { points: number; isLit?: boolean }) {
+  const svg = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    if (isLit) svg.current!.querySelectorAll(".lit").forEach((point, index) => void play(point, [{ transform: "scale(.4)" }, { transform: "scale(1.4)" }, { transform: "scale(1)" }], 170, { delay: index * 90 }));
+  }, [isLit]);
+  const at = (index: number) => 6 + STEP * index + (index === points ? 4 : 0);
+  const size = (index: number) => (index === points ? 8.5 : 5);
+  const all = Array.from({ length: points + 1 }, (_, index) => index);
+  return (
+    <svg ref={svg} class="dots" viewBox={`0 0 ${at(points) + 10} 22`} style={{ width: `${at(points) + 10}px` }} aria-hidden="true" focusable="false">
+      {all.slice(1).map((index) => <line key={`l${index}`} x1={at(index - 1) + size(index - 1)} x2={at(index) - size(index)} y1="11" y2="11" />)}
+      {all.map((index) => <circle key={index} class={index === 0 ? "own" : isLit ? "lit" : undefined} cx={at(index)} cy="11" r={size(index)} />)}
+    </svg>
+  );
+}
+
+/** The name of an item as in the game: its own name, and under it what it is. */
+export function ItemName({ name }: { name: string }) {
+  const at = name.lastIndexOf(", ");
+  return at < 0 ? <>{name}</> : <>{name.slice(0, at)}<small>{name.slice(at + 2)}</small></>;
 }

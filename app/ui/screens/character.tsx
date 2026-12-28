@@ -1,13 +1,13 @@
 // Karakterku: the character as PoB calculates it.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { formatDate } from "../../core/messages.ts";
 import { describeChange, isAlike } from "../../core/history.ts";
 import { type NextStep, nextSteps } from "../../core/next.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, LevelUpPlan, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { Arrow } from "../icons.tsx";
-import { BuildList, CodeForm, Confirm, CreateForm, describeSkill, EnemyTooHard, ErrorText, useAnswer } from "../parts.tsx";
+import { fall, play } from "../motion.tsx";
+import { BuildList, CodeForm, Confirm, CreateForm, describeSkill, Dots, EnemyTooHard, ErrorText, ItemName, useAnswer } from "../parts.tsx";
 
 const HISTORY_SHOWN = 8;
 
@@ -19,12 +19,7 @@ export function CharacterScreen({ view, character, open }: Props) {
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
       <Next view={view} character={character} open={open} />
-      <h2>Gear yang dipakai</h2>
-      <dl class="gear">
-        {character.info.gear.map((item) => (
-          <div key={item.slot}><dt>{item.slot}</dt><dd class={item.rarity}>{item.name}</dd></div>
-        ))}
-      </dl>
+      <Gear gear={character.info.gear} weakest={view.craft.hint?.slot ?? null} />
       <Unread character={character} />
       <History character={character} />
     </>
@@ -45,25 +40,72 @@ function Next({ view, character, open }: Props) {
   const isWaiting = character.isEnemyTooHard;
   const isBusy = !isWaiting && (state?.key !== key || view.craft.status === "busy");
   const steps = isWaiting ? [] : nextSteps(view, state?.key === key ? state.plan : null);
+  const list = useRef<HTMLOListElement>(null);
+  const places = useRef(new Map<string, DOMRect>());
+  const names = steps.map(({ plate }) => plate.name).join("|");
+  // What was there already moves to its new rank, and what is new falls down like loot.
+  useLayoutEffect(() => {
+    const before = places.current;
+    places.current = new Map();
+    list.current?.querySelectorAll<HTMLElement>("[data-plate]").forEach((plate, index) => {
+      const [name, now] = [plate.dataset.plate!, plate.getBoundingClientRect()];
+      const old = before.get(name);
+      places.current.set(name, now);
+      if (!old) void fall(plate, index * 90);
+      else if (old.top !== now.top || old.width !== now.width) void play(plate, [{ transform: `translate(${old.left - now.left}px, ${old.top - now.top}px) scale(${old.width / now.width}, ${old.height / now.height})` }, { transform: "none" }], 320);
+    });
+  }, [names]);
   return (
-    <section class="card next" aria-labelledby="next-title">
+    <section class="next" aria-labelledby="next-title">
       <div class="row">
         <h1 id="next-title">Berikutnya</h1>
         <span class="end dim small" role="status">{isBusy ? "Menghitung…" : ""}</span>
       </div>
       {isWaiting && <p>Jawab dulu pertanyaan di atas, supaya sarannya tidak untuk musuh yang salah.</p>}
       {steps.length === 0 && !isBusy && !isWaiting && <p>Belum ada yang bisa menaikkan karaktermu sekarang. Lanjutkan grinding, dan cek item yang kamu temukan.</p>}
-      <ol class="nextsteps">
-        {steps.map(({ tab, title, score, note }) => (
+      <ol class="drops" ref={list}>
+        {steps.map(({ tab, title, score, note, plate, points, detail }) => (
           <li key={title}>
-            <button onClick={() => open(tab)}>
-              <span>{title}</span>
-              <span class={`num end ${score === null ? "dim small" : "score up"}`}>{note ?? `Nilai ${percent(score!)}`}</span>
-              <Arrow />
+            <button class="drop" aria-label={`${title}. ${note ?? `Nilai ${percent(score!)}`}`} onClick={() => open(tab)}>
+              <span class="gain num">{score === null ? <small>{note}</small> : <><small>Nilai</small> {percent(score)}</>}</span>
+              <span>
+                <span class={`plate ${plate.kind} ${plate.rarity ?? ""}`} data-plate={plate.name}><ItemName name={plate.name} /></span>
+                <span class="about">{points !== null && <Dots points={points} />}{detail}</span>
+              </span>
             </button>
           </li>
         ))}
+        {/* The places are there while the first advice is worked out. */}
+        {steps.length === 0 && isBusy && [18, 14, 11].map((letters) => (
+          <li class="ghost" key={letters} aria-hidden="true"><div class="drop"><span /><span><span class="plate">{"m".repeat(letters)}</span><span class="about">&nbsp;</span></span></div></li>
+        ))}
       </ol>
+    </section>
+  );
+}
+
+/** Where things are worn, like in the inventory of the game. */
+const DOLL = ["Weapon 1", "Helmet", "Amulet", "Ring 1", "Body Armour", "Ring 2", "Gloves", "Belt", "Boots"];
+
+/** weakest: the slot that is easiest to improve while playing. */
+function Gear({ gear, weakest }: { gear: CharacterView["info"]["gear"]; weakest: string | null }) {
+  const others = gear.filter(({ slot }) => !DOLL.includes(slot));
+  return (
+    <section>
+      <h2>Gear yang dipakai</h2>
+      <ul class="doll">
+        {DOLL.map((slot) => {
+          const item = gear.find((one) => one.slot === slot);
+          const isWeakest = slot === weakest;
+          return (
+            <li key={slot} class={isWeakest ? "weak" : undefined}>
+              <span>{slot}{isWeakest && ", paling mudah diperbaiki"}</span>
+              {item ? <b class={item.rarity}><ItemName name={item.name} /></b> : <span>kosong</span>}
+            </li>
+          );
+        })}
+      </ul>
+      {others.length > 0 && <dl class="gear">{others.map((item) => <div key={item.slot}><dt>{item.slot}</dt><dd class={item.rarity}>{item.name}</dd></div>)}</dl>}
     </section>
   );
 }

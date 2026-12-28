@@ -41,6 +41,24 @@ test("menaikkan level skill gem ikut disarankan, kalau atributnya cukup", () => 
   assert.ok(!nextSteps(view(), gem([level(8, [kurang])])).some((s) => s.title.includes("ke level")));
 });
 
+test("setiap langkah punya label, jarak, dan cara mendapatkannya", () => {
+  const gem = { name: "Ice Strike", isSpirit: false, level: 5, next: null, usable: 2, levels: [{ level: 7, mana: null, unmet: [], ...worth(7) }] };
+  const label = (steps: ReturnType<typeof nextSteps>) => steps.map(({ plate, points, detail }) => [plate.name, plate.kind, plate.rarity ?? null, points, detail]);
+  assert.deepEqual(label(nextSteps(view([rak("Cincin Bagus", "PAKAI", 12)]), { ...PLAN, gem } as LevelUpPlan)), [
+    ["Cincin Bagus", "item", "RARE", null, "Dari Rak, untuk Ring 1"],
+    ["Baru I", "gem", null, null, "Support Ice Strike, menggantikan Lama I"],
+    ["Ice Strike level 7", "gem", null, null, "Butuh Uncut Skill Gem level 7"],
+  ]);
+  assert.deepEqual(label(nextSteps(view([], [{ ...craft, rarity: "MAGIC" }], petunjuk), { ...PLAN, support: null })), [
+    ["Finesse", "passive", null, 3, "3 poin passive, lewat a dan b"],
+    ["Topi", "item", "MAGIC", null, "Pasang rune di item ini (Helmet)"],
+    ["Iron Ring", "item", null, null, "Untuk Ring 2, dengan +20 to maximum Life"],
+  ]);
+  const dekat = (path: string[]) => nextSteps(view(), { ...PLAN, support: null, passives: [{ ...PLAN.passives[0], path, points: path.length }] })[0].detail;
+  assert.equal(dekat(["Finesse"]), "1 poin passive");
+  assert.equal(dekat(["Attack Damage", "Attack Damage", "Attribute", "Finesse"]), "4 poin passive, lewat Attack Damage dan Attribute");
+});
+
 test("flask dan charm punya nilainya sendiri, jadi tidak diurutkan bersama yang lain", () => {
   const flask = rak("Flask Besar", "PAKAI", 100, "Life Flask");
   Object.assign(flask.verdict.slots[0], { isOwnScale: true });
