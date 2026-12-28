@@ -4,7 +4,8 @@ Catatan ini berlaku di atas [rencana Tahap 7](../plans/2026-12-28-tahap-7-tampil
 
 ## Keputusan yang mengubah rencana
 
-- **Penutup loading 0,9 detik**, bukan 1,5 detik seperti di contoh, karena rancangannya membatasi tambahan waktu tunggu satu detik. Namanya menyala 0,32 detik, lalu terangkat 0,6 detik.
+- **Penutup loading 0,8 detik**, bukan 1,5 detik seperti di contoh, karena rancangannya membatasi tambahan waktu tunggu satu detik. Namanya menyala 0,28 detik, lalu terangkat 0,54 detik.
+- **Selama mesin menyala, gambarnya 20 kali per detik**, bukan 60. Dengan 60, mesinnya butuh 2,86 detik, bukan 2,3 detik: layar yang terus digambar ulang memperlambat hitungan PoB di laptop pemilik (i5-12500H, punya inti cepat dan inti hemat). Setelah siap, geraknya tetap 60 per detik.
 - **Tulisan di layar loading adalah keadaan yang sebenarnya** ("Menyalakan mesin hitung…", "Membaca karakter…"), bukan tiga kalimat tetap seperti di contoh.
 - **Kolom karakter dan layarnya digulir sendiri-sendiri.** Kalau seluruh halaman yang digulir, scrollbar yang muncul menggeser gambar loading tepat saat namanya terangkat. Akibatnya, tombol PageDown baru bekerja setelah layarnya diklik atau dicapai dengan Tab.
 - **Layar baru mulai dari atas**, dan panel "Ganti karakter" serta "Ganti skill" selalu terlihat saat dibuka.

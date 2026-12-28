@@ -1,4 +1,4 @@
-// Gold dust: it rises from the tree, and flies from the name when that lights up.
+// Gold dust: it rises from the tree, and flies from the name when that lights up. Whoever makes it calls draw for every picture.
 import { isCalm } from "./motion.tsx";
 import { fitCanvas } from "./tree.ts";
 
@@ -13,8 +13,7 @@ export function makeSparks(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   let all: Spark[] = [];
   let source: (() => Point | null) | null = null;
-  let frame = 0;
-  let last = 0;
+  let last = performance.now();
 
   const add = ([x, y]: Point, up: number, more: Partial<Spark> = {}) => {
     const life = 1.2 + Math.random() * 2;
@@ -26,7 +25,7 @@ export function makeSparks(canvas: HTMLCanvasElement) {
     context.arc(x, y, size, 0, 7);
     context.fill();
   };
-  const step = (now: number) => {
+  const draw = (now: number) => {
     if (!context) return;
     const seconds = Math.min(1, (now - last) / 1000);
     last = now;
@@ -36,7 +35,6 @@ export function makeSparks(canvas: HTMLCanvasElement) {
     const from = Math.random() < seconds * PER_SECOND ? source?.() : null;
     if (from) add(from, 26);
     all = all.filter((spark) => (spark.left -= seconds) > 0);
-    frame = source || all.length ? requestAnimationFrame(step) : 0;
     context.globalCompositeOperation = "lighter";
     for (const spark of all) {
       spark.vy += spark.weight * seconds;
@@ -49,31 +47,20 @@ export function makeSparks(canvas: HTMLCanvasElement) {
       dot(context, spark.x, spark.y, spark.size * 4, `rgba(255, 150, 40, ${light * 0.16})`);
     }
   };
-  const go = () => {
-    if (frame || !context) return;
-    last = performance.now();
-    frame = requestAnimationFrame(step);
-  };
 
   return {
+    draw,
     /** Dust keeps rising from here. null: it stops, and what flies goes out by itself. */
     rise(from: (() => Point | null) | null) {
       source = isCalm() ? null : from;
-      if (source) go();
     },
     burst(from: () => Point, count: number, force: number) {
       // Pictures that come late would only pile up more of them.
-      if (isCalm() || all.length > MOST || (frame && performance.now() - last > 120)) return;
+      if (isCalm() || all.length > MOST || performance.now() - last > 120) return;
       for (let i = 0; i < count; i++) {
         const life = 0.45 + Math.random() * 0.9;
         add(from(), force, { vx: (Math.random() - 0.5) * 16 * (force / 26), weight: 60, life, left: life, size: 0.7 + Math.random() * 1.4 });
       }
-      go();
-    },
-    stop() {
-      cancelAnimationFrame(frame);
-      source = null;
-      all = [];
     },
   };
 }

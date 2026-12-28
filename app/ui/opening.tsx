@@ -13,8 +13,10 @@ import { advance, drawStill, invert, type Light, makeTree, multiply, NAME_FONT, 
 /** What is on the stone when there is no character yet. */
 const APP_NAME = "Asisten PoE2";
 /** From the moment that everything is ready: the name lights up, and rises. Together at most a second. */
-const LIGHTING = 320;
-const RISING = 600;
+const LIGHTING = 280;
+const RISING = 540;
+/** Milliseconds between two pictures while the engine is starting: more of them would slow it down. */
+const PACE = 33;
 
 type OpeningProps = {
   /** null until the rest of the app has answered. */
@@ -83,8 +85,10 @@ function makeShow(root: HTMLDivElement, name: string) {
   const light: Light = { tree: -0.06, name: -0.05 };
   const began = performance.now();
   let stage: Stage = 0;
+  let isReady = false;
   let tree: Tree | null = null;
   let frame = 0;
+  let pause = 0;
   let trail = 0;
   let isStopped = false;
   let hiddenTitle: HTMLElement | null = null;
@@ -93,7 +97,7 @@ function makeShow(root: HTMLDivElement, name: string) {
   /** A still picture, with the name as ordinary text. */
   const keepStill = (picture?: ImageBitmap) => {
     tree = null;
-    cancelAnimationFrame(frame);
+    halt();
     sparks.rise(null);
     if (picture) drawStill(canvas, picture);
     find(".plain-name").textContent = name;
@@ -127,7 +131,14 @@ function makeShow(root: HTMLDivElement, name: string) {
     const flick = 0.42 + 0.3 * Math.sin(clock * 7.3) * Math.sin(clock * 2.9 + 1) + 0.22 * Math.sin(clock * 17.1 + 2) * Math.sin(clock * 1.3);
     scene.style.transform = calm ? "" : `scale(${zoom()})`;
     tree!.draw({ ...light, front: calm ? 0 : 1, flick: calm ? 0.3 : flick, clock: calm ? 0 : clock });
-    if (!calm) frame = requestAnimationFrame(draw);
+    sparks.draw(now);
+    if (calm) return;
+    if (isReady) frame = requestAnimationFrame(draw);
+    else pause = window.setTimeout(() => void (frame = requestAnimationFrame(draw)), PACE);
+  };
+  const halt = () => {
+    clearTimeout(pause);
+    cancelAnimationFrame(frame);
   };
   /** The camera comes a little closer. */
   const zoom = () => (isCalm() ? 1 : 1 + 0.045 * (1 - Math.exp((began - performance.now()) / 2600)));
@@ -193,6 +204,7 @@ function makeShow(root: HTMLDivElement, name: string) {
   return {
     reach(next: Stage) {
       stage = next;
+      isReady = next === 2;
       if (tree && isCalm()) draw(performance.now());
     },
     /** Resolves when the screen behind it can be used. A window that nobody sees does not wait for its pictures. */
@@ -215,9 +227,8 @@ function makeShow(root: HTMLDivElement, name: string) {
     stop() {
       if (isStopped) return;
       isStopped = true;
-      cancelAnimationFrame(frame);
+      halt();
       clearInterval(trail);
-      sparks.stop();
       if (hiddenTitle) hiddenTitle.style.visibility = "";
       tree?.close();
     },
