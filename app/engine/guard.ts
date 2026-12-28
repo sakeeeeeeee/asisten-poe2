@@ -107,6 +107,13 @@ export async function completeTrees(xml: string, installed: string, dir: string)
   }
 }
 
+/** Whether the build has a passive tree that this PoB does not have, which it then cannot open. */
+export async function lacksTree(xml: string, dir: string): Promise<boolean> {
+  const trees = new Set([...xml.matchAll(/\btreeVersion="(\d+_\d+)"/g)].map(([, tree]) => join(dir, "TreeData", tree)));
+  const isThere = await Promise.all([...trees].map((path) => access(path).then(() => true, () => false)));
+  return isThere.includes(false);
+}
+
 /** Right after an engine has stopped Windows can keep its files for a moment. */
 const REMOVE = { recursive: true, force: true, maxRetries: 10, retryDelay: 200 };
 

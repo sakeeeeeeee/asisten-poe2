@@ -11,19 +11,21 @@ import { bundledRules, type CraftRules, isOutdated, isPatch, newestRules, parseR
 import { planLevelUp } from "./core/levelup.ts";
 import { planTrade, type TradeSearch, tradeUrl } from "./core/trade.ts";
 import { formatDate, messageFor } from "./core/messages.ts";
-import { decodeBuildCode } from "./core/build-code.ts";
+import { encodeBuildCode, readBuildText } from "./core/build-code.ts";
+import { compareBuilds } from "./core/build-diff.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildChange, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, FindAnswer, Focus, GearDetail, GemsAnswer, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PobStatus, Resources, ShelfView,
+  Answer, BuildChange, BuildFile, BuildInfo, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, EnemyChoice, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PobStatus, Resources, ShelfView,
   SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, ENEMY_CHOICES, INFINITE, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
 import { judgeItem, needsMatched } from "./core/verdict.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
+import { downloadBuild, findBuildLink } from "./data/build-links.ts";
 import { findBuilds, findPob, readBuild, watchBuild } from "./data/pob-files.ts";
 import { Store } from "./data/store.ts";
-import { chooseEngine, completeTrees, readPobVersion, removeOldCopies } from "./engine/guard.ts";
+import { chooseEngine, completeTrees, lacksTree, readPobVersion, removeOldCopies } from "./engine/guard.ts";
 import { EngineService } from "./engine/service.ts";
 
 type Options = {
@@ -41,6 +43,8 @@ type Options = {
   /** The example build and ring, to try a new version of PoB with. */
   reference: { xml: string; item: string };
   watch?: { intervalMs: number; stableMs: number };
+  /** The tests do not use the internet. */
+  fetch?: typeof globalThis.fetch;
 };
 
 /** The character that the engine has open. */
@@ -53,6 +57,9 @@ type Evaluation = { result: CompareResult; matched?: CompareResult } | { note: s
 type Done = { itemId: string; resource: string; uses: number; league: string };
 
 type Topic = "data" | "disk" | "pob" | "copy" | "build" | "numbers" | "replaced";
+
+/** A build that the player is looking at. before: the version of the character that it was compared with. */
+type Pending = { preview: ImportPreview; xml: string; before: { id: string; xml: string } | null };
 
 /** How far back the player can go. */
 const MOST_UNDO = 10;
@@ -88,6 +95,7 @@ export class Assistant {
   /** The versions of the loaded character before the last changes. */
   #undo: UndoStep[] = [];
   #stopWatching = () => {};
+  #pending: Pending | null = null;
   readonly #evaluations = new Map<string, Evaluation>();
   readonly #claude: ClaudeServer;
   #claudeRead: View["claude"]["lastRead"] = null;
@@ -198,11 +206,73 @@ export class Assistant {
     });
   }
 
-  addFromCode(name: string, code: string): Promise<Answer> {
-    return this.#answer(async () => {
-      const savedAt = Date.now();
-      await this.#add(name.trim() || "Karakter", { kind: "code", savedAt }, decodeBuildCode(code), savedAt);
+  /** Reads a build without changing anything. text: a code, a build file or a link. file: the name of the file that it was in. */
+  async previewImport(text: string, file?: string): Promise<ImportAnswer> {
+    try {
+      if (!this.#engineFor) throw new AppError("no_pob", "there is no engine");
+      const link = file === undefined ? findBuildLink(text) : null;
+      const xml = readBuildText(link ? await downloadBuild(link.url, this.#options.fetch) : text);
+      const from = link ? `link ${link.site}` : file === undefined ? "kode" : `berkas ${file}`;
+      await this.#change(async () => {
+        this.#setBusy("Membaca build…");
+        const loaded = this.#loaded;
+        const then = await this.#inspect(xml);
+        const now = loaded && (await this.#inspect(loaded.xml));
+        this.#pending = { preview: describeImport(from, now, then), xml, before: loaded && { id: loaded.id, xml: loaded.xml } };
+      });
+      return { ok: true, preview: this.#pending!.preview };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** With the skill and the enemy of the character that is open, so that the numbers can be compared. */
+  async #inspect(xml: string): Promise<Inspected> {
+    const { pobDir, dir } = this.#engineFor!;
+    await completeTrees(xml, pobDir, dir).catch(() => {});
+    if (await lacksTree(xml, dir)) throw new AppError("old_tree", "a passive tree of an older version");
+    const { skill, enemy } = this.#active() ?? {};
+    return this.#service.inspect(xml, skill ?? undefined, enemy === "pob" ? undefined : enemy).catch((error) => {
+      throw new AppError("unreadable_build", String(error));
     });
+  }
+
+  /** Takes over the build that the player has read about: as a new character with this name, or with null in the place of
+   * the one that is open. That can be undone like any other change. */
+  applyImport(id: string, name: string | null): Promise<Answer> {
+    return this.#answer(async () => {
+      const pending = this.#pending;
+      if (pending?.preview.id !== id) throw new AppError("old_preview", "another build was read meanwhile");
+      const { preview: { from, title }, xml, before } = pending;
+      if (name !== null) {
+        const savedAt = Date.now();
+        await this.#add(String(name).trim() || title, { kind: "code", savedAt }, xml, savedAt);
+      } else {
+        await this.#change(async () => {
+          const character = this.#active();
+          const loaded = this.#loaded;
+          if (!character || !loaded || loaded.id !== before?.id || loaded.xml !== before.xml) throw superseded();
+          await this.#replace(character, loaded, xml, { what: `Impor dari ${from}`, skill: character.skill });
+        });
+      }
+      this.#pending = null;
+    });
+  }
+
+  /** The character as the app knows it now, for PoB or for the game. */
+  async exportBuild(kind: ExportKind): Promise<ExportAnswer> {
+    try {
+      const character = this.#active();
+      const loaded = this.#loaded;
+      if (!character || !loaded) throw new AppError("no_build", "no character is loaded");
+      const fileName = (ending: string) => `${character.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().replace(/[. ]+$/, "") || "Karakter"} level ${loaded.info.level}.${ending}`;
+      if (kind === "game") return { ok: true, text: await this.#service.plannerFile(character.name), fileName: fileName("build") };
+      if (kind === "pob") return { ok: true, text: loaded.xml, fileName: fileName("xml") };
+      if (kind === "code") return { ok: true, text: encodeBuildCode(loaded.xml), fileName: fileName("txt") };
+      throw new AppError("bad_params", String(kind));
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
   }
 
   /** What a new character can be. */
@@ -278,18 +348,27 @@ export class Assistant {
       if (this.#setupStep(loaded) !== "done") throw new AppError("no_skill", "the skill is not confirmed");
       const shelfItem = this.#store.state.shelf.find(({ id }) => id === shelfId);
       const xml = await this.#service.editBuild(changes);
-      const step: UndoStep = { what: what.slice(0, 200), xml: loaded.xml, savedAt: loaded.savedAt, editedAt: character.editedAt, shelfItem };
-      const now = Math.max(Date.now(), loaded.savedAt + 1);
       // The first skill of a character becomes its main skill, which only the new file says.
-      const before = character.skill;
       const isNew = changes.some(({ addSkill }) => addSkill) && isSameSkill(character.skill, loaded.info.fileSkill);
-      await this.#load(character, xml, now, { editedAt: now, ...(isNew ? { skill: null } : {}) }, true);
-      if (!isSameSkill(before, character.skill)) step.skill = before;
-      this.#undo = [...this.#undo, step].slice(-MOST_UNDO);
-      this.#notices.delete("replaced");
-      await this.#write(() => this.#store.saveUndo(character.id, this.#undo));
+      await this.#replace(character, loaded, xml, { what: what.slice(0, 200), shelfItem }, isNew ? { skill: null } : {}, true);
       await this.#save((state) => void (state.shelf = state.shelf.filter((item) => item !== shelfItem)));
     }));
+  }
+
+  /** Puts a new version in the place of the loaded one, as a step that the player can take back.
+   * step.skill: the main skill to go back to; without it, the one before when this changes it. */
+  async #replace(
+    character: Character, loaded: Loaded, xml: string, step: Pick<UndoStep, "what" | "shelfItem" | "skill">, choice: Partial<Pick<Character, "skill">> = {}, isOwn = false,
+  ): Promise<void> {
+    const { skill, editedAt } = character;
+    const now = Math.max(Date.now(), loaded.savedAt + 1);
+    await this.#load(character, xml, now, { editedAt: now, ...choice }, isOwn);
+    const back: UndoStep = { ...step, xml: loaded.xml, savedAt: loaded.savedAt, editedAt };
+    if (!isSameSkill(skill, character.skill)) back.skill = skill;
+    this.#undo = [...this.#undo, back].slice(-MOST_UNDO);
+    this.#notices.delete("replaced");
+    await this.#write(() => this.#store.saveUndo(character.id, this.#undo));
+    await this.#save(() => {});
   }
 
   /** Goes back to the character before the last change. */
@@ -1008,6 +1087,20 @@ function readRules(json: string | null): CraftRules | null {
   } catch {
     return null;
   }
+}
+
+const superseded = () => new AppError("superseded", "the character has changed meanwhile");
+
+const describeClass = ({ className, ascendClassName, level }: BuildInfo) => `${ascendClassName === "None" ? className : ascendClassName} level ${level}`;
+
+function describeImport(from: string, now: Inspected | null, then: Inspected): ImportPreview {
+  const number = (name: string, read: (info: BuildInfo) => number | null) => ({ name, now: now && read(now.info), then: read(then.info) });
+  return {
+    id: randomUUID(), from, title: describeClass(then.info), skill: skillLabel(then.info),
+    numbers: [number(then.info.dps.kind === "full" ? "Full DPS" : "DPS", ({ dps }) => dps.value), number("Life", ({ stats }) => stats.Life), number("Energy Shield", ({ stats }) => stats.EnergyShield)],
+    changes: now && compareBuilds(now, then), isSameClass: now?.info.className === then.info.className,
+    versions: then.versions, version: then.version,
+  };
 }
 
 const isSameSkill = (a: SkillChoice | null, b: SkillChoice | null) => JSON.stringify(a) === JSON.stringify(b);

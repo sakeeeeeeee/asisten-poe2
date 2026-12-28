@@ -583,6 +583,31 @@ export type NewCharacter = { name: string; className: string; level: number; act
 export type FoundGem = { id: string; name: string; text: string; level: number; maxLevel: number };
 export type GemsAnswer = { ok: true; gems: FoundGem[]; more: number } | { ok: false; message: string };
 
+/** What the player reads before another build is taken over. id: to take over exactly what was read. */
+export type ImportPreview = {
+  id: string;
+  /** For example "kode", "link pobb.in" or "berkas monk.xml". */
+  from: string;
+  /** For example "Invoker level 40". */
+  title: string;
+  /** now: null when there is no character yet. */
+  numbers: { name: string; now: number | null; then: number | null }[];
+  /** The skill that the DPS is for, in the new build. */
+  skill: string | null;
+  /** What would change for the character that is open, or null when there is none. */
+  changes: string[] | null;
+  isSameClass: boolean;
+  /** How many passive trees the build has, and the name of the only one that is read. */
+  versions: number;
+  version: string | null;
+};
+export type ImportAnswer = { ok: true; preview: ImportPreview } | { ok: false; message: string };
+
+/** A code for PoB, a build file of PoB, and a file for the build planner in the game. */
+export const EXPORT_KINDS = ["code", "pob", "game"] as const;
+export type ExportKind = (typeof EXPORT_KINDS)[number];
+export type ExportAnswer = { ok: true; text: string; fileName: string } | { ok: false; message: string };
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {

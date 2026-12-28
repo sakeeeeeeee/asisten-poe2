@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { cp, open, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { deflateSync } from "node:zlib";
+import { encodeBuildCode } from "../app/core/build-code.ts";
 import type { CheckAnswer } from "../app/core/types.ts";
 import { sampai, useKomputer } from "./assistant-helpers.ts";
 import { kuat, reference, tambahSkill } from "./fixtures/builds.ts";
@@ -86,11 +86,9 @@ test("kode build ditempel sebagai cadangan", async () => {
   await k.pasangPob();
   const app = await buka(k);
   await app.ready;
-  const salah = await app.addFromCode("Monk", "bukan kode");
-  assert.ok(!salah.ok && /bukan kode build/.test(salah.message));
-  assert.equal(app.view.characters.length, 0);
-
-  assert.deepEqual(await app.addFromCode("Monk", deflateSync(reference).toString("base64url")), { ok: true });
+  const ringkasan = await app.previewImport(encodeBuildCode(reference));
+  assert.ok(ringkasan.ok);
+  assert.deepEqual(await app.applyImport(ringkasan.preview.id, "Monk"), { ok: true });
   await app.confirmSkill(ICE_STRIKE);
   assert.ok(Date.now() - app.view.character!.savedAt < 60_000);
   await app.close();

@@ -63,21 +63,21 @@ export function useKomputer() {
     await k.sudahDiuji();
     return k;
   };
-  const buka = async (k: Komputer) => {
+  const buka = async (k: Komputer, options: { fetch?: typeof fetch } = {}) => {
     const app = await Assistant.start({
       dataDir: k.dataDir, appData: k.appData, documents: k.documents, programDir: join(k.root, "program"), bundled: k.bundled,
       host: POBHOST, script: BRIDGE, reference: { xml: reference, item: referensi.item },
-      watch: { intervalMs: 50, stableMs: 100 },
+      watch: { intervalMs: 50, stableMs: 100 }, ...options,
     });
     apps.push(app);
     return app;
   };
   /** A player who has done the setup with this build, and Ice Strike as the main skill. */
-  const siap = async (xml: string) => {
+  const siap = async (xml: string, options: { fetch?: typeof fetch } = {}) => {
     const k = await komputerBaru();
     await k.pasangPob();
     await k.simpan("monk", xml);
-    const app = await buka(k);
+    const app = await buka(k, options);
     await app.ready;
     await app.addCharacter(k.buildPath("monk"));
     await app.confirmSkill({ kind: "skill", name: "Ice Strike", nth: 1 });

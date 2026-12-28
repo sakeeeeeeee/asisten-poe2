@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { deflateSync } from "node:zlib";
+import { encodeBuildCode } from "../app/core/build-code.ts";
 import type { LevelUpPlan, View } from "../app/core/types.ts";
 import { Assistant } from "../app/assistant.ts";
 import { sampai, useKomputer } from "./assistant-helpers.ts";
@@ -123,7 +123,9 @@ test("karakter dari kode build juga bisa diubah", async () => {
   await k.pasangPob();
   const app = await buka(k);
   await app.ready;
-  await app.addFromCode("Monk", deflateSync(build).toString("base64url"));
+  const ringkasan = await app.previewImport(encodeBuildCode(build));
+  assert.ok(ringkasan.ok);
+  await app.applyImport(ringkasan.preview.id, "Monk");
   await app.confirmSkill({ kind: "skill", name: "Ice Strike", nth: 1 });
   await app.edit([{ level: 61 }], "Level 61");
   await app.close();
