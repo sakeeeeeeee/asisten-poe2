@@ -56,6 +56,11 @@ test("skill gem dan support-nya", () => {
     beda({ skills: [skill("Ice Strike", 6, ["B", "C"], true), skill("Tempest Bell", 4), skill("Herald of Ice", 2, ["D"])] }, { skills: now }),
     ["Ice Strike level 5 → 6", "Support Ice Strike: + C, − A", "Skill dilepas: Spark", "Skill baru: Herald of Ice level 2 (D)"],
   );
+  // The attack of a weapon and the skill of an item come and go with the gear, and have the level of the character.
+  const bawaan = (name: string, level: number, supports: string[] = []) => ({ ...skill(name, level, supports), maxLevel: null });
+  assert.deepEqual(beda({ skills: [now[0], bawaan("Quarterstaff Strike", 15)] }, { skills: [now[0], bawaan("Quarterstaff Strike", 14)] }), []);
+  assert.deepEqual(beda({ skills: [now[0], bawaan("Bow Shot", 14)] }, { skills: [now[0], bawaan("Quarterstaff Strike", 14)] }), []);
+  assert.deepEqual(beda({ skills: [now[0], bawaan("Bow Shot", 14, ["A"])] }, { skills: [now[0], bawaan("Bow Shot", 14)] }), ["Support Bow Shot: + A"]);
   // Twice the same skill: each counts once.
   assert.deepEqual(beda({ skills: [skill("Spark", 3), skill("Spark", 3)] }, { skills: [skill("Spark", 3)] }), ["Skill baru: Spark level 3"]);
   assert.deepEqual(beda({ mainSkill: "Spark" }), ["Skill yang dihitung: Ice Strike → Spark"]);

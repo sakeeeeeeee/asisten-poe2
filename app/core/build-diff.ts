@@ -52,6 +52,8 @@ function compareItems(now: Inspected, then: Inspected): string[] {
 }
 
 function compareSkills(now: Inspected, then: Inspected): string[] {
+  // The attack of a weapon and the skill of an item have no gem: they come with the gear, at the level of the character.
+  const isGem = ({ maxLevel, supports }: Inspected["parts"]["skills"][number]) => maxLevel !== null || supports.length > 0;
   const rest = [...now.parts.skills];
   const changes: string[] = [];
   const added: string[] = [];
@@ -59,15 +61,15 @@ function compareSkills(now: Inspected, then: Inspected): string[] {
     const names = skill.supports.map(({ name }) => name);
     const at = rest.findIndex(({ name }) => name === skill.name);
     if (at < 0) {
-      added.push(`Skill baru: ${skill.name} level ${skill.level}${names.length > 0 ? ` (${names.join(", ")})` : ""}`);
+      if (isGem(skill)) added.push(`Skill baru: ${skill.name} level ${skill.level}${names.length > 0 ? ` (${names.join(", ")})` : ""}`);
       continue;
     }
     const [before] = rest.splice(at, 1);
-    if (before.level !== skill.level) changes.push(`${skill.name} level ${before.level} → ${skill.level}`);
+    if (skill.maxLevel !== null && before.level !== skill.level) changes.push(`${skill.name} level ${before.level} → ${skill.level}`);
     const supports = describeDifference(before.supports.map(({ name }) => name), names);
     if (supports) changes.push(`Support ${skill.name}: ${supports}`);
   }
-  return [...changes, ...rest.map(({ name }) => `Skill dilepas: ${name}`), ...added];
+  return [...changes, ...rest.filter(isGem).map(({ name }) => `Skill dilepas: ${name}`), ...added];
 }
 
 function compareQuests(now: Inspected, then: Inspected): string[] {

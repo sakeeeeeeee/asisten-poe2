@@ -66,15 +66,19 @@ function Preview({ preview, character, onClose, onCreated }: PreviewProps) {
     if (!isUpdate) onCreated?.();
   };
   const number = (value: number | null) => (value === null ? "–" : formatNumber(value));
+  const direction = (now: number | null, then: number | null) => {
+    const change = now === null || then === null ? 0 : Math.round(then) - Math.round(now);
+    return change > 0 ? "up" : change < 0 ? "down" : "";
+  };
   return (
     <section class="panel transfer" aria-label="Ringkasan build">
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       <p class="dim small">dari {from}{skill && `, DPS untuk ${skill}`}</p>
       {versions > 1 && <p class="small">Build ini punya {versions} passive tree. Yang dibaca hanya yang terpilih saat disimpan{version && `: ${version}`}.</p>}
       <table class="num">
         <thead><tr><td />{character && <th class="n">{character.name} sekarang</th>}<th class="n">Build ini</th></tr></thead>
         <tbody>
-          {numbers.map(({ name, now, then }) => <tr key={name}><th>{name}</th>{character && <td class="n">{number(now)}</td>}<td class="n">{number(then)}</td></tr>)}
+          {numbers.map(({ name, now, then }) => <tr key={name}><th>{name}</th>{character && <td class="n">{number(now)}</td>}<td class={`n ${direction(now, then)}`}>{number(then)}</td></tr>)}
         </tbody>
       </table>
       {character && changes && (
