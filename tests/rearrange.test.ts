@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newSearch, pickOptions, searchTrees } from "../app/core/rearrange.ts";
-import type { Direction, LevelUpNumbers, LevelUpTrial, PassiveTree, Rearrangement, Stats, TreeNode } from "../app/core/types.ts";
+import { AppError } from "../app/core/errors.ts";
+import type { BuildChange, Direction, Inspected, LevelUpNumbers, LevelUpTrial, PassiveTree, Rearrangement, Stats, TreeNode } from "../app/core/types.ts";
+
+import type { EngineService } from "../app/engine/service.ts";
+import { Rearranging } from "../app/rearranging.ts";
 
 // Finding a better place for the points that the character has: on small trees, where every possibility can be tried.
 
@@ -146,6 +150,36 @@ test("tanpa passive, tanpa yang lebih baik, dan tanpa angka DPS", () => {
   assert.deepEqual(cari(pohon([{ id: 2, links: [1], efek: { dps: 9 } }, { id: 3, links: [1], efek: { dps: 1 } }], [2]), "sakit").pilihan, []);
   const tahan = pohon([{ id: 2, links: [1], efek: { tahan: 1 } }, { id: 3, links: [1], efek: { tahan: 9 } }], [2]);
   assert.deepEqual(cari(tahan, "sakit", { tanpaDps: true }).pilihan.map(({ take, end }) => [take, end.dps]), [[[3], null]], "lalu ketahanan yang dicari");
+});
+
+test("pilihan yang ditolak PoB atau tidak menepati janjinya tidak ditampilkan, dan yang lain tetap", async () => {
+  const lama = [2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({ id, links: [1], efek: { dps: 1 } }));
+  const baru = [30, 14, 8, 5, 4, 3, 2.5, 2].map((dps, i) => ({ id: 20 + i, links: [1], efek: { dps } }));
+  const kecil = pohon([...lama, ...baru], lama.map(({ id }) => id));
+  const semua = cari(kecil, "sakit").pilihan;
+  const jalankan = async (tolak: (change: BuildChange) => boolean, sungguhan: number) => {
+    const mesin = {
+      tryLevelUp: async (trials: LevelUpTrial[]) => jawab(kecil)(trials),
+      editBuild: async ([lepas, ambil]: BuildChange[]) => {
+        if (tolak(lepas)) throw new AppError("bad_change", "another passive goes with it");
+        return JSON.stringify(ambil.takeAll);
+      },
+    } as unknown as EngineService;
+    const buka = async (xml: string) => {
+      const dps = hitung(kecil, [...kecil.tree.taken.map(({ id }) => id).slice(JSON.parse(xml).length), ...JSON.parse(xml)]).dps * sungguhan;
+      return { info: { dps: { kind: "skill", value: dps } } } as Inspected;
+    };
+    const pencari = new Rearranging(mesin, kecil.tree, "sakit", buka, acak(1));
+    for (;;) {
+      const { isDone, options } = await pencari.advance(false);
+      if (isDone) return options.map(({ drop }) => drop.length);
+    }
+  };
+  const poin = semua.map(({ drop }) => drop.length);
+  assert.ok(poin.length >= 2);
+  assert.deepEqual(await jalankan(() => false, 1), poin);
+  assert.deepEqual(await jalankan(({ refundAll }) => refundAll!.length === poin.at(-1), 1), poin.slice(0, -1));
+  assert.deepEqual(await jalankan(() => false, 0.9), []);
 });
 
 test("sama bagusnya dengan mencoba semua kemungkinan", () => {

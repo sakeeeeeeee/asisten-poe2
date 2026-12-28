@@ -64,7 +64,7 @@ export function Rearrange({ rearranging, tree, select }: { rearranging: Rearrang
       <div class="aims" role="group" aria-label="Yang dicari">
         {DIRECTIONS.map((one) => <button key={one} aria-pressed={one === direction} disabled={isRunning} onClick={() => setDirection(one)}>{DIRECTION_NAMES[one]}</button>)}
       </div>
-      <p class="dim small">{ABOUT[direction]}</p>
+      <p class="dim small">{search?.start && search.start.dps === null ? "PoB tidak punya angka DPS untuk skill-mu, jadi yang dicari ketahanan." : ABOUT[direction]}</p>
       {!isRunning && !search?.isDone && <button class="main" onClick={() => start()}>{search ? "Lanjutkan" : "Cari susunan terbaik"}</button>}
       {isRunning && (
         <div class="seeking">
