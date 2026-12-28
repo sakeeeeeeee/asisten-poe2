@@ -1,8 +1,8 @@
 // The window around the app. Decides what the screens may ask for, reads the clipboard when the
 // player comes to the window, and keeps everything else out.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readFile, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join, parse } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, type Rectangle, screen, session, shell } from "electron";
 import { Assistant } from "../assistant.ts";
@@ -10,7 +10,8 @@ import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
 import { AppError } from "../core/errors.ts";
 import { clipboardItem } from "../core/item-text.ts";
-import type { Answer, TradeBudget, TradeChoices } from "../core/types.ts";
+import { messageFor } from "../core/messages.ts";
+import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices } from "../core/types.ts";
 import type { Hello } from "./contract.ts";
 import { LINKS, METHODS } from "./contract.ts";
 
@@ -25,6 +26,10 @@ const appData = folder("app-data", app.getPath("appData"));
 const documents = folder("documents", app.getPath("documents"));
 const dataDir = folder("data-dir", join(appData, "Asisten PoE2"));
 const PLACE = join(dataDir, "jendela.json");
+/** Where the game looks for builds of others, says https://www.pathofexile.com/developer/docs/game. */
+const PLANNER = join(documents, "My Games", "Path of Exile 2", "BuildPlanner");
+/** Far more than any build. */
+const MOST_BYTES = 20_000_000;
 /** Only in the package for the player: while developing, the app takes the PoB that is installed. */
 const BUNDLED = folder("pob", join(ENGINE, "pob"));
 
@@ -189,6 +194,48 @@ function answerScreens(assistant: Assistant): void {
     });
     return filePaths[0] ? assistant.importRules(await readFile(filePaths[0], "utf8")) : { ok: true };
   });
+  answer("chooseBuildFile", async (): Promise<ImportAnswer | null> => {
+    const { filePaths: [path] } = await dialog.showOpenDialog(window!, {
+      title: "Pilih berkas build PoB", properties: ["openFile"], filters: [{ name: "Build PoB", extensions: ["xml", "txt"] }],
+    });
+    if (!path) return null;
+    const text = await stat(path).then(({ size }) => (size <= MOST_BYTES ? readFile(path, "utf8") : null)).catch(() => null);
+    return text === null ? refusal("unreadable_file") : assistant.previewImport(text, basename(path));
+  });
+  answer("copyBuildCode", async (): Promise<Answer> => {
+    const build = await assistant.exportBuild("code");
+    if (!build.ok) return build;
+    clipboard.writeText(build.text);
+    return { ok: true };
+  });
+  answer("saveBuild", async (kind: unknown): Promise<SaveAnswer> => {
+    if (kind !== "pob" && kind !== "game") return refusal("bad_params");
+    const build = await assistant.exportBuild(kind);
+    if (!build.ok) return build;
+    const { filePath } = await dialog.showSaveDialog(window!, {
+      title: kind === "game" ? "Simpan untuk build planner di game" : "Simpan berkas build PoB",
+      defaultPath: freePath(kind === "game" && existsSync(PLANNER) ? PLANNER : documents, build.fileName),
+      filters: [kind === "game" ? { name: "Build planner PoE2", extensions: ["build"] } : { name: "Build PoB", extensions: ["xml"] }],
+    });
+    if (!filePath) return { ok: true, path: null };
+    try {
+      // The builds of the player are never written over, also not when they say yes to the question of Windows.
+      await writeFile(filePath, build.text, { flag: "wx" });
+      return { ok: true, path: filePath };
+    } catch (error) {
+      return refusal((error as NodeJS.ErrnoException).code === "EEXIST" ? "file_exists" : "cannot_save");
+    }
+  });
+}
+
+const refusal = (code: string) => ({ ok: false as const, message: messageFor(new AppError(code, code)) });
+
+/** The name, with a number when there is a file with that name. */
+function freePath(folder: string, fileName: string): string {
+  const { name, ext } = parse(fileName);
+  let path = join(folder, fileName);
+  for (let n = 2; existsSync(path); n++) path = join(folder, `${name} (${n})${ext}`);
+  return path;
 }
 
 /** The page never sends an address, only the name of one that the app knows. */

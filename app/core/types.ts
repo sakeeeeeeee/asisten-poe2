@@ -608,6 +608,9 @@ export const EXPORT_KINDS = ["code", "pob", "game"] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 export type ExportAnswer = { ok: true; text: string; fileName: string } | { ok: false; message: string };
 
+/** path: null when the player closed the window without choosing. */
+export type SaveAnswer = { ok: true; path: string | null } | { ok: false; message: string };
+
 // ---- What the app keeps -------------------------------------------------------
 
 export type Character = {

@@ -80,25 +80,6 @@ export function BuildList({ builds }: { builds: BuildFile[] }) {
   );
 }
 
-/** For a build that is not saved on this computer. */
-export function CodeForm() {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
-  const [error, run, isBusy] = useAnswer();
-  return (
-    <details>
-      <summary>Punya kode build dari PoB?</summary>
-      <label class="title" for="code-name">Nama karakter</label>
-      <input id="code-name" value={name} onInput={(e) => setName(e.currentTarget.value)} />
-      <label class="title" for="code">Kode build</label>
-      <textarea id="code" value={code} onInput={(e) => setCode(e.currentTarget.value)} />
-      <p class="dim small">Di PoB: Import/Export Build, Generate, lalu Copy. Karakter dari kode tidak ikut berubah saat kamu menyimpan di PoB.</p>
-      <button disabled={isBusy} onClick={() => run(() => api.addFromCode(name, code))}>Pakai kode ini</button>
-      <ErrorText>{error}</ErrorText>
-    </details>
-  );
-}
-
 /** Makes a character without PoB. onCreated: the player goes on by filling it in. */
 export function CreateForm({ onCreated }: { onCreated: () => void }) {
   const [start, setStart] = useState<StartOptions | null>(null);

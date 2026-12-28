@@ -7,7 +7,7 @@ import { formatNumber, percent } from "../../core/numbers.ts";
 import type { CharacterView, LevelUpPlan, Snapshot, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { fall, play } from "../motion.tsx";
-import { BuildList, CodeForm, Confirm, CreateForm, describeSkill, Dots, EnemyTooHard, ErrorText, ItemName, useAnswer } from "../parts.tsx";
+import { BuildList, Confirm, CreateForm, describeSkill, Dots, EnemyTooHard, ErrorText, ItemName, useAnswer } from "../parts.tsx";
 
 const HISTORY_SHOWN = 8;
 
@@ -136,7 +136,9 @@ function SkillChanged({ character }: { character: CharacterView }) {
   );
 }
 
-export function Characters({ view, active, onCreated }: { view: View; active: CharacterView; onCreated: () => void }) {
+type CharactersProps = { view: View; active: CharacterView; onCreated: () => void; openTransfer: () => void };
+
+export function Characters({ view, active, onCreated, openTransfer }: CharactersProps) {
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   return (
     <section class="panel" aria-label="Ganti karakter">
@@ -151,7 +153,8 @@ export function Characters({ view, active, onCreated }: { view: View; active: Ch
       <CreateForm onCreated={onCreated} />
       <h2>Tambah dari build yang tersimpan di PoB</h2>
       <BuildList builds={view.builds} />
-      <CodeForm />
+      <h2>Tambah dari kode, link, atau berkas</h2>
+      <button onClick={openTransfer}>Buka Impor &amp; ekspor</button>
       {removing && (
         <Confirm title={`Hapus ${removing.name} dari aplikasi?`} action="Hapus" onCancel={() => setRemoving(null)} onConfirm={() => {
           setRemoving(null);

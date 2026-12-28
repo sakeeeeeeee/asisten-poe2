@@ -14,12 +14,13 @@ import { LevelUpScreen } from "./screens/levelup.tsx";
 import { ResourceScreen } from "./screens/resources.tsx";
 import { SetupScreen } from "./screens/setup.tsx";
 import { ShelfScreen } from "./screens/shelf.tsx";
+import { TransferScreen } from "./screens/transfer.tsx";
 import { type Panel, Side, type Trial } from "./side.tsx";
 
-const TABS = { character: "Karakterku", levelup: "Naik level", edit: "Ubah karakter", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude" };
+const TABS = { character: "Karakterku", levelup: "Naik level", edit: "Ubah karakter", check: "Cek item", shelf: "Rak", resources: "Resource", buy: "Beli", claude: "Tanya Claude", transfer: "Impor & ekspor" };
 type Tab = keyof typeof TABS;
 /** Where the player tells the app about the game, and may want to take that back. */
-const CHANGING: Tab[] = ["character", "levelup", "edit", "check"];
+const CHANGING: Tab[] = ["character", "levelup", "edit", "check", "transfer"];
 
 function App() {
   const [view, setView] = useState<View | null>(null);
@@ -57,7 +58,7 @@ function App() {
   // What was open above the screen was about the previous character.
   useEffect(() => setPanel(null), [view?.character?.id]);
 
-  // Ctrl+1 to Ctrl+8, in the order of the menu.
+  // Ctrl+1 to Ctrl+9, in the order of the menu.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const tab = event.ctrlKey && !event.altKey && !event.shiftKey ? (Object.keys(TABS) as Tab[])[Number(event.key) - 1] : undefined;
@@ -99,6 +100,9 @@ function App() {
           {panel === "characters" && <Characters view={view} active={character} onCreated={() => {
             setPanel(null);
             setTab("edit");
+          }} openTransfer={() => {
+            setPanel(null);
+            setTab("transfer");
           }} />}
           {panel === "skill" && (
             <section class="panel" aria-label="Ganti skill">
@@ -114,6 +118,7 @@ function App() {
           {tab === "resources" && <ResourceScreen view={view} openBuy={() => setTab("buy")} />}
           {tab === "buy" && <BuyScreen key={character.id} view={view} openResources={() => setTab("resources")} />}
           {tab === "claude" && <ClaudeScreen claude={view.claude} />}
+          {tab === "transfer" && <TransferScreen character={character} onCreated={() => setTab("character")} />}
         </main>
       </div>
     </div>

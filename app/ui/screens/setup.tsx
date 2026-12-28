@@ -2,7 +2,8 @@
 import type { ComponentChildren } from "preact";
 import type { PobStatus, SetupStep, View } from "../../core/types.ts";
 import { api } from "../bridge.ts";
-import { BuildList, CodeForm, CreateForm, NotAffiliated, Notices, SkillPicker } from "../parts.tsx";
+import { BuildList, CreateForm, NotAffiliated, Notices, SkillPicker } from "../parts.tsx";
+import { ImportForm } from "./transfer.tsx";
 
 /** onCreated: the player has made a character here, and goes on by filling it in. */
 export function SetupScreen({ view, onCreated }: { view: View; onCreated: () => void }) {
@@ -34,7 +35,7 @@ export function SetupScreen({ view, onCreated }: { view: View; onCreated: () => 
           )}
           <ImportSteps />
           <CheckAgain view={view} />
-          <CodeForm />
+          <FromBuild />
         </Step>
         <Step {...step("character")} title="Pilih karakter" done={character ? `${character.name}, ${character.info.className} level ${character.info.level}` : ""}>
           <BuildList builds={view.builds} />
@@ -47,7 +48,7 @@ export function SetupScreen({ view, onCreated }: { view: View; onCreated: () => 
             <summary>Buat karakter baru tanpa PoB</summary>
             <CreateForm onCreated={onCreated} />
           </details>
-          <CodeForm />
+          <FromBuild />
         </Step>
         <Step {...step("skill")} title="Pilih skill utama" isQuestion done="">
           {character && <SkillPicker key={character.id} character={character} />}
@@ -58,6 +59,13 @@ export function SetupScreen({ view, onCreated }: { view: View; onCreated: () => 
     </main>
   );
 }
+
+const FromBuild = () => (
+  <details>
+    <summary>Punya kode, link, atau berkas build?</summary>
+    <ImportForm character={null} />
+  </details>
+);
 
 /** isQuestion: what is in the step begins with a question, which then is the title. */
 type StepProps = { no: number; now: number; title: string; done: string; isQuestion?: boolean; children: ComponentChildren };
