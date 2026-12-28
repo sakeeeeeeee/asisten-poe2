@@ -84,7 +84,9 @@ Cek item dan Putusan kilat menampilkan hitungan cepat dulu (`glance`, `compareIt
 - `core/build-plan.ts` memilih langkah satu per satu: yang paling menaikkan per poin, dari notable dalam jarak 9 poin dan passive kecil di sebelahnya. Mesin menilai kumpulan passive tanpa membuka ulang build, dan yang dulu kecil nilainya tidak dicoba lagi. Tiga arah untuk 20 poin selesai dalam sekitar 2 detik.
 - Kenaikan diukur dengan logaritma supaya bisa dijumlahkan. Ketahanan adalah rata-rata perubahan max hit dan `TotalEHP`. Bobot setiap arah ada di `thresholds.json`.
 - Rencana yang dipilih tersimpan di karakter (`plan`). `follow()` memeriksa apakah pemain masih mengikutinya; kalau tidak, atau gear dan gem berganti, `assistant.ts` menghitung sisanya lagi.
-- `ui/passives/`: `camera.ts` letak dan zoom, `draw.ts` gambarnya di satu canvas, `tree-view.tsx` mouse dan tombolnya. Tidak ada yang digambar kalau tidak ada yang berubah. Tidak ada gambar milik game.
+- `core/rearrange.ts` mencari tempat yang lebih baik untuk poin yang sudah dipakai. Mesin mengukur nilai setiap passive satu per satu, ribuan pohon disusun dari angka itu, lalu mesin menghitung sungguhan calon terbaiknya. Yang menang menjadi titik awal putaran berikutnya. Yang dikembalikan selalu bisa dilepas satu per satu sebelum yang baru diambil.
+- `rearranging.ts` menjalankannya sepotong demi sepotong, sekitar 0,4 detik setiap kali layar meminta kelanjutannya. Jadi pencarian berhenti sendiri kalau layarnya ditutup, dan item yang disalin pemain didahulukan. Hasil akhirnya dibuka sebagai build sungguhan sebelum ditampilkan.
+- `ui/passives/`: `camera.ts` letak dan zoom, `draw.ts` gambarnya di satu canvas, `tree-view.tsx` mouse dan tombolnya. Pohonnya hanya digambar ulang kalau ada yang berubah. Yang bergerak ada di canvas kedua di atasnya: `flow.ts` jalan cahayanya, `glow.ts` gambarnya, paling banyak 30 kali per detik dan hanya selama jendelanya dipakai. Tidak ada gambar milik game.
 
 ## Putusan kilat
 

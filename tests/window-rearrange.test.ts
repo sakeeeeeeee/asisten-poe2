@@ -56,7 +56,8 @@ test("mencari susunan, melihatnya di pohon, mencatatnya, lalu membatalkannya", a
   assert.match(await panel(page).innerText(), /1\. Kembalikan dulu[\s\S]*2\. Lalu ambil[\s\S]*\n1[\s\S]*gold/);
   await page.waitForTimeout(3200);
   const kiniMerah = await titik(page, ".tree canvas", "merah");
-  assert.ok(kiniMerah > merah + 60, `yang dikembalikan terlihat merah: ${merah} jadi ${kiniMerah}`);
+  // It can be one short line: the best is often to move a single point.
+  assert.ok(merah === 0 && kiniMerah > 15, `yang dikembalikan terlihat merah: ${merah} jadi ${kiniMerah}`);
   assert.ok(await page.getByText("Dikembalikan", { exact: true }).isVisible());
 
   const dps = Number(isi.match(/DPS\s+([\d.]+)/)![1].replaceAll(".", ""));

@@ -35,6 +35,8 @@ CARA MEMAKAI
      dengan sampai tiga arah untuk poin berikutnya yang dihitung dari
      karaktermu. Bagian keduanya menunjukkan support gem yang berguna, dan
      level berapa skill gem utamamu bisa dinaikkan.
+   - Di passive tree itu ada juga "Susun ulang": aplikasi mencari tempat yang
+     lebih baik untuk poin yang sudah kamu pakai, dengan jumlah yang sama.
    - Kalau karaktermu masih di campaign, ganti "Dihitung melawan" di
      Karakterku ke monster biasa. Bawaan PoB adalah boss akhir game.
    - Item yang lumayan bisa disimpan ke Rak. Nanti dihitung ulang sendiri.

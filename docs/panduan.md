@@ -124,13 +124,34 @@ Yang perlu diingat:
 - Keystone, soket jewel, dan Ascendancy tidak masuk rencana, karena sering mengubah cara main. Klik saja kalau mau melihat pengaruhnya.
 - Skill utamamu tidak diganti, dan efek seperti Movement Speed, mana, stun, dan area tidak masuk hitungan.
 
+**Susun ulang poin yang sudah dipakai**
+
+![Susun ulang poin](gambar/susun-ulang.png)
+
+Klik **Susun ulang** di samping Poin berikutnya. Jumlah poinnya tetap, hanya tempatnya yang dicari.
+
+1. Pilih yang kamu mau: Sakit dulu, Dua-duanya, atau Tahan dulu. Lalu klik **Cari susunan terbaik**. Biasanya 5 sampai 15 detik, dan bisa setengah menit untuk karakter dengan 100 poin lebih.
+2. Pilih dari paling banyak tiga susunan. Yang memindah sedikit poin lebih hemat gold, yang banyak biasanya lebih kuat. Di pohon, yang merah dikembalikan dan yang menyala diambil.
+3. Kerjakan di game menurut daftarnya: **Kembalikan dulu** dari atas ke bawah, **Lalu ambil** dari atas ke bawah. Dengan urutan itu tidak ada yang terputus.
+4. Setelah selesai, klik **Sudah kupindah semuanya**. Salah tekan bisa dibatalkan.
+
+Sebelum mengerjakannya:
+
+- **Baca yang hilang.** Efek seperti stun, blind, mana, dan Movement Speed tidak masuk hitungan, dan yang bersyarat ("if you've been Hit Recently") biasanya juga tidak. Kalau ada, aplikasi menyebutnya di bawah daftarnya.
+- Yang ditampilkan hanya susunan yang DPS dan ketahananmu tidak turun lebih dari 1%. Satu jenis max hit bisa turun sampai 5%.
+- Hasilnya adalah yang terbaik yang **ditemukan**, bukan jaminan yang paling tinggi. **Cari lebih lama** melanjutkan dari situ.
+- Keystone, soket jewel, Ascendancy, dan poin khusus weapon set tidak dipindah.
+- Mengembalikan passive memakai gold. PoB tidak punya data jumlahnya, jadi lihat dulu di game.
+
+**Cahaya di pohon** mengalir di jalur milikmu selama jendela aplikasinya dipakai. Begitu kamu kembali ke game, semuanya diam, jadi tidak membebani laptop. Kalau tidak suka, matikan "Animation effects" di pengaturan Windows.
+
 ### Gem dan pindah poin
 
 ![Gem dan pindah poin](gambar/naik-level.png)
 
 - **Level skill gem** menunjukkan skill gem utamamu bisa naik ke level berapa sekarang, dan Uncut Skill Gem level berapa yang kamu butuhkan. Skill dari item atau senjata tidak punya gem, jadi tidak tampil.
 - **Support gem** dihitung untuk skill utama. Atur **Tier paling tinggi** sesuai Uncut Support Gem yang kamu punya.
-- **Poin yang bisa dipindah** adalah passive yang sudah kamu ambil, tapi hampir tidak mengubah DPS dan ketahananmu.
+- **Poin yang bisa dipindah** adalah passive yang sudah kamu ambil, tapi hampir tidak mengubah DPS dan ketahananmu. Untuk memindah banyak poin sekaligus, pakai Susun ulang di Passive tree.
 
 Support yang tertulis "tidak terlihat di hitungan" belum tentu tidak berguna. PoB hanya tidak menghitung efeknya, jadi aplikasi tidak menyarankan melepasnya. Baca gunanya, lalu putuskan sendiri.
 

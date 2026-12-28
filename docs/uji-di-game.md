@@ -16,6 +16,10 @@ Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi 
 | "Ctrl+C di game" Jalan, tapi kotaknya tidak terlihat | Buka jendela aplikasi sekali, lalu kembali ke game |
 | Game terasa tersendat saat kotaknya tampil | Matikan centangnya |
 
+## Kalau mau mencoba Susun ulang
+
+Buka passive tree di Naik level, klik **Susun ulang**, dan cari. Sebelum memakai gold, lihat dulu di game berapa harganya, dan apakah urutan "Kembalikan dulu" bisa diikuti tanpa ada yang ditolak. Setelah dikerjakan, bandingkan DPS di panel Skills game dengan "Di panel Skills game" di kolom karakter.
+
 ## 2. Catat otomatis
 
 1. Klik **Catat otomatis dari game** di kolom karakter, lalu **Cari namaku di log**, dan pilih namamu.
