@@ -180,7 +180,9 @@ export function* searchTrees(tree: PassiveTree, wanted: Direction, search: Searc
       if (Math.abs(gain.damage) + Math.abs(gain.ehp) + gain.each.reduce((sum, one) => sum + Math.abs(one), 0) < 1e-6) silent.add(key);
       else gains.set(key, gain);
     });
-    search.part = (round + 0.5) / LIMITS.rounds;
+    // Nobody knows how many rounds it takes, but most searches need about five.
+    const partOf = (rounds: number) => Math.max(search.part, rounds / (rounds + 2));
+    search.part = partOf(round + 0.5);
 
     // ---- Trees put together from that
     /** What it does to have this passive, compared to not having it. */
@@ -249,7 +251,7 @@ export function* searchTrees(tree: PassiveTree, wanted: Direction, search: Searc
     });
     base = bestBase;
     stalls = isBetter ? 0 : stalls + 1;
-    search.part = (round + 1) / LIMITS.rounds;
+    search.part = partOf(round + 1);
   }
   search.part = 1;
 

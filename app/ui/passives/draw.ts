@@ -6,7 +6,7 @@ import { colourOf } from "./colours.ts";
 
 type Dot = TreeNode & { colour: string };
 /** from, to, isBack: the part of the circle between both ends. */
-type Curve = TreeLine & { p: Dot; q: Dot; from: number; to: number; isBack: boolean };
+export type Curve = TreeLine & { p: Dot; q: Dot; from: number; to: number; isBack: boolean };
 export type Scene = { dots: Map<number, Dot>; curves: Curve[]; box: Box; className: string; ascendancy: string; ascendancies: { name: string; x: number; y: number }[] };
 
 export type Look = {
@@ -17,6 +17,8 @@ export type Look = {
   taken: ReadonlySet<number>;
   /** The passives of the plan that light up now, with the number of the step for those that it goes for. */
   route: ReadonlyMap<number, number | null>;
+  /** What is given back for it. */
+  dropped: ReadonlySet<number>;
   worth: ReadonlyMap<number, PassiveWorth>;
   /** What the player looks for, or null. */
   matches: ReadonlySet<number> | null;
@@ -50,14 +52,14 @@ export function makeScene(tree: PassiveTree): Scene {
 /** What the parts of the tree are about: strength left below, dexterity right below, intelligence above, and what is between them. */
 const REGIONS = [[-6600, 3800, "150,60,40"], [0, 7600, "150,110,40"], [6600, 3800, "70,130,60"], [6600, -3800, "50,120,120"], [0, -7700, "60,90,170"], [-6500, -3800, "120,70,140"]] as const;
 const [GOLD, PALE, DARK_GOLD] = ["#d9a441", "#ffd873", "#5c4313"];
-export const LIGHTS = { own: "#ffb23f", damage: "#ff7a3c", survival: "#46c98a" };
+export const LIGHTS = { own: "#ffb23f", damage: "#ff7a3c", survival: "#46c98a", lost: "#ff4a26" };
 
 const makeCanvas = (size: number, paint: (context: CanvasRenderingContext2D) => void) => {
   const canvas = Object.assign(document.createElement("canvas"), { width: size, height: size });
   paint(canvas.getContext("2d")!);
   return canvas;
 };
-const glow = (colour: string) => makeCanvas(128, (context) => {
+export const glow = (colour: string) => makeCanvas(128, (context) => {
   const light = context.createRadialGradient(64, 64, 0, 64, 64, 64);
   for (const [at, strength] of [[0, "ee"], [0.3, "66"], [1, "00"]] as const) light.addColorStop(at, colour + strength);
   context.fillStyle = light;
@@ -77,10 +79,10 @@ let materials: { own: HTMLCanvasElement; damage: HTMLCanvasElement; survival: HT
 
 export function drawTree(context: CanvasRenderingContext2D, { dots, curves, className, ascendancy, ascendancies }: Scene, look: Look): void {
   materials ??= { own: glow(LIGHTS.own), damage: glow(LIGHTS.damage), survival: glow(LIGHTS.survival), stone: grain() };
-  const { camera, size: { width, height }, ratio, taken, route, worth, matches, selected, hovered } = look;
+  const { camera, size: { width, height }, ratio, taken, route, dropped, worth, matches, selected, hovered } = look;
   const { zoom } = camera;
   const at = (x: number, y: number) => toScreen(camera, look.size, x, y);
-  const isLit = ({ id }: Dot) => taken.has(id) || route.has(id);
+  const isLit = ({ id }: Dot) => (taken.has(id) && !dropped.has(id)) || route.has(id);
   const isOther = (dot: Dot) => dot.ascendancy !== undefined && dot.ascendancy !== ascendancy;
   const isSeen = ({ x, y }: Dot) => {
     const [left, top] = at(x, y);
@@ -140,12 +142,19 @@ export function drawTree(context: CanvasRenderingContext2D, { dots, curves, clas
   };
   /** Every character has the start of its class, and of the ascendancy that it chose. */
   const isRoot = (dot: Dot) => dot.kind.endsWith("Start") && !isOther(dot);
-  const isOwn = ({ p, q }: Curve) => (taken.has(p.id) || isRoot(p)) && (taken.has(q.id) || isRoot(q));
+  const isTaken = (dot: Dot) => taken.has(dot.id) || isRoot(dot);
+  const isLost = ({ p, q }: Curve) => isTaken(p) && isTaken(q) && (dropped.has(p.id) || dropped.has(q.id));
+  const isOwn = (curve: Curve) => isTaken(curve.p) && isTaken(curve.q) && !isLost(curve);
   const isPlanned = (curve: Curve) => !isOwn(curve) && (isLit(curve.p) || isRoot(curve.p)) && (isLit(curve.q) || isRoot(curve.q));
   context.lineCap = "round";
-  trace((curve) => !isOwn(curve) && !isPlanned(curve) && curve.p.kind !== "ClassStart");
+  trace((curve) => !isOwn(curve) && !isLost(curve) && !isPlanned(curve) && curve.p.kind !== "ClassStart");
   stroke("#000", 15, 0.6, 0.6);
   stroke(zoom < 0.06 ? "#5d5233" : "#51482f", 7, 0.6, matches ? 0.6 : 1);
+  if (dropped.size > 0) {
+    trace(isLost);
+    stroke("#2b0d07", 22, 2.4);
+    stroke("#a8391f", 9, 1.3);
+  }
   trace(isOwn);
   stroke(DARK_GOLD, 22, 2.4);
   stroke(GOLD, 10, 1.3);
@@ -175,7 +184,7 @@ export function drawTree(context: CanvasRenderingContext2D, { dots, curves, clas
   context.globalCompositeOperation = "source-over";
 
   // ---- The passives
-  for (const dot of seen) drawDot(context, dot, at(dot.x, dot.y), zoom, isLit(dot), (matches && !matches.has(dot.id) && !isLit(dot)) || isOther(dot) ? 0.4 : 1, route.get(dot.id) ?? null);
+  for (const dot of seen) drawDot(context, dot, at(dot.x, dot.y), zoom, isLit(dot) ? "lit" : dropped.has(dot.id) ? "lost" : "dark", (matches && !matches.has(dot.id) && !isLit(dot)) || isOther(dot) ? 0.4 : 1, route.get(dot.id) ?? null);
   context.globalAlpha = 1;
   for (const [id, colour, line] of [[hovered, "#e9d9ae", 1.5], [selected, "#fff6cf", 2.5]] as const) {
     const dot = id === null ? undefined : dots.get(id);
@@ -202,8 +211,8 @@ export function drawTree(context: CanvasRenderingContext2D, { dots, curves, clas
   context.fillRect(0, 0, width, height);
 }
 
-function drawDot(context: CanvasRenderingContext2D, { kind, colour, isAttribute }: Dot, [x, y]: [number, number], zoom: number, isLit: boolean, alpha: number, step: number | null): void {
-  const isSmall = kind === "Normal";
+function drawDot(context: CanvasRenderingContext2D, { kind, colour, isAttribute }: Dot, [x, y]: [number, number], zoom: number, state: "lit" | "lost" | "dark", alpha: number, step: number | null): void {
+  const [isSmall, isLit, isLost] = [kind === "Normal", state === "lit", state === "lost"];
   // The number of a step can always be read.
   const radius = Math.max(isSmall ? 0.75 : step === null ? 1.7 : 8.5, SIZES[kind] * zoom);
   const shape = (radius: number) => {
@@ -216,7 +225,7 @@ function drawDot(context: CanvasRenderingContext2D, { kind, colour, isAttribute 
   context.globalAlpha = alpha;
   if (radius < 3) {
     shape(radius);
-    context.fillStyle = isLit ? PALE : isSmall ? "#6b6250" : colour;
+    context.fillStyle = isLit ? PALE : isLost ? "#c2472a" : isSmall ? "#6b6250" : colour;
     context.fill();
     return;
   }
@@ -224,11 +233,11 @@ function drawDot(context: CanvasRenderingContext2D, { kind, colour, isAttribute 
   context.fillStyle = "#050506";
   context.fill();
   const metal = context.createRadialGradient(x - radius * 0.3, y - radius * 0.35, radius * 0.05, x, y, radius);
-  for (const [at, shade] of isLit ? ([[0, "#fff3c4"], [0.45, "#f5b83c"], [1, "#8a4d0c"]] as const) : ([[0, "#2c2a2a"], [1, "#111013"]] as const)) metal.addColorStop(at, shade);
+  for (const [at, shade] of isLit ? ([[0, "#fff3c4"], [0.45, "#f5b83c"], [1, "#8a4d0c"]] as const) : isLost ? ([[0, "#7a2413"], [1, "#1c0805"]] as const) : ([[0, "#2c2a2a"], [1, "#111013"]] as const)) metal.addColorStop(at, shade);
   shape(radius);
   context.fillStyle = metal;
   context.fill();
-  if (!isLit && !isAttribute) {
+  if (!isLit && !isLost && !isAttribute) {
     shape(radius * (isSmall ? 0.42 : 0.5));
     context.fillStyle = colour;
     context.globalAlpha = alpha * (isSmall ? 0.75 : 0.95);
@@ -236,10 +245,18 @@ function drawDot(context: CanvasRenderingContext2D, { kind, colour, isAttribute 
     context.globalAlpha = alpha;
   }
   shape(radius);
-  context.strokeStyle = isLit ? "#ffe9a6" : isSmall ? "#5d5236" : "#a07c38";
+  context.strokeStyle = isLit ? "#ffe9a6" : isLost ? "#e0583a" : isSmall ? "#5d5236" : "#a07c38";
   context.lineWidth = Math.max(0.7, (isSmall ? 5 : 8) * zoom);
   context.stroke();
-  if (!isSmall && radius > 7) {
+  // Crossed out, so that it does not depend on the colour alone.
+  if (isLost && radius > 4) {
+    context.beginPath();
+    for (const side of [-1, 1]) context.moveTo(x - 0.45 * radius, y - 0.45 * radius * side), context.lineTo(x + 0.45 * radius, y + 0.45 * radius * side);
+    context.strokeStyle = "#ff9a7c";
+    context.lineWidth = Math.max(1.2, 0.16 * radius);
+    context.stroke();
+  }
+  if (!isSmall && !isLost && radius > 7) {
     shape(radius * 0.76);
     context.strokeStyle = isLit ? "#7a470b" : "#5a4620";
     context.lineWidth = Math.max(0.6, 4 * zoom);

@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { DIRECTION_NAMES } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
 import { makeGraph, reach } from "../../core/passive-tree.ts";
-import { type CharacterView, type Direction, type ExploreAnswer, PLAN_POINTS, type PassiveAnswer, type PlanNumbers, type PlanView, type Route, type TreeAnswer, type TreeNode } from "../../core/types.ts";
+import { type CharacterView, type Direction, type ExploreAnswer, PLAN_POINTS, type PassiveAnswer, type PlanView, type Route, type TreeAnswer, type TreeNode } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { Did, Took } from "../changes.tsx";
-import { Dots, ErrorText, useAnswer } from "../parts.tsx";
+import { Dots, ErrorText, NumbersChange, useAnswer } from "../parts.tsx";
 import { LIGHTS } from "../passives/draw.ts";
 import { TreeView } from "../passives/tree-view.tsx";
+import { Rearrange, useRearranging } from "./rearrange.tsx";
 
 const ABOUT: Record<Direction, string> = {
   sakit: "Setiap poin dipilih untuk DPS.", dua: "DPS dan ketahanan naik bersama.", tahan: "Setiap poin dipilih untuk ketahanan.",
@@ -38,6 +39,8 @@ export function PlanPart({ character }: { character: CharacterView }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [goal, setGoal] = useState<{ ids: number[] } | null>(null);
   const [query, setQuery] = useState("");
+  const [isMoving, setMoving] = useState(false);
+  const rearranging = useRearranging(character, version);
   const isAsking = !plan || isFinished || isChoosing;
 
   const { answer: treeAnswer } = useAsked<TreeAnswer>(version, () => api.passiveTree(), WRONG);
@@ -47,15 +50,26 @@ export function PlanPart({ character }: { character: CharacterView }) {
   const shown = routes?.find(({ direction }) => direction === looked) ?? routes?.find(({ direction }) => direction === "dua") ?? routes?.[0];
 
   const steps = isAsking ? shown?.steps : plan!.steps;
-  const route = useMemo(() => (steps ?? []).map(({ id, nodes }, i) => ({ id, nodes, number: i + 1 })).filter(({ nodes }) => nodes.length > 0), [steps]);
-  const worth = useMemo(() => (explored?.ok ? explored.worth : []), [explored]);
+  const move = isMoving ? rearranging.shown : null;
+  const route = useMemo(() => {
+    if (isMoving) return (move?.take ?? []).map((id, i) => ({ id: tree!.nodes.find((node) => node.id === id)!.kind === "Notable" ? id : -1, nodes: [id], number: i + 1 }));
+    return (steps ?? []).map(({ id, nodes }, i) => ({ id, nodes, number: i + 1 })).filter(({ nodes }) => nodes.length > 0);
+  }, [steps, isMoving, move]);
+  const dropped = useMemo(() => new Set(move?.drop), [move]);
+  const trying = isMoving && rearranging.isRunning ? rearranging.search?.trying : undefined;
+  // While points move, only that lights up.
+  const worth = useMemo(() => (explored?.ok && !isMoving ? explored.worth : []), [explored, isMoving]);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = useMemo(() => (tree && words.length > 0 ? tree.nodes.filter((node) => isMatch(node, words)) : null), [tree, words.join(" ")]);
   const matches = useMemo(() => found && new Set(found.map(({ id }) => id)), [found]);
   // What was found is above everything else.
   const guide = useRef<HTMLDivElement>(null);
-  useEffect(() => guide.current?.scrollTo(0, 0), [matches, isAsking]);
+  useEffect(() => guide.current?.scrollTo(0, 0), [matches, isAsking, isMoving]);
   const go = (ids: number[]) => setGoal({ ids });
+  // Both what goes and what comes in its place.
+  useEffect(() => {
+    if (move) go([...move.drop, ...move.take]);
+  }, [move]);
   const select = (id: number | null) => {
     setSelected(id);
     if (id !== null) go([id]);
@@ -66,18 +80,25 @@ export function PlanPart({ character }: { character: CharacterView }) {
   const node = tree.nodes.find(({ id }) => id === selected);
   return (
     <div class="forest" aria-busy={isBusy} data-testid="pohon">
-      <TreeView owner={character.id} tree={tree} worth={worth} route={route} matches={matches} selected={selected} onSelect={setSelected} goal={goal}>
+      <TreeView owner={character.id} tree={tree} worth={worth} route={route} dropped={dropped} trying={trying} matches={matches} selected={selected} onSelect={setSelected} goal={goal}>
         <label class="seek"><span class="hidden">Cari passive di pohon</span>
           <input value={query} spellcheck={false} placeholder="Cari passive, misalnya cold" onInput={(e) => setQuery(e.currentTarget.value)} />
         </label>
         <ul class="legend small">
-          {([["own", "Punyamu dan rencana"], ["damage", "Menambah DPS"], ["survival", "Menambah ketahanan"]] as const).map(([light, text]) => <li key={light}><i style={{ background: LIGHTS[light] }} />{text}</li>)}
+          {(isMoving ? ([["own", "Punyamu dan yang baru"], ["lost", "Dikembalikan"]] as const) : ([["own", "Punyamu dan rencana"], ["damage", "Menambah DPS"], ["survival", "Menambah ketahanan"]] as const)).map(([light, text]) => <li key={light}><i style={{ background: LIGHTS[light] }} />{text}</li>)}
         </ul>
-        {node && <About key={`${node.id} ${version}`} node={node} plan={isAsking ? null : plan} onClose={() => setSelected(null)} />}
+        {node && <About key={`${node.id} ${version}`} node={node} plan={isAsking || isMoving ? null : plan} onClose={() => setSelected(null)} />}
       </TreeView>
       <div class="beside" ref={guide}>
         {found && <Found found={found} tree={tree} select={select} />}
-        {isAsking ? (
+        <div class="row parts" role="group" aria-label="Untuk poin yang mana">
+          <button class="link" aria-pressed={!isMoving} onClick={() => {
+            rearranging.stop();
+            setMoving(false);
+          }}>Poin berikutnya</button>
+          <button class="link" aria-pressed={isMoving} onClick={() => setMoving(true)}>Susun ulang</button>
+        </div>
+        {isMoving ? <Rearrange rearranging={rearranging} tree={tree} select={select} /> : isAsking ? (
           <Directions
             explored={explored} isBusy={isBusy} shown={shown ?? null} points={points} setPoints={setPoints} isFinished={isFinished}
             look={(route) => {
@@ -122,17 +143,6 @@ function Found({ found, tree, select }: { found: TreeNode[]; tree: NonNullable<E
   );
 }
 
-const change = (from: number | null, to: number | null) => (from && to !== null ? Math.round((to / from - 1) * 100) : 0);
-const describeChange = (value: number) => (value === 0 ? "tetap" : `${value > 0 ? "+" : "−"}${Math.abs(value)}%`);
-
-function Numbers({ start, end }: { start: PlanNumbers; end: PlanNumbers }) {
-  const row = (name: string, from: number | null, to: number | null) => {
-    const by = change(from, to);
-    return <div><dt>{name}</dt><dd>{to === null ? "–" : formatNumber(to)} <b class={by > 0 ? "up" : by < 0 ? "down" : "dim"}>{describeChange(by)}</b></dd></div>;
-  };
-  return <dl class="ends num">{start.dps !== null && row("DPS", start.dps, end.dps)}{row("Ketahanan", start.ehp, end.ehp)}</dl>;
-}
-
 type DirectionsProps = {
   explored: ExploreAnswer | null;
   isBusy: boolean;
@@ -165,7 +175,7 @@ function Directions({ explored, isBusy, shown, points, setPoints, isFinished, lo
           {routes.map((route) => (
             <button key={route.direction} class="direction" aria-pressed={route === shown} onClick={() => look(route)}>
               <b>{DIRECTION_NAMES[route.direction]}</b>
-              <Numbers start={explored.start!} end={route.end} />
+              <NumbersChange start={explored.start!} end={route.end} />
               <span class="small">{ABOUT[route.direction]}</span>
               <span class="dim small">Lewat {route.steps.filter(({ kind }) => kind === "Notable").map(({ name }) => name).join(", ") || "passive kecil saja"}.</span>
             </button>
@@ -195,7 +205,7 @@ function Steps({ plan, tree, select, change }: { plan: PlanView; tree: NonNullab
     <section aria-label="Rencanamu">
       <div class="row"><h2>{DIRECTION_NAMES[direction]}</h2><button class="link end" onClick={change}>Ganti arah</button></div>
       <p class="dim small num">{taken} dari {points} poin. {isUpdating && <span role="status">Menghitung ulang sisanya…</span>}</p>
-      <Numbers start={start} end={end} />
+      <NumbersChange start={start} end={end} />
       <ol class="steps-ahead">
         {steps.map(({ id, name, kind, nodes, stats, dps, ehp, isDone }, i) => {
           const before = i === 0 ? start : steps[i - 1];

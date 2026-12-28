@@ -47,6 +47,7 @@ export class Rearranging {
       this.#steps = searchTrees(this.#tree, this.#direction, this.#search);
     }
     const start = performance.now();
+    this.#trying = [];
     while (!this.#options && performance.now() - start < PART_MS) {
       if (this.#asked && this.#answers.length < this.#asked.length) await this.#ask(this.#asked);
       else if (!this.#next()) this.#options = await this.#confirm();
@@ -72,7 +73,7 @@ export class Rearranging {
     const answers = await this.#service.tryLevelUp(part);
     this.#answers.push(...answers);
     this.#size = Math.max(1, Math.min(40, Math.floor((REQUEST_MS * part.length) / (performance.now() - start))));
-    this.#trying = [...new Set(part.flatMap(({ nodes = [] }) => nodes))].slice(0, MOST_SHOWN);
+    this.#trying = [...new Set([...part.flatMap(({ nodes = [] }) => nodes), ...this.#trying])].slice(0, MOST_SHOWN);
   }
 
   /** Opens every option as a real build. What does less than was promised is not shown. */

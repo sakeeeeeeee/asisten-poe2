@@ -140,6 +140,16 @@ export function LevelBar({ character: { info: { level, act, actGuess } } }: { ch
 
 const ATTRIBUTES: Record<Attribute, string> = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };
 
+/** For the passives that let the player choose. */
+export const AttributeChoice = ({ value, onChange }: { value: Attribute | ""; onChange: (attribute: Attribute) => void }) => (
+  <label class="row small dim">Attribute di jalurnya
+    <select value={value} onChange={(e) => onChange(e.currentTarget.value as Attribute)}>
+      <option value="" disabled>Pilih…</option>
+      {Object.entries(ATTRIBUTES).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    </select>
+  </label>
+);
+
 type TookProps = {
   passive: { id: number; name: string; points: number; hasAttributes: boolean };
   /** Exactly this way to it. Without it, the one that PoB finds. */
@@ -152,14 +162,7 @@ export function Took({ passive: { id, name, points, hasAttributes }, nodes, onBu
   const [attribute, setAttribute] = useState<Attribute | "">("");
   return (
     <div class="row took">
-      {hasAttributes && (
-        <label class="row small dim">Attribute di jalurnya
-          <select value={attribute} onChange={(e) => setAttribute(e.currentTarget.value as Attribute)}>
-            <option value="" disabled>Pilih…</option>
-            {Object.entries(ATTRIBUTES).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-          </select>
-        </label>
-      )}
+      {hasAttributes && <AttributeChoice value={attribute} onChange={setAttribute} />}
       <Did changes={[{ ...(nodes ? { takeAll: nodes } : { take: id }), ...(attribute ? { attribute } : {}) }]} what={`Passive ${name}, ${points} poin`} isMain isDisabled={hasAttributes && !attribute} onBusy={onBusy} label={`Sudah kuambil ${name}`}>Sudah kuambil</Did>
     </div>
   );

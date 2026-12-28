@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { describeEnemy, formatDate } from "../core/messages.ts";
 import { formatNumber } from "../core/numbers.ts";
-import { type Answer, type BuildFile, type CharacterView, type Dps, ENEMY_CHOICES, type EnemyChoice, type SkillChoice, type SkillDps, type StartOptions, type View } from "../core/types.ts";
+import { type Answer, type BuildFile, type CharacterView, type Dps, ENEMY_CHOICES, type EnemyChoice, type PlanNumbers, type SkillChoice, type SkillDps, type StartOptions, type View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { play } from "./motion.tsx";
 
@@ -228,6 +228,18 @@ export function SkillPicker({ character, onDone, onCancel }: { character: Charac
 const STEP = 22;
 
 /** The way to a passive as it looks in the tree: one point for each passive, the last one large. isLit: they are taken now. */
+const change = (from: number | null, to: number | null) => (from && to !== null ? Math.round((to / from - 1) * 100) : 0);
+const describeChange = (value: number) => (value === 0 ? "tetap" : `${value > 0 ? "+" : "−"}${Math.abs(value)}%`);
+
+/** Where the character is now, and where it will be. */
+export function NumbersChange({ start, end }: { start: PlanNumbers; end: PlanNumbers }) {
+  const row = (name: string, from: number | null, to: number | null) => {
+    const by = change(from, to);
+    return <div><dt>{name}</dt><dd>{to === null ? "–" : formatNumber(to)} <b class={by > 0 ? "up" : by < 0 ? "down" : "dim"}>{describeChange(by)}</b></dd></div>;
+  };
+  return <dl class="ends num">{start.dps !== null && row("DPS", start.dps, end.dps)}{row("Ketahanan", start.ehp, end.ehp)}</dl>;
+}
+
 export function Dots({ points, isLit = false }: { points: number; isLit?: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   useEffect(() => {
