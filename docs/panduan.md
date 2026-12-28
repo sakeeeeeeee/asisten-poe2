@@ -147,7 +147,7 @@ Centang **Jendela selalu di atas** di kolom karakter kalau kamu ingin melihat ap
 Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Cek item, lalu tekan **Ctrl+C** di atas item dalam game. Putusannya muncul di atas game, biasanya dalam satu sampai dua detik, dan hilang sendiri setelah enam detik.
 
 - Game-nya harus memakai mode **Windowed** atau **Windowed Fullscreen**. Di mode Fullscreen kotaknya tidak terlihat.
-- Aplikasi ini harus tetap terbuka. Boleh diminimalkan.
+- Aplikasi ini harus tetap terbuka. Boleh diminimalkan. Selama Putusan kilat menyala, ia memakai sekitar 100 MB memori lebih banyak.
 - Letaknya bisa dipilih, dan **Lihat letaknya** menampilkannya sebentar.
 - Kotaknya tidak menghalangi mouse. Kamu tetap bisa mengeklik yang ada di bawahnya.
 - Rincian item terakhir menunggu di Cek item. Tidak ada yang masuk ke Rak sendiri.
