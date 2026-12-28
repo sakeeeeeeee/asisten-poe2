@@ -28,7 +28,7 @@ Berlaku di atas rencananya. Pemilik memilih idenya, dan menyerahkan bentuk anima
 - 300 pohon kecil acak dibanding semua kemungkinannya: 298 menemukan yang terbaik, dan dua sisanya kurang 1 DPS dari sekitar 160.
 - Karakter pemilik (salinan, level 19, 22 poin, monster biasa): Ice Strike 176,5 → 224,4 dan EHP 731 → 752 dengan memindah 6 poin. 29 dari 29 pencarian terakhir menemukan yang terbaik, untuk Sakit dulu dan Tahan dulu. Di aplikasi butuh 11 detik, atau 16 kalau baru saja dibuka, karena saat itu Rak dan saran craft juga dihitung.
 - Karakter contoh yang paling sulit (20 poin tersebar, yang terbaik ada di sisi lain pohon): 14 dari 17 menemukan DPS 1.381, dan 3 sisanya 1.357.
-- Karakter level 90 dengan 111 poin yang dipilih asal: DPS 208 → sekitar 1.670, dalam sekitar 35 detik. Hasil antar pencarian berbeda sekitar 2%, karena itu ada "Cari lebih lama".
+- Karakter level 90 dengan 111 poin yang dipilih asal: DPS 208 → sekitar 1.680, dalam sekitar 23 detik. Hasil antar pencarian berbeda sekitar 2%, karena itu ada "Cari lebih lama".
 - Angka yang dijanjikan sama dengan build yang sungguh disusun begitu, juga setelah dicatat di aplikasi.
 - Item yang disalin di tengah pencarian tetap langsung dijawab.
 - Di laptop pemilik (Iris Xe), satu gambar cahaya butuh sekitar 1,4 ms kartu grafis dan prosesornya sekitar 1,5%. Begitu jendela lain ada di depan: tidak ada gambar yang dihitung sama sekali, diperiksa juga tanpa Playwright, yang selalu mengaku jendelanya sedang dipakai.
