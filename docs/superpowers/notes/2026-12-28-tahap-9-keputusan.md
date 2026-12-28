@@ -25,6 +25,7 @@
 - Jarak dan jalur sama dengan PoB untuk seluruh pohon, juga untuk Ascendancy.
 - Untuk karakter pemilik (Monk level 19, salinan datanya), mengambil ketiga jalur di mesin memberi DPS yang sama dengan janjinya: 436, 371, dan 203.
 - Pohon tampil 0,3 detik setelah layarnya dibuka. Seluruh pohon digambar 60 kali per detik di laptop pemilik, tanpa game terbuka. Saat diam tidak ada yang digambar.
+- Aplikasi hasil paket dicoba dengan salinan data pemilik: arah siap 3,9 detik setelah layarnya dibuka, tepat setelah aplikasi menyala. Mencatat 1 poin, lalu satu langkah penuh (DPS 177 menjadi 251), lalu Batalkan dua kali mengembalikan semuanya. Pohonnya menambah sekitar 50 sampai 70 MB memori.
 
 ## Belum terbukti
 
