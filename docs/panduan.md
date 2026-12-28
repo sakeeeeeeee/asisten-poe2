@@ -294,4 +294,6 @@ Item dinilai apa adanya: quality tidak dinaikkan, dan rune dari item lama tidak 
 | Build ditolak karena passive tree patch lama | Build itu dibuat untuk patch sebelumnya. Cari versinya yang sudah diperbarui |
 | "Perubahan terakhir tidak bisa disimpan" | Kosongkan ruang di disk sebelum menutup aplikasi |
 
+Masalahnya tidak ada di daftar ini? Klik **Periksa aplikasi** di kolom karakter, lalu **Salin laporan**, dan tempel isinya di [laporan masalah](https://github.com/sakeeeeeeee/asisten-poe2/issues/new/choose). Laporannya tidak memuat nama karakter atau folder.
+
 Datamu ada di `%APPDATA%\Asisten PoE2`. Menghapus folder itu mengembalikan aplikasi seperti baru.

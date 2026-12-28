@@ -1,0 +1,35 @@
+name: Laporan masalah
+description: Ada yang tidak jalan, atau angkanya tidak cocok
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Halaman ini publik. Jangan menulis nama karakter, email, atau kode build yang tidak mau kamu bagikan.
+  - type: textarea
+    id: masalah
+    attributes:
+      label: Apa yang terjadi?
+      description: Apa yang kamu lakukan, apa yang muncul, dan apa yang kamu harapkan.
+    validations:
+      required: true
+  - type: textarea
+    id: laporan
+    attributes:
+      label: Isi "Salin laporan"
+      description: Di aplikasi, klik Periksa aplikasi di kolom karakter, lalu Salin laporan. Isinya versi aplikasi, versi Windows, dan apa yang jalan. Tidak ada nama karakter atau folder.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: item
+    attributes:
+      label: Teks item
+      description: Kalau masalahnya soal satu item, tempel teks yang kamu salin dari game.
+      render: text
+  - type: dropdown
+    id: layar
+    attributes:
+      label: Mode layar game
+      description: Hanya untuk masalah Putusan kilat.
+      options: ["Windowed Fullscreen", "Windowed", "Fullscreen", "Tidak tahu"]

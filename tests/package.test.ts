@@ -29,7 +29,7 @@ describe("paket untuk pemain", { skip }, () => {
   test("berisi semua yang dibutuhkan dan tidak lebih", async () => {
     const files = (await readdir(folder, { recursive: true })).map((name) => name.replaceAll("\\", "/"));
     for (const name of [
-      "Asisten PoE2.exe", "BACA DULU.txt", "LICENSE", "LICENSES.chromium.html", "resources/app/main.js", "resources/app/preload.cjs",
+      "Asisten PoE2.exe", "BACA DULU.txt", "LISENSI.txt", "LICENSE", "LICENSES.chromium.html", "resources/app/main.js", "resources/app/preload.cjs",
       "resources/app/ui/index.html", "resources/app/engine/pobhost.exe", "resources/app/engine/lua/bridge.lua",
       "resources/app/engine/lua/craft.lua", "resources/app/engine/lua/lookup.lua", "resources/app/engine/lua/trade.lua", "resources/app/engine/lua/levelup.lua", "resources/app/engine/lua/flasks.lua", "resources/app/claude/asisten-poe2.mcpb", "resources/app/icon.ico", "resources/app/LICENSES.txt",
       "resources/app/engine/vendor/LICENSE.md", "resources/app/engine/reference.xml",
@@ -39,7 +39,7 @@ describe("paket untuk pemain", { skip }, () => {
     assert.deepEqual(files.filter((name) => /node_modules|\.test\.|\.dev|\.superpowers|\.ts$|state\.json/.test(name)), []);
 
     // Nothing of the player who made the zip.
-    const own = files.filter((name) => !name.startsWith("resources/app/engine/pob/")).filter((name) => /^(BACA DULU\.txt|resources\/app\/.*\.(js|cjs|json|lua|xml|html|css))$/.test(name));
+    const own = files.filter((name) => !name.startsWith("resources/app/engine/pob/")).filter((name) => /^(BACA DULU\.txt|LISENSI\.txt|resources\/app\/.*\.(js|cjs|json|lua|xml|html|css))$/.test(name));
     for (const name of own) {
       const text = await readFile(join(folder, name), "utf8");
       assert.doesNotMatch(text, /strongest|C:\\+Users|C:\/Users|@gmail/i, name);

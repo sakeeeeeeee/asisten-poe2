@@ -33,12 +33,19 @@ Panduan lengkapnya ada di [docs/panduan.md](docs/panduan.md).
 
 ## Memasang
 
-1. Ekstrak `asisten-poe2.zip`, lalu buka `Asisten PoE2.exe`. Zip-nya dibuat dari kode ini dengan `npm run package`.
-2. Buat karaktermu di layar pertama, atau impor lewat [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest) kalau karaktermu sudah jauh.
+Butuh Windows 64-bit.
+
+1. Unduh `asisten-poe2.zip` dari [halaman Releases](https://github.com/sakeeeeeeee/asisten-poe2/releases).
+2. Klik kanan zip-nya, pilih **Extract All**, lalu buka `Asisten PoE2.exe` di folder hasilnya.
+3. Buat karaktermu di layar pertama, atau impor lewat [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest) kalau karaktermu sudah jauh.
 
 PoB tidak wajib dipasang: mesin hitungnya sudah ada di dalam aplikasi. Karakter tidak bisa diambil langsung dari akun, karena Grinding Gear Games [sedang tidak menerima pendaftaran aplikasi baru](https://www.pathofexile.com/developer/docs) (dicek 28 Des 2026).
 
-Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat pertama dibuka.
+Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan "Windows protected your PC" saat pertama dibuka. Kalau mau lanjut, klik **More info**, lalu **Run anyway**. Kalau antivirus menahannya, jangan matikan pengamannya: laporkan saja.
+
+**Versi ini pra-rilis.** Hitungannya sudah dicocokkan dengan PoB, tapi Putusan kilat, Catat otomatis, filter loot, dan berkas `.build` belum dicoba di dalam game sungguhan. Yang masih harus dicoba ada di [docs/uji-di-game.md](docs/uji-di-game.md).
+
+Ada yang tidak jalan? Klik **Periksa aplikasi**, lalu **Salin laporan**, dan tempel isinya di [laporan masalah](https://github.com/sakeeeeeeee/asisten-poe2/issues/new/choose).
 
 ## Yang tidak dilakukan
 
@@ -81,4 +88,4 @@ npm start
 
 ## Lisensi
 
-Pemilik belum memilih lisensi untuk kode di repositori ini. Path of Building memakai lisensi MIT. Kodenya tidak ada di repositori ini, tapi ikut di dalam zip untuk pemain bersama lisensinya, di `resources/app/engine/pob/LICENSE.md`. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`.
+Kode di repositori ini memakai [lisensi MIT](LICENSE). Path of Building juga MIT. Di repositori ini hanya ada satu berkas darinya, di [engine/vendor/](engine/vendor/) bersama lisensinya. Selebihnya ikut di dalam zip untuk pemain, dengan lisensinya di `resources/app/engine/pob/LICENSE.md`. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`.

@@ -9,6 +9,7 @@
 ### Berubah
 
 - Rak dinilai dengan hitungan cepat juga, jadi mesinnya bebas lebih cepat setelah aplikasi dibuka dan setelah karaktermu berubah.
+- Kodenya sekarang memakai lisensi MIT, dan aplikasinya bisa diunduh dari halaman Releases. Ini pra-rilis pertama.
 
 ## 0.16.1 (29 Des 2026)
 

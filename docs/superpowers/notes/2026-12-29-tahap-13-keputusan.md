@@ -52,6 +52,16 @@ Disetujui pemilik di chat ("lanjut dulu aja men").
 - **Rak dinilai dengan hitungan cepat**, tanpa dipastikan hitungan penuh, karena 604 item acak tidak pernah berbeda. Dengan data pemilik mesin bebas 4,6 detik setelah aplikasi siap, dulu 7,1, dan nilai ketujuh itemnya sama persis.
 - Di atas jendela tiruan dengan salinan data pemilik: Rak bertambah dari 7 ke 8, dengan dua kali baca untuk dua tekanan.
 
+## Pra-rilis pertama (0.17.0)
+
+Disetujui pemilik di chat pada 29 Des 2026 ("boleh men, lakukan apa yang bisa kamu lakukan dan aku akan ikut saran mu").
+
+- **Lisensi MIT** atas nama akun GitHub pemilik, sama seperti PoB. Di dalam zip namanya `LISENSI.txt`, karena `LICENSE` di folder itu milik Electron.
+- **Pra-rilis, bukan rilis biasa**, karena yang di bawah "Belum terbukti" belum dicoba di game, dan aplikasinya baru jalan di satu laptop. Dinaikkan menjadi rilis biasa setelah pemilik mengujinya.
+- **Putusan kilat tetap mati secara bawaan.** Bahwa ia sesuai aturan GGG adalah pembacaan kami atas dokumennya, bukan persetujuan mereka. Halaman rilisnya mengatakan itu.
+- **Laporan masalah** lewat formulir di GitHub, dengan isi "Salin laporan" yang tidak memuat nama karakter atau folder.
+- Zip-nya diperiksa sebelum terbit: tidak ada data pemilik, Microsoft Defender tidak menemukan ancaman, dan path terpanjangnya 142 huruf (batas Windows 260).
+
 ## Terbukti
 
 - Pemain baru tanpa PoB, tanpa game, dan tanpa data: semua layar terbuka tanpa galat, di lebar 1100 dan 480.
@@ -60,10 +70,11 @@ Disetujui pemilik di chat ("lanjut dulu aja men").
 
 ## Belum terbukti
 
-Semuanya butuh game terbuka. Langkahnya di `docs/uji-di-game.md`.
+Semuanya butuh game terbuka, kecuali yang terakhir. Langkahnya di `docs/uji-di-game.md`.
 
 - Filter loot dimuat game tanpa ditolak.
 - Putusan kilat di atas game, dan Catat otomatis selama game berjalan.
 - Passive tree saat game terbuka, dan berkas `.build` di build planner game.
 - Seberapa dekat "boss biasa" PoB dengan boss di campaign.
 - Gear, support, dan level gem yang dicatat di aplikasi dibanding impor baru, Ice Strike level 6, dan pembelian pertama di level 25.
+- Aplikasinya di laptop lain.

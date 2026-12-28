@@ -87,6 +87,19 @@ YANG DILAKUKAN APLIKASI INI
      aplikasi, aplikasi memakai salinannya (sekitar 200 MB di folder itu).
 
 
+KALAU ADA MASALAH
+   Di kolom karakter, klik "Periksa aplikasi", lalu "Salin laporan". Kirim
+   isinya lewat:
+   https://github.com/sakeeeeeeee/asisten-poe2/issues
+
+
+LISENSI
+   Aplikasi ini memakai lisensi MIT, isinya di LISENSI.txt. Path of Building
+   dan pustaka lain punya lisensinya sendiri: LICENSE dan
+   LICENSES.chromium.html di folder ini, lalu resources\app\LICENSES.txt dan
+   resources\app\engine\pob\LICENSE.md.
+
+
 MENGGANTI KE VERSI BARU
    Tutup aplikasinya, hapus folder yang lama, lalu ekstrak zip yang baru.
    Datamu tidak hilang, karena disimpan di folder lain.

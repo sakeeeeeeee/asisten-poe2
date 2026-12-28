@@ -33,8 +33,10 @@ const [made] = await packager({
 const folder = join(OUT, NAME);
 await rename(made, folder);
 await bundlePob(join(ROOT, ".dev/pob-installed"), join(folder, "resources/app/engine/pob"));
-const readme = await readFile(join(ROOT, "packaging/BACA DULU APLIKASI.txt"), "utf8");
-await writeFile(join(folder, "BACA DULU.txt"), readme.replace(/\r?\n/g, "\r\n"));
+// LICENSE in that folder is the one of Electron.
+for (const [from, to] of [["packaging/BACA DULU APLIKASI.txt", "BACA DULU.txt"], ["LICENSE", "LISENSI.txt"]]) {
+  await writeFile(join(folder, to), (await readFile(join(ROOT, from), "utf8")).replace(/\r?\n/g, "\r\n"));
+}
 
 const target = join(DIST, "asisten-poe2.zip");
 await zip(target, OUT, [NAME]);
