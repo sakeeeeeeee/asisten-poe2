@@ -431,6 +431,17 @@ local function panelDps(build, isFull)
 end
 
 -- choice: the skill to calculate for, or nil for the one in the file.
+-- The passives that took a point.
+local function listTaken(build)
+	local taken = setmetatable({}, { __jsontype = "array" })
+	for id, node in pairsSortByKey(build.spec.allocNodes) do
+		if node.type ~= "ClassStart" and node.type ~= "AscendClassStart" and not node.isFreeAllocate and not node.isQuestReward then
+			table.insert(taken, id)
+		end
+	end
+	return taken
+end
+
 function api.loadBuild(xml, choice, enemy)
 	loaded = nil
 	local saved = api.savedStats(xml)
@@ -475,6 +486,7 @@ function api.loadBuild(xml, choice, enemy)
 		slots = listSlots(build),
 		hasMovementSpeed = hasMovementSpeed(build),
 		passivePoints = (build.spec:CountAllocNodes()),
+		passives = listTaken(build),
 		gems = listSupports(build),
 		league = build.importTab and build.importTab.lastLeague or json.null,
 		realm = build.importTab and build.importTab.lastRealm or json.null,
@@ -1004,6 +1016,7 @@ dofile(directory .. "/trade.lua")(api, core)
 dofile(directory .. "/levelup.lua")(api, core)
 dofile(directory .. "/flasks.lua")(api, core)
 dofile(directory .. "/edit.lua")(api, core)
+dofile(directory .. "/tree.lua")(api, core)
 dofile(directory .. "/transfer.lua")(api, core)
 
 return api

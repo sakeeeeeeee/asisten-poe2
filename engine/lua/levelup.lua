@@ -268,6 +268,22 @@ return function(api, core)
 		return build.calcsTab:GetMiscCalculator()({ addNodes = nodes }, isFull)
 	end
 
+	-- ids: any passives, which the caller has found a way to.
+	local function outputWithNodes(build, isFull, ids)
+		local nodes = {}
+		for _, id in ipairs(ids) do
+			local node = build.spec.nodes[id]
+			if not node or node.alloc or node.type == "ClassStart" or node.type == "AscendClassStart" then
+				error("no such passive: " .. tostring(id), 0)
+			end
+			nodes[node] = true
+		end
+		if not next(nodes) then
+			error("no passives", 0)
+		end
+		return build.calcsTab:GetMiscCalculator()({ addNodes = nodes }, isFull)
+	end
+
 	local function outputWithout(build, isFull, id)
 		local node = build.spec.nodes[id]
 		if not node or not canRefund(node) then
@@ -347,6 +363,8 @@ return function(api, core)
 		local output
 		if trial.passive then
 			output = outputWithPassive(build, loaded.isFull, trial.passive)
+		elseif trial.nodes then
+			output = outputWithNodes(build, loaded.isFull, trial.nodes)
 		elseif trial.refund then
 			output = outputWithout(build, loaded.isFull, trial.refund)
 		elseif trial.gemLevel then
@@ -362,6 +380,8 @@ return function(api, core)
 			resistCaps = { before = before.resistCaps, after = after.resistCaps },
 			unmet = newlyLacking(before.unmet, after.unmet),
 			skillBlocked = json.null,
+			-- What PoB calls the effective hit pool: with everything that keeps hits away.
+			ehp = { before = main.TotalEHP or 0, after = output.TotalEHP or 0 },
 			mana = main.ManaCost and output.ManaCost and { before = main.ManaCost, after = output.ManaCost } or json.null,
 		}
 	end

@@ -45,6 +45,16 @@ return function(api, core)
 		end
 	end
 
+	-- ids: a way that the app has found, one after the other.
+	local function takeAll(build, ids, attribute)
+		if not ids[1] then
+			refuse("no passives")
+		end
+		for _, id in ipairs(ids) do
+			take(build, id, attribute)
+		end
+	end
+
 	-- With everything that is only connected through it.
 	local function refund(build, id)
 		local spec, node = build.spec, nodeOf(build, id)
@@ -257,6 +267,8 @@ return function(api, core)
 			setAct(build, change.act)
 		elseif change.take then
 			take(build, change.take, change.attribute, change.option)
+		elseif change.takeAll then
+			takeAll(build, change.takeAll, change.attribute)
 		elseif change.ascendancy then
 			setAscendancy(build, change.ascendancy)
 		elseif change.addSkill then

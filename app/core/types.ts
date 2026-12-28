@@ -50,6 +50,8 @@ export type BuildInfo = {
   /** Whether the boots have movement speed, which does not count in the value of an item. */
   hasMovementSpeed: boolean;
   passivePoints: number;
+  /** The passives that took a point, by their number in the tree. */
+  passives: number[];
   /** The support gems of the main skill. */
   gems: string[];
   /** Of the character that was imported from the player's account, or null. */
@@ -460,9 +462,9 @@ export type SkillGem = {
   next: { level: number; needs: number } | null;
 };
 
-/** With a passive and those on the way to it, without one and those behind it, with other support gems for the
+/** With a passive and those on the way to it, with exactly these `nodes`, without one and those behind it, with other support gems for the
  * main skill, or with the gem of the main skill at a higher level. */
-export type LevelUpTrial = { passive?: number; refund?: number; remove?: number; add?: string; gemLevel?: number };
+export type LevelUpTrial = { passive?: number; nodes?: number[]; refund?: number; remove?: number; add?: string; gemLevel?: number };
 export const SUPPORT_TIERS = [1, 2, 3, 4, 5] as const;
 
 /** What one step is worth, in percent like for an item. */
@@ -510,8 +512,45 @@ export type LevelUpPlan = {
 
 export type LevelUpAnswer = { ok: true; plan: LevelUpPlan } | { ok: false; message: string };
 
-/** mana: what the main skill costs, or null. */
-export type LevelUpNumbers = Omit<TrialNumbers, "weapon"> & { mana: { before: number; after: number } | null };
+/** mana: what the main skill costs, or null. ehp: PoB's effective hit pool, which also knows evasion and block. */
+export type LevelUpNumbers = Omit<TrialNumbers, "weapon"> & { mana: { before: number; after: number } | null; ehp: { before: number; after: number } };
+
+// ---- The passive tree ------------------------------------------------------------
+
+export type TreeNode = {
+  id: number;
+  /** In PoB's measure: the tree is about 25,000 wide, and what a passive is drawn with about 60. */
+  x: number;
+  y: number;
+  kind: "Normal" | "Notable" | "Keystone" | "Socket" | "ClassStart" | "AscendClassStart";
+  name: string;
+  stats: string[];
+  /** Those of `stats` that PoB does not fully understand. */
+  uncounted?: string[];
+  /** The ascendancy that it belongs to. */
+  ascendancy?: string;
+  /** What it is connected to, each connection only at one of its ends. */
+  links: number[];
+  /** The player chooses an attribute for it. */
+  isAttribute?: boolean;
+  /** Cannot be taken by this character now. */
+  isClosed?: boolean;
+};
+
+/** cx, cy, r: the circle that a curved one follows. */
+export type TreeLine = { a: number; b: number; cx?: number; cy?: number; r?: number };
+
+export type PassiveTree = {
+  className: string;
+  /** "None" before the player has one. */
+  ascendancy: string;
+  start: number;
+  ascendancyStart: number | null;
+  nodes: TreeNode[];
+  lines: TreeLine[];
+  /** set: the weapon set that it is for, or 0. */
+  taken: { id: number; set: number }[];
+};
 
 // ---- Changes that the player made ----------------------------------------------
 
@@ -527,6 +566,8 @@ export type BuildChange = {
   /** 1 to 6, or 7 for the end of the game: what is taken off the resistances. */
   act?: number;
   take?: number; attribute?: Attribute;
+  /** A way through the tree, one after the other. `attribute` is for those that let the player choose. */
+  takeAll?: number[];
   /** From 1: which form a reward of a quest has, when there are more. */
   option?: number;
   refund?: number;

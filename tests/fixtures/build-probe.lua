@@ -51,6 +51,17 @@ function methods.allocateSocket()
 	return { xml = save(build), node = best.id }
 end
 
+-- How many points every passive takes, as PoB found it.
+function methods.pathDistances()
+	local distances = {}
+	for id, node in pairs(main.modes["BUILD"].spec.nodes) do
+		if not node.alloc and node.path and node.pathDist and node.pathDist < 1000 and not node.ascendancyName and not node.isOnlyWeaponSet and node.type ~= "OnlyImage" and node.type ~= "Mastery" then
+			distances[tostring(id)] = node.pathDist
+		end
+	end
+	return distances
+end
+
 -- Puts a code in the box for it in PoB, and returns what PoB makes of it.
 function methods.readCodeInPob(params)
 	local importTab = main.modes["BUILD"].importTab
