@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import electron from "electron";
-import { _electron } from "playwright-core";
+import { _electron, type Page } from "playwright-core";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
@@ -165,7 +165,9 @@ try {
   // The opening moves, and now there is a name to carve.
   await app.close();
   app = await launch();
-  const opening = await app.firstWindow();
+  // The box above the game is still on, and it can be the first window.
+  const isMain = (one: Page) => one.url().endsWith("index.html");
+  const opening = app.windows().find(isMain) ?? (await app.waitForEvent("window", { predicate: async (one) => (await one.waitForURL(/\.html$/), isMain(one)) }));
   await opening.setViewportSize({ width, height: 700 });
   await opening.locator(".opening[data-tree=lit]").waitFor();
   await opening.waitForTimeout(1300);

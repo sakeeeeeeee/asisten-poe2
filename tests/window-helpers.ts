@@ -32,7 +32,9 @@ export function useJendela(program: { executablePath: string; args: string[] } =
       args: [...program.args, ...switches, "--hidden", `--data-dir=${k.dataDir}`, `--app-data=${k.appData}`, `--documents=${k.documents}`],
     });
     terbuka.push(app);
-    const page = await app.firstWindow();
+    // With Putusan kilat on, the box above the game can be the first window.
+    const isMain = (one: Page) => one.url().endsWith("index.html");
+    const page = app.windows().find(isMain) ?? (await app.waitForEvent("window", { predicate: async (one) => (await one.waitForURL(/\.html$/), isMain(one)) }));
     // Movement has a test of its own.
     await page.emulateMedia({ reducedMotion: "reduce" });
     page.setDefaultTimeout(15_000);
