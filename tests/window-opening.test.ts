@@ -158,6 +158,24 @@ test("tanpa WebGL: gambar diam dengan nama biasa, lalu aplikasinya terbuka", asy
   await page.getByRole("heading", { name: "monk" }).waitFor();
 });
 
+test("apa pun yang gagal di loading, aplikasinya tetap terbuka", async () => {
+  const jendela = await siap(kuat);
+  const { page } = jendela;
+  // No canvas at all, and then something that nobody thought of.
+  await page.addInitScript(() => void (HTMLCanvasElement.prototype.getContext = () => null));
+  const tahap = await ulangi(jendela);
+  await page.locator(".opening .plain-name", { hasText: "monk" }).waitFor();
+  await tahap.semuaSiap();
+  assert.ok(await tahap.lama() < 1300);
+  await page.getByRole("heading", { name: "monk" }).waitFor();
+  await page.addInitScript(() => void (HTMLCanvasElement.prototype.getContext = () => { throw new Error("tidak terduga"); }));
+  const lagi = await ulangi(jendela);
+  await page.locator(".opening").waitFor();
+  await lagi.semuaSiap();
+  assert.ok(await lagi.lama() < 1300);
+  await page.getByRole("heading", { name: "monk" }).waitFor();
+});
+
 test("tanpa gerakan: terbuka begitu siap", async () => {
   const jendela = await siap(kuat);
   const { page } = jendela;

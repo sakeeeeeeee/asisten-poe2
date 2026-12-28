@@ -34,13 +34,17 @@ export function Opening({ view, onReveal, onDone }: OpeningProps) {
 
   useEffect(() => {
     if (!isKnown) return;
-    show.current = makeShow(root.current!, name.current);
-    return () => show.current!.stop();
+    try {
+      show.current = makeShow(root.current!, name.current);
+    } catch {
+      // It is only for the eye: the app opens without it.
+    }
+    return () => show.current?.stop();
   }, [isKnown]);
 
   useEffect(() => {
     if (!isKnown) return;
-    show.current!.reach(stage);
+    show.current?.reach(stage);
     if (stage < 2) return;
     let isOver = false;
     const end = () => {
@@ -48,14 +52,14 @@ export function Opening({ view, onReveal, onDone }: OpeningProps) {
       isOver = true;
       removeEventListener("keydown", end);
       removeEventListener("pointerdown", end);
-      show.current!.stop();
+      show.current?.stop();
       onReveal();
       onDone();
     };
     // Whoever does not want to wait for it.
     addEventListener("keydown", end);
     addEventListener("pointerdown", end);
-    void show.current!.finish(onReveal).then(end, end);
+    void Promise.resolve(show.current?.finish(onReveal)).then(end, end);
   }, [stage, isKnown]);
 
   return (
@@ -99,7 +103,9 @@ function makeShow(root: HTMLDivElement, name: string) {
     const [pictures] = await Promise.all([readPictures(), document.fonts.load(`800 100px ${NAME_FONT}`, name)]);
     if (isStopped) return;
     tree = makeTree(canvas, pictures, name);
-    if (!tree) return keepStill(pictures.lit);
+    if (!tree) keepStill(pictures.lit);
+    for (const picture of Object.values(pictures)) picture.close();
+    if (!tree) return;
     canvas.addEventListener("webglcontextlost", () => void (isStopped || keepStill()));
     root.dataset.tree = "lit";
     root.dataset.width = tree.letters.width.toFixed(3);

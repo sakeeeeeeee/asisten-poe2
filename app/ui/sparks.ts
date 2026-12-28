@@ -10,7 +10,7 @@ const PER_SECOND = 26;
 const MOST = 170;
 
 export function makeSparks(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("2d")!;
+  const context = canvas.getContext("2d");
   let all: Spark[] = [];
   let source: (() => Point | null) | null = null;
   let frame = 0;
@@ -20,13 +20,14 @@ export function makeSparks(canvas: HTMLCanvasElement) {
     const life = 1.2 + Math.random() * 2;
     all.push({ x, y, vx: (Math.random() - 0.5) * 16, vy: -up * (0.4 + Math.random()), weight: -5, left: life, life, size: 0.6 + Math.random() * 1.2, bright: 0.4 + Math.random() * 0.6, phase: Math.random() * 9, ...more });
   };
-  const dot = (x: number, y: number, size: number, color: string) => {
+  const dot = (context: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) => {
     context.fillStyle = color;
     context.beginPath();
     context.arc(x, y, size, 0, 7);
     context.fill();
   };
   const step = (now: number) => {
+    if (!context) return;
     const seconds = Math.min(1, (now - last) / 1000);
     last = now;
     const k = fitCanvas(canvas);
@@ -44,12 +45,12 @@ export function makeSparks(canvas: HTMLCanvasElement) {
       spark.y += spark.vy * seconds;
       const young = spark.left / spark.life;
       const light = Math.sin(Math.PI * Math.min(1, young * 1.02)) ** 0.7 * spark.bright;
-      dot(spark.x, spark.y, spark.size, `rgba(255, ${Math.round(150 + 85 * young)}, ${Math.round(50 + 110 * young)}, ${light})`);
-      dot(spark.x, spark.y, spark.size * 4, `rgba(255, 150, 40, ${light * 0.16})`);
+      dot(context, spark.x, spark.y, spark.size, `rgba(255, ${Math.round(150 + 85 * young)}, ${Math.round(50 + 110 * young)}, ${light})`);
+      dot(context, spark.x, spark.y, spark.size * 4, `rgba(255, 150, 40, ${light * 0.16})`);
     }
   };
   const go = () => {
-    if (frame) return;
+    if (frame || !context) return;
     last = performance.now();
     frame = requestAnimationFrame(step);
   };

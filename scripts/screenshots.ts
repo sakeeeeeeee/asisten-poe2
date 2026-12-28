@@ -28,18 +28,20 @@ const base = pakai(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet"
 const at = (level: number, life: number) => denganMod(base, `+${life} to maximum Life`).replace('level="60"', `level="${level}"`);
 const save = (xml: string) => writeFile(join(builds, "Contoh.xml"), xml);
 
-const app = await _electron.launch({
+const launch = () => _electron.launch({
   executablePath: electron as unknown as string,
   args: [join(ROOT, "app/dist"), "--hidden", `--data-dir=${dataDir}`, `--app-data=${appData}`, `--documents=${documents}`, `--pob=${POB}`],
 });
+let app = await launch();
 try {
   const page = await app.firstWindow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width, height: 800 });
   await page.locator("main[data-ready=true]").waitFor();
   const shoot = async (name: string) => {
     await page.waitForTimeout(150);
     // As high as the page is, so that nothing falls off.
-    const height = Math.max(600, Math.min(3000, await page.evaluate(() => Math.ceil((document.querySelector("main") as HTMLElement).scrollHeight))));
+    const height = Math.max(600, Math.min(3000, await page.evaluate(() => Math.max(...[...document.querySelectorAll(".page, html")].map((el) => el.scrollHeight)))));
     await page.setViewportSize({ width, height });
     await page.screenshot({ path: join(out, `${name}.png`) });
     await page.setViewportSize({ width, height: 800 });
@@ -108,6 +110,16 @@ try {
   await shoot("beli");
   await tab("Tanya Claude");
   await shoot("tanya-claude");
+
+  // The opening moves, and now there is a name to carve.
+  await app.close();
+  app = await launch();
+  const opening = await app.firstWindow();
+  await opening.setViewportSize({ width, height: 700 });
+  await opening.locator(".opening[data-tree=lit]").waitFor();
+  await opening.waitForTimeout(1300);
+  await opening.screenshot({ path: join(out, "loading.jpg"), type: "jpeg", quality: 86 });
+  console.log("loading");
 } finally {
   await app.close();
   await rm(home, { recursive: true, force: true, maxRetries: 5 });
