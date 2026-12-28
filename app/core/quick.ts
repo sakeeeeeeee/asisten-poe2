@@ -24,9 +24,6 @@ export type QuickBox =
   }
   | { kind: "note"; name: string | null; text: string };
 
-/** The box is read in a glance, during the game. The rest is in Cek item. */
-const REASONS = 2;
-
 export function quickBox(answer: CheckAnswer, text: string): QuickBox {
   if (!answer.ok) return { kind: "note", name: itemName(text), text: answer.message };
   const { itemName: name, rarity, slots: [best], noSlot } = answer.verdict;
@@ -34,7 +31,8 @@ export function quickBox(answer: CheckAnswer, text: string): QuickBox {
   return {
     kind: "verdict", verdict: best.verdict, stamp: verdictText(best), gain: hasScore(best) ? percent(best.score) : null, isLoss: best.score < 0,
     name, rarity, where: `${best.slot}, ${best.replaces ? `mengganti ${best.replaces}` : "masih kosong"}`,
-    reasons: best.reasons.slice(0, REASONS), hasNotes: best.notes.length > 0,
+    // All of them: the one that goes down is often the last.
+    reasons: best.reasons, hasNotes: best.notes.length > 0,
   };
 }
 

@@ -14,10 +14,10 @@ const slot = (more: Partial<SlotVerdict> = {}): SlotVerdict => ({
 const jawaban = (slots: SlotVerdict[], noSlot: string | null = null): CheckAnswer =>
   ({ ok: true, verdict: { itemName: "Cinder Coil, Iron Ring", rarity: "RARE", slots, noSlot }, result: { slots: [] } as any });
 
-test("kotak menampilkan slot terbaik dengan dua alasan", () => {
+test("kotak menampilkan slot terbaik dengan semua alasannya, juga yang turun", () => {
   assert.deepEqual(quickBox(jawaban([slot(), slot({ slot: "Ring 2", score: 1 })]), ringFire30), {
     kind: "verdict", verdict: "PAKAI", stamp: "PAKAI", gain: "+5,8%", isLoss: false, name: "Cinder Coil, Iron Ring", rarity: "RARE",
-    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30"], hasNotes: false,
+    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], hasNotes: false,
   });
 });
 

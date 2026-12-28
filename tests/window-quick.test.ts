@@ -74,7 +74,7 @@ test("mati dulu, dijelaskan, lalu putusan muncul setelah Ctrl+C di game dan item
   await layar.locator(".stamp").waitFor();
   const isi = await layar.locator("body").innerText();
   assert.match(isi, /^(PAKAI|TERGANTUNG|LEWATI)\s+[+−]\d+,\d%\s+Cinder Coil Iron Ring\s+Ring [12], mengganti .+/);
-  assert.ok((await layar.getByRole("listitem").count()) <= 2);
+  const alasan = await layar.getByRole("listitem").allInnerTexts();
   assert.equal(await dibaca(jendela), 1);
   // The window of the player stays where it was, until the player comes to it.
   assert.equal(await kotak(page).inputValue(), "");
@@ -86,6 +86,7 @@ test("mati dulu, dijelaskan, lalu putusan muncul setelah Ctrl+C di game dan item
   await putusan(page).waitFor();
   assert.equal((await putusan(page).innerText()).trim(), cap);
   assert.ok((await page.getByTestId("nilai").innerText()).endsWith(nilai));
+  assert.deepEqual(await page.getByTestId("alasan").getByRole("listitem").allInnerTexts(), alasan);
   assert.match(await kotak(page).inputValue(), /Cinder Coil/);
   assert.equal(await dibaca(jendela), 1);
 });
@@ -143,7 +144,7 @@ test("catatan disebut, dan isi yang panjang tetap di dalam jendelanya", async ()
     const box = BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Putusan kilat")!;
     box.webContents.send("box", { place: "top", stays: 60_000, box: {
       kind: "verdict", verdict: "SIMPAN", stamp: "SIMPAN sampai level 100", gain: "+1.234,5%", isLoss: false, name: "Corpsewade of the Unbroken Circle, Runeforged Expert Waxed Footwraps", rarity: "RARE",
-      where: "Body Armour, mengganti Morbid Shelter, Expert Hexer's Robe", reasons: [panjang, panjang], hasNotes: true } });
+      where: "Body Armour, mengganti Morbid Shelter, Expert Hexer's Robe", reasons: [panjang, `${panjang}.`, `${panjang}!`], hasNotes: true } });
   }, panjang);
   await layar.getByText("SIMPAN sampai level 100").waitFor();
   assert.deepEqual(await muat(), [], "isi terpanjang");
