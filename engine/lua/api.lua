@@ -849,7 +849,19 @@ local function socketsFor(build, item)
 	return { unpack(sockets, 1, MOST_SOCKETS) }, math.max(0, #sockets - MOST_SOCKETS)
 end
 
-function api.compareItem(text, isMatched)
+-- Whether PoB's fast calculator is enough for this item in this slot. It only replaces the item: gear that comes off next to
+-- it, skills that it grants, and jewels that change passives around them need the item to be really worn.
+local function isPlain(slotName, item, worn)
+	for _, one in ipairs({ item, worn }) do
+		if #(one.grantedSkills or {}) > 0 or one.jewelRadiusIndex or one.jewelData and one.jewelData.radiusIndex then
+			return false
+		end
+	end
+	return not slotName:match("^Weapon") or worn ~= nil and worn.base.type == item.base.type
+end
+
+-- isQuick: at once, with PoB's fast calculator. Returns nil when that is not sure to be right.
+function api.compareItem(text, isMatched, isQuick)
 	if not loaded then
 		error({ code = "no_build", message = "load a build first" })
 	end
@@ -865,11 +877,22 @@ function api.compareItem(text, isMatched)
 		local worn = itemsTab.items[itemsTab.slots[slotName].selItemId]
 		local replaces, unreadOld = worn and worn.name or json.null, worn and unreadLines(worn) or {}
 		local added
-		local result = tryOn(slotName, function(build)
+		local function makeItem(build)
 			local candidate = parseItem(text)
 			added = isMatched and matchWorn(build, candidate, worn)
 			return candidate
-		end)
+		end
+		local result
+		if not isQuick then
+			result = tryOn(slotName, makeItem)
+		elseif isPlain(slotName, item, worn) then
+			local candidate = makeItem(loaded.build)
+			local before = describe(loaded.build, loaded.isFull)
+			result = compare(loaded.build, candidate, slotName, before, core.calculate(loaded, candidate, slotName, before, true))
+			result.alsoRemoves = {}
+		else
+			return nil
+		end
 		result.slot = place.label
 		result.replaces = replaces
 		result.unreadOld = unreadOld
@@ -916,7 +939,7 @@ function api.methods.compareItem(params)
 	if type(params.text) ~= "string" then
 		error({ code = "bad_request", message = "text must be a string" })
 	end
-	return api.compareItem(params.text, params.matchWorn == true)
+	return api.compareItem(params.text, params.matchWorn == true, params.quick == true) or json.null
 end
 
 -- The names of everything that goes into a socket, and of all essences, for the list of resources.

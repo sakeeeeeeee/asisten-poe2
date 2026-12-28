@@ -442,10 +442,11 @@ return function(api, core)
 
 	-- ---- Trying -------------------------------------------------------------------
 
-	-- What the character is like with this item in the slot, according to PoB's fast calculator.
-	local function calculate(loaded, item, slotName, before)
+	-- What the character is like with this item in the slot, according to PoB's fast calculator. withFull: with Full DPS too,
+	-- which takes longer, also when it is not what the app shows.
+	local function calculate(loaded, item, slotName, before, withFull)
 		local calcFunc = loaded.build.calcsTab:GetMiscCalculator()
-		local output = calcFunc({ repSlotName = slotName, repItem = item }, loaded.isFull)
+		local output = calcFunc({ repSlotName = slotName, repItem = item }, loaded.isFull or withFull)
 		local after = core.describeOutput(loaded.build, output, { [slotName] = item })
 		after.dps = core.quickDps(output, before.dps)
 		if after.dps.value == 0 and before.dps.value ~= 0 and before.dps.value ~= json.null then
@@ -453,6 +454,7 @@ return function(api, core)
 		end
 		return after
 	end
+	core.calculate = calculate
 
 	local function try(trial, isExact)
 		local item, slotName, loaded = findTarget(trial.target)
