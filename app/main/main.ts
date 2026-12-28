@@ -2,6 +2,7 @@
 // player comes to the window, and keeps everything else out.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
+import { release } from "node:os";
 import { basename, dirname, join, parse } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, type Rectangle, screen, session, shell } from "electron";
@@ -9,6 +10,7 @@ import { Assistant } from "../assistant.ts";
 import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
 import { AppError } from "../core/errors.ts";
+import { type Health, listChecks, writeReport } from "../core/health.ts";
 import { clipboardItem } from "../core/item-text.ts";
 import { messageFor } from "../core/messages.ts";
 import { QUICK_PLACES, type QuickChoice } from "../core/quick.ts";
@@ -213,6 +215,9 @@ function answerScreens(assistant: Assistant): void {
     return view;
   });
   answer("showQuickPlace", () => quick!.showPlace());
+  const health = (): Health => ({ quick: quick!.health, ...assistant.health });
+  answer("health", health);
+  answer("copyReport", () => clipboard.writeText(writeReport(listChecks(assistant.view.pob, health()), app.getVersion(), `Windows ${release()}`)));
   answer("choosePobFolder", async () => {
     const { filePaths } = await dialog.showOpenDialog(window!, { title: "Pilih folder Path of Building (PoE2)", properties: ["openDirectory"] });
     if (filePaths[0]) await assistant.setPobDir(filePaths[0]);

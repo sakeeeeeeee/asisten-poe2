@@ -30,6 +30,10 @@ export class Logbook {
     return this.#file?.events ?? [];
   }
 
+  get writtenAt(): number | null {
+    return this.#file?.writtenAt ?? null;
+  }
+
   /** Reads the log now. Returns whether there is one. */
   async open(): Promise<boolean> {
     await this.#read();

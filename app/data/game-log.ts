@@ -30,6 +30,8 @@ export class LogFile {
   readonly path: string;
   /** Everything in the log that the app knows, the oldest first. */
   events: LogEvent[] = [];
+  /** When the game last wrote to it. */
+  writtenAt: number | null = null;
   /** Up to where whole lines were read. */
   #offset = 0;
 
@@ -39,7 +41,8 @@ export class LogFile {
 
   /** Reads what the game wrote since the last time. Returns whether that says anything. */
   async read(): Promise<boolean> {
-    const { size } = await stat(this.path);
+    const { size, mtimeMs } = await stat(this.path);
+    this.writtenAt = mtimeMs;
     const isOther = size < this.#offset;
     if (isOther) [this.events, this.#offset] = [[], 0];
     if (size === this.#offset) return isOther;

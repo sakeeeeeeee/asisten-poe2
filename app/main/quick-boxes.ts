@@ -3,8 +3,9 @@
 import { join } from "node:path";
 import { BrowserWindow, clipboard, screen } from "electron";
 import { placeOf, type QuickBox, type QuickChoice, type QuickPlace, type QuickView, QUICK_PLACES } from "../core/quick.ts";
+import type { Health } from "../core/health.ts";
 import type { CheckAnswer } from "../core/types.ts";
-import { type Copied, CopyWatcher } from "../engine/copies.ts";
+import { type Copied, CopyWatcher, type GameState } from "../engine/copies.ts";
 import { QuickVerdict } from "../quick.ts";
 import type { QuickMessage } from "./contract.ts";
 
@@ -37,6 +38,10 @@ export class QuickBoxes {
   #timer: NodeJS.Timeout | undefined;
   /** The middle of the window of the game, to use the same screen. */
   #game: Copied = null;
+  /** For Periksa aplikasi: null while nobody looks. */
+  #state: GameState | null = null;
+  #copiedAt: number | null = null;
+  #shownAt: number | null = null;
 
   constructor(options: Options) {
     this.#options = options;
@@ -51,6 +56,10 @@ export class QuickBoxes {
 
   get view(): QuickView {
     return { ...this.#choice, problem: this.#problem };
+  }
+
+  get health(): Health["quick"] {
+    return { isOn: this.#choice.isOn, problem: this.#problem, game: this.#state, copiedAt: this.#copiedAt, shownAt: this.#shownAt };
   }
 
   /** What the player copied in the game last and is still on the clipboard, or null when that is not known. */
@@ -74,13 +83,16 @@ export class QuickBoxes {
     const dir = pobDir();
     if (!this.#choice.isOn || this.#watcher || this.#problem || !dir) return;
     this.#openWindow();
+    this.#state = "closed";
     this.#watcher = CopyWatcher.start({
       host, script, pobDir: dir,
       onCopy: (from) => {
         if (!from) return this.#verdict.forget();
         this.#game = from;
+        this.#copiedAt = Date.now();
         void this.#verdict.copied();
       },
+      onGame: (state) => (this.#state = state),
       onStop: () => {
         this.close();
         this.#problem = "Putusan kilat berhenti sendiri. Matikan centangnya, lalu nyalakan lagi.";
@@ -103,6 +115,7 @@ export class QuickBoxes {
     clearTimeout(this.#timer);
     void this.#watcher?.stop();
     this.#watcher = null;
+    this.#state = null;
     this.#verdict.forget();
     this.#window?.box.destroy();
     this.#window = null;
@@ -139,6 +152,7 @@ export class QuickBoxes {
     }
     // What it calculates always ends in something that goes away.
     if (box.kind === "busy") return;
+    if (box.kind === "verdict") this.#shownAt = Date.now();
     this.#timer = setTimeout(() => {
       // Empty before it goes, or the next box would begin with this one.
       send(null);

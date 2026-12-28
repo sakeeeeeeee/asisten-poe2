@@ -1,5 +1,6 @@
 // What the screens can ask the rest of the app for. Nothing else gets through.
 import type { Assistant } from "../assistant.ts";
+import type { Health } from "../core/health.ts";
 import type { QuickBox, QuickChoice, QuickPlace, QuickView } from "../core/quick.ts";
 import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices, View } from "../core/types.ts";
 
@@ -34,6 +35,10 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   setQuick(choice: QuickChoice): Promise<QuickView>;
   /** Shows for a moment where that is. */
   showQuickPlace(): Promise<void>;
+  /** What works now, and what does not. */
+  health(): Promise<Health>;
+  /** Copies what Periksa aplikasi shows, without anything about the player. */
+  copyReport(): Promise<void>;
   /** Opens a page in the player's browser: one of LINKS, or the source of a rule for currency, by its number. */
   openLink(name: LinkName): Promise<void>;
   /** Lets the player point out where PoB is. */

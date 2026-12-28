@@ -16,6 +16,7 @@ import { formatDate, messageFor } from "./core/messages.ts";
 import { encodeBuildCode, readBuildText } from "./core/build-code.ts";
 import { compareBuilds } from "./core/build-diff.ts";
 import { listPlayers, progressOf } from "./core/game-log.ts";
+import type { Health } from "./core/health.ts";
 import { isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
@@ -122,6 +123,8 @@ export class Assistant {
   readonly #logbook: Logbook;
   /** What the quests gave to the character that is open, as far as the log says. */
   #questPoints: { characterId: string; points: number } | null = null;
+  /** When something from the log was last written down, since the app was opened. */
+  #notedAt: number | null = null;
   /** Writing down what the log says, one after the other. */
   #noting: Promise<void> = Promise.resolve();
   /** The engine is opening another build, so what it says now is not about `#loaded`. */
@@ -171,6 +174,15 @@ export class Assistant {
   /** The folder of the PoB that calculates, or null while there is none. */
   get engineDir(): string | null {
     return this.#engineFor?.dir ?? null;
+  }
+
+  /** For Periksa aplikasi. */
+  get health(): Pick<Health, "log" | "claude"> {
+    const { logbook, claude } = this.#view.character ? { logbook: this.#view.character.logbook, claude: this.#view.claude } : { logbook: null, claude: this.#view.claude };
+    return {
+      log: { isOn: logbook !== null, problem: logbook?.problem ?? null, writtenAt: logbook && this.#logbook.writtenAt, notedAt: this.#notedAt },
+      claude: { isAllowed: claude.isAllowed, problem: claude.problem, readAt: claude.lastRead?.at ?? null },
+    };
   }
 
   /** Returns a function that removes the listener. */
@@ -500,6 +512,7 @@ export class Assistant {
       const changes: BuildChange[] = [...(newLevel === null ? [] : [{ level: newLevel }]), ...(newAct === null ? [] : [{ act: newAct }])];
       // When it is refused, the next thing in the log or the next change tries it again.
       if (!(await this.edit(changes, `${parts[0].toUpperCase()}${parts.slice(1)}, dari game`)).ok) return;
+      this.#notedAt = Date.now();
     }
     if (readTo !== before && character.logbook?.who === who) await this.#save(() => void (character.logbook = { who, readTo }));
     this.#emit();

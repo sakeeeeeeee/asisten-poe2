@@ -223,3 +223,29 @@ test("menutup jendela aplikasi menutup semuanya, dan di jendela sempit pengatura
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() !== "Putusan kilat")!.close());
   await tutup;
 });
+
+test("Periksa aplikasi: barisnya berubah begitu game terlihat, disalin, dan kotaknya tampil", async () => {
+  const jendela = await siapKilat();
+  const { app, page } = jendela;
+  const layar = await nyalakan(jendela);
+  await page.getByRole("button", { name: "Periksa aplikasi" }).click();
+  const panel = page.getByRole("region", { name: "Periksa aplikasi" });
+  const baris = (nama: string, keadaan: string) => panel.getByRole("listitem").filter({ hasText: nama }).getByText(keadaan, { exact: true }).waitFor();
+  await baris("Game dikenali", "Menunggu");
+  await kata("open");
+  await baris("Game dikenali", "Jalan");
+  await baris("Ctrl+C di game", "Menunggu");
+  await salin(jendela, ringFire30);
+  await layar.locator(".stamp").waitFor();
+  await baris("Ctrl+C di game", "Jalan");
+  await baris("Kotak putusan", "Jalan");
+  await baris("Catat otomatis", "Mati");
+  await app.evaluate(({ clipboard }) => void (clipboard.writeText = ((text: string) => ((globalThis as any).laporan = text)) as any));
+  await panel.getByRole("button", { name: "Salin laporan" }).click();
+  await panel.getByRole("button", { name: "Tersalin" }).waitFor();
+  const laporan = await app.evaluate(() => (globalThis as any).laporan as string);
+  assert.match(laporan, /^Asisten PoE2 \d+\.\d+\.\d+, Windows [\d.]+\n/);
+  assert.doesNotMatch(laporan, /Cinder|monk|\\/i);
+  await page.setViewportSize({ width: 480, height: 800 });
+  assert.deepEqual(await masalah(page), []);
+});

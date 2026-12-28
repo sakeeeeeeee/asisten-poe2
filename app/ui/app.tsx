@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { View } from "../core/types.ts";
 import { api } from "./bridge.ts";
 import { LastChange } from "./changes.tsx";
+import { HealthPanel } from "./health.tsx";
 import { LogbookPanel, SparePoints } from "./logbook.tsx";
 import { Opening } from "./opening.tsx";
 import { Notices, SkillPicker } from "./parts.tsx";
@@ -111,6 +112,7 @@ function App() {
               <SkillPicker character={character} onDone={() => setPanel(null)} onCancel={() => setPanel(null)} />
             </section>
           )}
+          {panel === "health" && <HealthPanel view={view} onClose={() => setPanel(null)} />}
           {panel === "logbook" && <LogbookPanel character={character} onClose={() => setPanel(null)} />}
           {CHANGING.includes(tab) && <LastChange character={character} />}
           {CHANGING.includes(tab) && <SparePoints character={character} openTree={tab === "levelup" && part === "tree" ? null : () => {
