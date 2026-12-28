@@ -133,6 +133,8 @@ function openWindow(assistant: Assistant): void {
     pobDir: () => (existsSync(BUNDLED) ? BUNDLED : assistant.engineDir),
     check: (text) => assistant.check(text),
     glance: (text) => assistant.glance(text),
+    isShelved: (text) => assistant.view.shelf.some((item) => item.text === text),
+    shelve: (text) => assistant.shelve(text),
     onView: (view) => webContents.send("quick", view),
   });
   const stop = assistant.onChange((view) => {

@@ -13,7 +13,7 @@ export type QuickChoice = { isOn: boolean; place: QuickPlace };
 export type QuickView = QuickChoice & { problem: string | null };
 
 export type QuickBox =
-  | { kind: "busy"; name: string }
+  | { kind: "busy"; name: string; /** What is going on, when it is not calculating. */ text?: string }
   | {
     kind: "verdict"; verdict: Verdict; stamp: string;
     /** null when the score says nothing. */
@@ -21,10 +21,12 @@ export type QuickBox =
     name: string; rarity: string; where: string; reasons: string[];
     /** There is more to know, in Cek item. */
     hasNotes: boolean;
+    /** offer: pressing Ctrl+C again puts the item on the shelf. there: it is on the shelf already. */
+    shelf: "offer" | "there" | null;
   }
   | { kind: "note"; name: string | null; text: string };
 
-export function quickBox(answer: CheckAnswer, text: string): QuickBox {
+export function quickBox(answer: CheckAnswer, text: string, shelf: { canOffer: boolean; isThere: boolean } = { canOffer: false, isThere: false }): QuickBox {
   if (!answer.ok) return { kind: "note", name: itemName(text), text: answer.message };
   const { itemName: name, rarity, slots: [best], noSlot } = answer.verdict;
   if (!best) return { kind: "note", name, text: noSlot ?? "" };
@@ -33,6 +35,8 @@ export function quickBox(answer: CheckAnswer, text: string): QuickBox {
     name, rarity, where: `${best.slot}, ${best.replaces ? `mengganti ${best.replaces}` : "masih kosong"}`,
     // All of them: the one that goes down is often the last.
     reasons: best.reasons, hasNotes: best.notes.length > 0,
+    // What is worse than the gear in use is not worth a place, and then a second press only shows it again.
+    shelf: shelf.isThere ? "there" : shelf.canOffer && best.verdict !== "LEWATI" ? "offer" : null,
   };
 }
 

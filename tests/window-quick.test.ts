@@ -224,6 +224,21 @@ test("menutup jendela aplikasi menutup semuanya, dan di jendela sempit pengatura
   await tutup;
 });
 
+test("Ctrl+C kedua menyimpan item ke Rak, dan aplikasinya ikut berubah", async () => {
+  const jendela = await siapKilat();
+  const { page } = jendela;
+  const layar = await nyalakan(jendela);
+  await salin(jendela, ringFire30);
+  await layar.getByText("Ctrl+C lagi untuk simpan ke Rak").waitFor();
+  await kata("game 700 400");
+  await layar.getByText(/^Tersimpan di Rak/).waitFor();
+  assert.equal(await dibaca(jendela), 2, "satu kali baca untuk setiap Ctrl+C");
+  await pilihTab(page, "Rak");
+  await page.getByText("Cinder Coil").first().waitFor();
+  await kata("game 700 400");
+  await layar.getByText("Sudah ada di Rak").waitFor();
+});
+
 test("Periksa aplikasi: barisnya berubah begitu game terlihat, disalin, dan kotaknya tampil", async () => {
   const jendela = await siapKilat();
   const { app, page } = jendela;

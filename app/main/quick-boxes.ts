@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { BrowserWindow, clipboard, screen } from "electron";
 import { placeOf, type QuickBox, type QuickChoice, type QuickPlace, type QuickView, QUICK_PLACES } from "../core/quick.ts";
 import type { Health } from "../core/health.ts";
-import type { CheckAnswer } from "../core/types.ts";
+import type { Answer, CheckAnswer } from "../core/types.ts";
 import { type Copied, CopyWatcher, type GameState } from "../engine/copies.ts";
 import { QuickVerdict } from "../quick.ts";
 import type { QuickMessage } from "./contract.ts";
@@ -19,6 +19,8 @@ type Options = {
   pobDir: () => string | null;
   check: (text: string) => Promise<CheckAnswer>;
   glance: (text: string) => Promise<CheckAnswer | null>;
+  isShelved: (text: string) => boolean;
+  shelve: (text: string) => Promise<Answer>;
   onView: (view: QuickView) => void;
   /** For the tests: nothing appears on the screen. */
   isHidden: boolean;
@@ -47,7 +49,8 @@ export class QuickBoxes {
   constructor(options: Options) {
     this.#options = options;
     this.#choice = options.choice;
-    this.#verdict = new QuickVerdict({ read: async () => clipboard.readText(), check: options.check, glance: options.glance, show: (box) => void this.#show(box) });
+    const { check, glance, isShelved, shelve } = options;
+    this.#verdict = new QuickVerdict({ read: async () => clipboard.readText(), check, glance, isShelved, shelve, stays: STAYS, show: (box) => void this.#show(box) });
     this.update();
   }
 

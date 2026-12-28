@@ -17,7 +17,7 @@ const jawaban = (slots: SlotVerdict[], noSlot: string | null = null): CheckAnswe
 test("kotak menampilkan slot terbaik dengan semua alasannya, juga yang turun", () => {
   assert.deepEqual(quickBox(jawaban([slot(), slot({ slot: "Ring 2", score: 1 })]), ringFire30), {
     kind: "verdict", verdict: "PAKAI", stamp: "PAKAI", gain: "+5,8%", isLoss: false, name: "Cinder Coil, Iron Ring", rarity: "RARE",
-    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], hasNotes: false,
+    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], hasNotes: false, shelf: null,
   });
 });
 
@@ -158,6 +158,73 @@ test("item berikutnya tidak menunggu hitungan penuh yang belum dimulai", async (
   await pertama;
   assert.deepEqual(k.kotak.slice(0, 2).map((box) => box.kind === "verdict" && box.reasons[0]), ["Cinder Coil", "Berikutnya"]);
   assert.equal(k.dihitung, 1, "hanya yang terakhir yang dipastikan");
+});
+
+/** Pressing Ctrl+C again on the same item, with a shelf that takes everything. */
+function siapRak(verdict: SlotVerdict["verdict"] = "PAKAI", lama = 60) {
+  const k = { isi: ringFire30, rak: [] as string[], kotak: [] as QuickBox[], segera: jawaban([slot({ verdict, lostOnScore: true })]) as CheckAnswer | null };
+  const kilat = new QuickVerdict({
+    read: async () => k.isi, glance: async () => (await new Promise((resolve) => setTimeout(resolve, 5)), k.segera), check: async () => jawaban([slot({ verdict, lostOnScore: true })]), show: (box) => k.kotak.push(box), waits: 5,
+    isShelved: (text) => k.rak.includes(text), shelve: async (text) => (await new Promise((resolve) => setTimeout(resolve, 5)), k.rak.push(text), { ok: true }), stays: lama,
+  });
+  return { k, kilat, jeda: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)) };
+}
+const tawaran = (box: QuickBox) => (box.kind === "verdict" ? box.shelf : box.kind === "note" ? box.text : box.kind);
+
+test("Ctrl+C kedua di item yang sama menyimpannya ke Rak, dan yang ketiga tidak menyimpan lagi", async () => {
+  const { k, kilat } = siapRak("PAKAI", 500);
+  await kilat.copied();
+  assert.deepEqual([k.kotak.map(tawaran), k.rak], [["offer"], []]);
+  await kilat.copied();
+  assert.deepEqual(k.rak, [ringFire30]);
+  assert.match(String(tawaran(k.kotak.at(-1)!)), /^Tersimpan di Rak/);
+  await kilat.copied();
+  assert.equal(k.rak.length, 1);
+  assert.equal(tawaran(k.kotak.at(-1)!), "there");
+});
+
+test("dua kali tekan yang sangat cepat juga menyimpan, tanpa menunggu putusannya", async () => {
+  const { k, kilat, jeda } = siapRak();
+  k.isi = ringFire30.replaceAll("\n", "\r\n");
+  await Promise.all([kilat.copied(), kilat.copied()]);
+  await jeda(40);
+  assert.deepEqual(k.rak, [ringFire30]);
+  assert.match(String(tawaran(k.kotak.at(-1)!)), /^Tersimpan di Rak/);
+});
+
+test("setelah kotaknya hilang, Ctrl+C hanya menampilkan putusannya lagi", async () => {
+  const { k, kilat, jeda } = siapRak("PAKAI", 30);
+  await kilat.copied();
+  await jeda(60);
+  await kilat.copied();
+  assert.deepEqual([k.kotak.map(tawaran), k.rak], [["offer", "offer"], []]);
+});
+
+test("yang dilewati, item lain, dan item tanpa slot tidak tersimpan", async () => {
+  const lewati = siapRak("LEWATI", 500);
+  await lewati.kilat.copied();
+  await lewati.kilat.copied();
+  assert.deepEqual([lewati.k.kotak.map(tawaran), lewati.k.rak], [[null, null], []]);
+
+  const lain = siapRak("PAKAI", 500);
+  await lain.kilat.copied();
+  lain.k.isi = item("Yang Lain");
+  await lain.kilat.copied();
+  assert.deepEqual(lain.k.rak, []);
+
+  const tanpa = siapRak("PAKAI", 500);
+  tanpa.k.segera = { ok: false, message: "Tidak dikenal." };
+  await tanpa.kilat.copied();
+  await tanpa.kilat.copied();
+  assert.deepEqual(tanpa.k.rak, []);
+});
+
+test("yang gagal disimpan dikatakan", async () => {
+  const { k } = siapRak();
+  const kilat = new QuickVerdict({ read: async () => ringFire30, check: async () => jawaban([slot()]), show: (box) => k.kotak.push(box), isShelved: () => false, shelve: async () => ({ ok: false, message: "Coba lagi." }), stays: 500 });
+  await kilat.copied();
+  await kilat.copied();
+  assert.equal(tawaran(k.kotak.at(-1)!), "Coba lagi.");
 });
 
 test("clipboard yang tidak bisa dibaca dan hitungan yang gagal tidak menghentikan yang berikutnya", async () => {

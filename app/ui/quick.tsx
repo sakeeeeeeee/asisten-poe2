@@ -11,7 +11,7 @@ declare global {
 }
 
 function Box({ box, stays }: { box: QuickBox; stays: number }) {
-  if (box.kind === "busy") return <div class="glance"><p class="name"><ItemName name={box.name} /></p><p class="dim">Menghitung…</p></div>;
+  if (box.kind === "busy") return <div class="glance"><p class="name"><ItemName name={box.name} /></p><p class="dim">{box.text ?? "Menghitung…"}</p></div>;
   const clock = <i class="clock" style={{ animationDuration: `${stays}ms` }} />;
   if (box.kind === "note") return <div class="glance">{box.name && <p class="name"><ItemName name={box.name} /></p>}<p>{box.text}</p>{clock}</div>;
   return (
@@ -24,6 +24,7 @@ function Box({ box, stays }: { box: QuickBox; stays: number }) {
       <p class="dim">{box.where}</p>
       <ul>{box.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
       {box.hasNotes && <p class="dim small">Ada catatan lain di Cek item.</p>}
+      {box.shelf && <p class="dim small">{box.shelf === "there" ? "Sudah ada di Rak." : "Ctrl+C lagi untuk simpan ke Rak."}</p>}
       {clock}
     </div>
   );
