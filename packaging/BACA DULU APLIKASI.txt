@@ -38,6 +38,8 @@ CARA MEMAKAI
      sendiri yang membeli, dan langkahnya ada di layar itu.
    - Nyalakan "Advanced Mod Descriptions" di pengaturan game, supaya tempat
      kosong di item yang kamu salin ikut terbaca.
+   - Di Impor & ekspor, masukkan build dari kode PoB, link, atau berkas,
+     dan kirim karaktermu ke PoB atau ke build planner di dalam game.
    - Kalau kamu memakai aplikasi Claude di laptop ini, kamu bisa bertanya di
      sana tentang karaktermu. Caranya ada di layar Tanya Claude. Boleh
      dilewati.
@@ -55,7 +57,9 @@ PERINGATAN WINDOWS
 YANG DILAKUKAN APLIKASI INI
    - Hanya membaca file PoB dan build yang kamu simpan, tidak mengubahnya.
    - Tidak menyentuh game.
-   - Tidak memakai internet. Tautan di aplikasi dibuka di browsermu sendiri.
+   - Tidak mengirim datamu lewat internet. Internet hanya dipakai saat kamu
+     menempel link build dari pobb.in atau poe2db.tw, untuk membaca build
+     itu. Tautan lain dibuka di browsermu sendiri.
    - Kalau kamu mengizinkan Claude membaca data ini, aplikasi Claude yang
      mengirimnya ke Anthropic, seperti isi chat lainnya. Izinnya mati dulu
      sampai kamu nyalakan.

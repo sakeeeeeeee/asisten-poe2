@@ -111,11 +111,11 @@ test("Riwayat: grafik setelah tiga versi, dan apa yang berubah", async () => {
 
 test("Ctrl dan angka membuka menu sesuai urutannya", async () => {
   const { page } = await siap(kuat);
-  for (const [angka, judul] of [["4", "Cek item"], ["6", "Resource"], ["2", "Naik level"], ["3", "Ubah karakter"], ["8", "Tanya Claude"]] as const) {
+  for (const [angka, judul] of [["4", "Cek item"], ["6", "Resource"], ["2", "Naik level"], ["3", "Ubah karakter"], ["8", "Tanya Claude"], ["9", "Impor & ekspor"]] as const) {
     await page.keyboard.press(`Control+${angka}`);
     await page.getByRole("heading", { name: judul, exact: true, level: 1 }).waitFor();
   }
-  await page.keyboard.press("Control+9");
+  await page.keyboard.press("Control+0");
   await page.keyboard.press("4");
-  assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Tanya Claude");
+  assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Impor & ekspor");
 });

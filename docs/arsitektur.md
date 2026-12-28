@@ -16,6 +16,7 @@ flowchart LR
   service <-->|JSON per baris| engine[pobhost.exe: PoB tanpa layar]
   engine --> copy[PoB yang disertakan, atau salinan yang lebih baru]
   files[Build di folder PoB] --> assistant
+  sites[pobb.in dan poe2db.tw] -->|hanya link yang ditempel pemain| assistant
   claude[Aplikasi Claude] -->|ekstensi dan named pipe| assistant
 ```
 
@@ -24,6 +25,8 @@ flowchart LR
 - **Mesin tidak pernah berjalan dari folder PoB pemain**, karena Windows akan mengunci berkasnya. `guard.ts` menyalin versi yang lebih baru itu, mencobanya dengan build contoh, dan kembali ke yang disertakan kalau gagal.
 - **Perubahan dari pemain** (`edit` di `assistant.ts`) menjadi berkas build baru di folder data aplikasi. File PoB tidak pernah ditulis. Selama `editedAt` lebih baru dari file PoB, versi aplikasi yang dipakai.
 - **Layar tidak punya akses apa pun** selain metode yang tercantum di `app/main/contract.ts`. Halamannya tidak bisa membuka alamat sendiri, dan semua permintaan jaringan dari jendela diblokir.
+- **Satu-satunya permintaan internet** ada di `app/data/build-links.ts`: membaca build dari link yang ditempel pemain. Alamatnya disusun aplikasi dari daftar situs yang mendokumentasikan alamat bacanya untuk program.
+- **Impor ditinjau dulu.** `previewImport` di `assistant.ts` membuka build lain sebentar di mesin dan menyimpannya; `applyImport` menerapkan yang ditinjau itu, dan menolak kalau karakternya berubah sesudahnya. Berkas ekspor ditulis tanpa pernah menimpa (`flag: "wx"`).
 
 ## Letak setiap bagian
 
@@ -33,7 +36,7 @@ flowchart LR
 | `engine/lua/` | Semua yang bisa diminta dari PoB, lihat tabel berikutnya |
 | `app/core/` | Aturan murni tanpa mesin, disk, atau layar. Batas angkanya di `thresholds.json` |
 | `app/engine/` | `client.ts` satu proses, `service.ts` antrean dan nyala ulang, `guard.ts` salinan PoB |
-| `app/data/` | `pob-files.ts` mencari PoB dan build, `store.ts` data pemain |
+| `app/data/` | `pob-files.ts` mencari PoB dan build, `build-links.ts` membaca link build, `store.ts` data pemain |
 | `app/claude/` | Alat dan jawaban untuk aplikasi Claude, dan isi ekstensinya |
 | `app/assistant.ts` | Seluruh aplikasi tanpa jendela |
 | `app/crafts.ts` | Saran craft di latar belakang |
@@ -62,6 +65,8 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `editBuild` | `edit.lua` | Menerapkan perubahan pemain, dan mengembalikan build barunya |
 | `describeBuild`, `findGems` | `edit.lua` | Isi layar Ubah karakter |
 | `startOptions`, `newBuild` | `edit.lua` | Karakter baru |
+| `inspectBuild` | `transfer.lua` | Isi build lain, tanpa menutup build yang terbuka |
+| `plannerFile` | `transfer.lua` | Berkas `.build` untuk build planner di game, dibuat modul milik PoB |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
 

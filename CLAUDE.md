@@ -17,8 +17,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 11. `docs/superpowers/notes/2026-12-26-tahap-5-keputusan.md`: keputusan Tahap 5 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-26-tahap-5-naik-level.md`.
 12. `docs/superpowers/notes/2026-12-27-tahap-6-keputusan.md`: keputusan Tahap 6 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-27-tahap-6-tanpa-pob.md`.
 13. `docs/superpowers/notes/2026-12-28-tahap-7-keputusan.md`: keputusan Tahap 7 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-7-tampilan.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-tampilan-baru-design.md`.
-14. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
-15. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+14. `docs/superpowers/notes/2026-12-28-tahap-8-keputusan.md`: keputusan Tahap 8 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-28-tahap-8-impor-ekspor.md`. Rancangannya di `docs/superpowers/specs/2026-12-28-impor-ekspor-design.md`.
+15. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
+16. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -32,6 +33,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 5 (Naik level) sudah dibuat** di branch `tahap-5-level-up`, dengan kuasa penuh dari pemilik saat ia tidur: passive, support gem, dan level skill gem berikutnya, pilihan musuh, jewel, flask, charm, ringkasan "Berikutnya", riwayat bergambar, tampilan baru, dan dokumentasi. Satu pertukaran support gem di game sungguhan cocok dengan janjinya (12 angka, 0 beda), dan satu passive (Tenfold Attacks) memberi DPS yang sama dengan panel Skills di game (187). Dua bug saran yang ditemukan saat itu diperbaiki di 0.5.1. Keputusannya belum ditinjau pemilik.
 - **Tahap 6 (Tanpa PoB) sudah dibuat** di branch `tahap-6-tanpa-pob`: mesin PoB ikut di dalam paket, perubahan dicatat di aplikasi (level, Act, passive, gem, gear, hadiah quest) dengan Batalkan, dan karakter bisa dibuat dari nol. Level dan passive yang dicatat pemilik di aplikasi sama persis dengan impor baru dari akun (16 angka, 0 beda); gear dan gem belum dibandingkan begitu. Impor langsung dari akun belum bisa, karena Grinding Gear Games tidak menerima pendaftaran aplikasi.
 - **Tahap 7 (Tampilan) sudah dibuat** di branch `tahap-7-tampilan`: batu dan emas, kolom karakter di semua layar, label seperti loot, dan loading "Pohon passive" yang dipilih pemilik. Hitungannya tidak berubah.
+- **Tahap 8 (Impor & ekspor) sudah dibuat** di branch `tahap-8-impor-ekspor`: impor dari kode, link, dan berkas dengan ringkasan dulu, dan ekspor ke kode, berkas PoB, dan `.build` untuk build planner di game. Impor langsung dari akun tetap belum bisa. Berikutnya "Rencana build", yang sudah disetujui arahnya.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -62,14 +64,15 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 - Tidak menyentuh game: tidak membaca memori, tidak mengirim klik atau tombol.
 - Tidak mengarang angka, peluang, atau harga. Kalau datanya tidak ada, katakan tidak ada.
 - Item dinilai apa adanya: quality tidak dinaikkan dan rune dari item lama tidak disalin.
+- Internet hanya untuk link build yang ditempel pemain, dan hanya lewat `app/data/build-links.ts`. Tidak ada data pemain yang dikirim, dan tidak ada berkas yang ditimpa.
 
 ## Kode
 
 - `engine/host/pobhost.c`: memuat LuaJIT dan menjalankan skrip Lua. Di Windows memakai `lua51.dll` dari folder PoB yang diberikan.
-- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `levelup.lua` (passive dan support gem yang dekat, dan level skill gem), `flasks.lua` (angka flask dan charm), `edit.lua` (menerapkan perubahan pemain dan membuat build baru), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
-- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade, `levelup.ts` memilih passive, support gem, dan level skill gem, `next.ts` dan `history.ts` untuk Karakterku.
+- `engine/lua/`: `stubs.lua` (menyalakan PoB, baca-saja), `api.lua` (yang bisa diminta dari mesin), `craft.lua` (mencoba perubahan item), `lookup.lua` (rincian gear dan pencarian di data PoB), `trade.lua` (nomor stat dan kategori di situs trade), `levelup.lua` (passive dan support gem yang dekat, dan level skill gem), `flasks.lua` (angka flask dan charm), `edit.lua` (menerapkan perubahan pemain dan membuat build baru), `transfer.lua` (meninjau build lain, dan berkas untuk build planner di game), `bridge.lua` (JSON per baris), `selftest.lua` (laporan tes Tahap 0).
+- `app/core/`: aturan murni. `verdict.ts` menentukan PAKAI, TERGANTUNG, LEWATI, atau SIMPAN; semua batas angkanya di `thresholds.json`. Pesan kesalahan untuk pemain di `messages.ts`. `craft-rules.json` berisi cara kerja tiap currency dengan sumbernya; `craft.ts` memilih langkahnya. `trade.ts` menyusun pencarian di situs trade, `levelup.ts` memilih passive, support gem, dan level skill gem, `next.ts` dan `history.ts` untuk Karakterku, `build-code.ts` dan `build-diff.ts` untuk Impor & ekspor.
 - `app/engine/`: `client.ts` (satu proses mesin), `service.ts` (antrean, batas waktu, nyala ulang), `guard.ts` (memilih PoB yang disertakan atau salinan yang lebih baru).
-- `app/data/`: `pob-files.ts` (mencari PoB dan build), `store.ts` (data pemain).
+- `app/data/`: `pob-files.ts` (mencari PoB dan build), `build-links.ts` (membaca link build), `store.ts` (data pemain).
 - `app/claude/`: `tools.ts` (alat dan aturan untuk Claude), `answers.ts` (jawabannya), `pipe.ts` (jalan dari aplikasi Claude ke sini), `bridge.ts` (isi ekstensinya). `tools.ts` dan `pipe.ts` ikut masuk ke ekstensi, jadi tidak boleh memuat bagian lain aplikasi.
 - `app/crafts.ts`: menghitung saran craft di latar belakang. `app/assistant.ts`: seluruh aplikasi tanpa jendela. `app/main/`: jendela Electron. `app/ui/`: layar Preact; `side.tsx` kolom karakter, `opening.tsx` dan `tree.ts` layar loading, `motion.tsx` semua yang bergerak. Gambarnya dari `packaging/tampilan/` (Blender).
 

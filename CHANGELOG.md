@@ -1,5 +1,20 @@
 # Catatan perubahan
 
+## 0.11.0 (28 Des 2026)
+
+### Baru
+
+- **Impor & ekspor**, layar baru di ujung menu (Ctrl+9), supaya PoB tidak perlu dibuka untuk itu.
+- **Impor** dari kode PoB, link pobb.in atau poe2db.tw, dan berkas build. Sebelum ada yang berubah, kamu melihat DPS, life, dan daftar yang berbeda dari karaktermu. Karakter yang diperbarui bisa dibatalkan.
+- **Ekspor** menjadi kode PoB, berkas PoB, atau berkas `.build` untuk build planner di dalam game.
+
+### Berubah
+
+- Kode build di Panduan awal sekarang memakai formulir yang sama, jadi link dan berkas juga bisa.
+- Internet dipakai untuk pertama kalinya, hanya saat kamu menempel link build dan menekan Baca build. Tidak ada datamu yang dikirim.
+
+Impor langsung dari akun belum bisa: Grinding Gear Games masih tidak menerima pendaftaran aplikasi baru.
+
 ## 0.10.0 (28 Des 2026)
 
 ### Baru

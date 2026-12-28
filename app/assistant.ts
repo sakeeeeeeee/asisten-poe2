@@ -213,14 +213,17 @@ export class Assistant {
       const link = file === undefined ? findBuildLink(text) : null;
       const xml = readBuildText(link ? await downloadBuild(link.url, this.#options.fetch) : text);
       const from = link ? `link ${link.site}` : file === undefined ? "kode" : `berkas ${file}`;
+      let preview: ImportPreview | null = null;
       await this.#change(async () => {
         this.#setBusy("Membaca build…");
         const loaded = this.#loaded;
         const then = await this.#inspect(xml);
         const now = loaded && (await this.#inspect(loaded.xml));
-        this.#pending = { preview: describeImport(from, now, then), xml, before: loaded && { id: loaded.id, xml: loaded.xml } };
+        preview = describeImport(from, now, then);
+        this.#pending = { preview, xml, before: loaded && { id: loaded.id, xml: loaded.xml } };
       });
-      return { ok: true, preview: this.#pending!.preview };
+      if (!preview) throw new AppError("closed", "the app is closing");
+      return { ok: true, preview };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

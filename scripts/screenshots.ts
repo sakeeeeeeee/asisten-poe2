@@ -14,6 +14,7 @@ const width = Number(args.find((arg) => arg.startsWith("--width="))?.slice(8) ??
 const out = resolve(args.find((arg) => !arg.startsWith("--")) ?? join(ROOT, "docs/gambar"));
 const POB = join(ROOT, ".dev/pob-installed");
 
+const { encodeBuildCode } = await import("../app/core/build-code.ts");
 const { denganMod, dukung, kuat, pakai } = await import("../tests/fixtures/builds.ts");
 const { flaskBagus, helmSoketKosong, quarterstaff, ringFire30, ringImpor } = await import("../tests/fixtures/items.ts");
 
@@ -110,6 +111,12 @@ try {
   await shoot("beli");
   await tab("Tanya Claude");
   await shoot("tanya-claude");
+
+  await tab("Impor");
+  await page.getByLabel("Kode atau link build").fill(encodeBuildCode(dukung(at(62, 120), "Ice Strike", "Concentrated Area")));
+  await page.getByRole("button", { name: "Baca build" }).click();
+  await page.getByRole("region", { name: "Ringkasan build" }).waitFor();
+  await shoot("impor-ekspor");
 
   // The opening moves, and now there is a name to carve.
   await app.close();

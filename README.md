@@ -20,6 +20,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 | **Resource** | Paling banyak tiga langkah craft dari currency, essence, dan rune yang kamu punya |
 | **Beli** | Membuka situs trade resmi dengan pencarian yang sudah terisi untuk karaktermu |
 | **Tanya Claude** | Bertanya di aplikasi Claude dengan data dari aplikasi ini. Boleh dilewati |
+| **Impor & ekspor** | Memasukkan build dari kode, link, atau berkas, dan mengirim karaktermu ke PoB atau ke build planner di game |
 
 Kondisi karaktermu selalu tampil di samping semua layar: DPS, life, resist, dan pukulan terbesar yang masih bisa ditahan.
 
@@ -30,7 +31,7 @@ Panduan lengkapnya ada di [docs/panduan.md](docs/panduan.md).
 1. Ekstrak `asisten-poe2.zip`, lalu buka `Asisten PoE2.exe`. Zip-nya dibuat dari kode ini dengan `npm run package`.
 2. Buat karaktermu di layar pertama, atau impor lewat [Path of Building PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest) kalau karaktermu sudah jauh.
 
-PoB tidak wajib dipasang: mesin hitungnya sudah ada di dalam aplikasi. Karakter tidak bisa diambil langsung dari akun, karena Grinding Gear Games [sedang tidak menerima pendaftaran aplikasi baru](https://www.pathofexile.com/developer/docs) (dicek 27 Des 2026).
+PoB tidak wajib dipasang: mesin hitungnya sudah ada di dalam aplikasi. Karakter tidak bisa diambil langsung dari akun, karena Grinding Gear Games [sedang tidak menerima pendaftaran aplikasi baru](https://www.pathofexile.com/developer/docs) (dicek 28 Des 2026).
 
 Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat pertama dibuka.
 
@@ -39,7 +40,7 @@ Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan peringatan saat 
 - **Tidak menyentuh game.** Tidak membaca memori, tidak mengirim klik atau tombol, dan tidak memakai overlay.
 - **Tidak mengubah file PoB atau build-mu.** Hanya membacanya.
 - **Tidak mengarang angka, peluang, atau harga.** Kalau PoB tidak punya datanya, aplikasi mengatakannya.
-- **Tidak memakai internet.** Tautan dibuka di browsermu sendiri, dan datamu tetap di laptopmu. Pengecualiannya hanya kalau kamu mengizinkan aplikasi Claude membacanya.
+- **Tidak mengirim datamu ke mana pun.** Internet hanya dipakai saat kamu sendiri menempel link build dari pobb.in atau poe2db.tw, untuk membaca build itu. Tautan lain dibuka di browsermu. Datamu tetap di laptopmu, kecuali kamu mengizinkan aplikasi Claude membacanya.
 - **Tidak membeli apa pun.** Kamu sendiri yang membeli.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Ini proyek penggemar, dan GGG tidak menjamin alat pihak ketiga mana pun.

@@ -26,6 +26,8 @@ Aplikasi perlu tahu karaktermu. Pilih salah satu cara:
 | **Buat di sini** | Karakter baru, atau kalau kamu tidak mau memasang program lain. Pilih class, level, dan Act, lalu isi sisanya di [Ubah karakter](#ubah-karakter) |
 | **Impor lewat Path of Building (PoB)** | Karakter yang sudah jauh, karena semuanya terisi dari akunmu. Pasang PoB PoE2, impor karaktermu di sana, klik **Save**, lalu pilih karakter itu di aplikasi |
 
+Punya kode PoB, link, atau berkas build? Buka **Punya kode, link, atau berkas build?** di bawahnya. Caranya sama dengan [Impor & ekspor](#impor--ekspor).
+
 Setelah impor, pilih skill yang paling sering kamu pakai. Semua item dinilai untuk skill ini.
 
 **Setelah ada yang berubah di game**, catat di aplikasi:
@@ -148,6 +150,32 @@ Kalau kamu memakai aplikasi Claude di laptop yang sama, kamu bisa bertanya di sa
 
 Yang dibaca Claude ikut terkirim ke Anthropic, seperti isi chat lainnya. Izinnya mati sampai kamu menyalakannya, dan bisa dimatikan kapan saja. Setelah memperbarui aplikasi ini, pasang ulang ekstensinya sekali.
 
+## Impor & ekspor
+
+![Impor & ekspor](gambar/impor-ekspor.png)
+
+Memasukkan dan mengirim build tanpa membuka PoB.
+
+**Impor**
+
+1. Tempel kode PoB atau link, lalu klik **Baca build**. Atau klik **Pilih berkas…** untuk berkas `.xml` dari PoB.
+2. Baca ringkasannya: DPS dan life-nya, dan apa saja yang berbeda dari karaktermu. Belum ada yang berubah sampai di sini.
+3. Pilih **Perbarui** untuk mengganti isi karakter yang aktif, atau **Buat karakter baru** kalau itu build orang lain. **Batalkan** mengembalikan karaktermu seperti sebelumnya.
+
+Link yang bisa langsung dibaca hanya pobb.in dan poe2db.tw, karena dua situs itu menyediakan alamatnya untuk program. Untuk situs lain, buka halamannya dan salin kode PoB-nya. Kalau build itu punya beberapa passive tree, yang dibaca hanya yang terpilih saat disimpan.
+
+**Ekspor**, sesuai yang tercatat di aplikasi
+
+| Pilihan | Gunanya |
+|---|---|
+| **Salin kode** | Ditempel di PoB, di chat, atau di situs build. Isinya seluruh build, termasuk catatan yang kamu tulis di PoB |
+| **Simpan berkas PoB** | Berkas `.xml` untuk dibuka di PoB |
+| **Simpan berkas .build** | Untuk build planner di dalam game. Simpan di `Documents\My Games\Path of Exile 2\BuildPlanner` |
+
+Aplikasi tidak pernah menimpa berkas yang sudah ada, jadi build-mu di folder PoB aman.
+
+Impor langsung dari akun belum bisa di sini, karena Grinding Gear Games sedang tidak menerima pendaftaran aplikasi baru. Kalau catatanmu meleset dan mau disamakan dengan akun, impor lewat PoB seperti di [Pertama kali](#pertama-kali).
+
 ## Apa arti "nilai"
 
 Nilai adalah perubahan karaktermu dalam persen dibanding sekarang, gabungan dari dua hal:
@@ -168,6 +196,8 @@ Item dinilai apa adanya: quality tidak dinaikkan, dan rune dari item lama tidak 
 | "Hitungan aplikasi berbeda dari yang disimpan PoB" | Buka karaktermu di PoB, lalu klik Save lagi |
 | Item tidak dikenali | Mungkin gear dari patch baru. Pakai versi terbaru aplikasi ini, atau pasang PoB versi terbaru: aplikasi memakai yang lebih baru |
 | Saran craft tidak muncul untuk itemmu | Impor karaktermu dari akun di PoB, atau salin lagi item di Rak dengan Advanced Mod Descriptions menyala |
+| Link build tidak bisa dibuka | Buka linknya di browser, salin kode PoB-nya, lalu tempel kodenya di Impor & ekspor |
+| Build ditolak karena passive tree patch lama | Build itu dibuat untuk patch sebelumnya. Cari versinya yang sudah diperbarui |
 | "Perubahan terakhir tidak bisa disimpan" | Kosongkan ruang di disk sebelum menutup aplikasi |
 
 Datamu ada di `%APPDATA%\Asisten PoE2`. Menghapus folder itu mengembalikan aplikasi seperti baru.
