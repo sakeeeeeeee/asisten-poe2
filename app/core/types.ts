@@ -560,6 +560,21 @@ export type BuildParts = {
   taken: { id: number; name: string; points: number; isAscendancy: boolean }[];
 };
 
+/** A build that is looked at without opening it. */
+export type Inspected = {
+  info: BuildInfo;
+  parts: BuildParts;
+  /** Everything that is worn or carried in a slot. lines: what tells it apart from another item with the same name. */
+  items: { slot: string; label: string; name: string; lines: string[] }[];
+  /** isBig: a notable, a keystone or a jewel socket. set: the weapon set that it is for, or 0. */
+  passives: { id: number; name: string; isBig: boolean; set: number }[];
+  /** What the player set in PoB's Config tab. */
+  config: string[];
+  /** How many passive trees the build has, and the name of the one that is used. */
+  versions: number;
+  version: string | null;
+};
+
 export type PartsAnswer = { ok: true; parts: BuildParts } | { ok: false; message: string };
 export type StartAnswer = { ok: true; options: StartOptions } | { ok: false; message: string };
 export type NewCharacter = { name: string; className: string; level: number; act: number };

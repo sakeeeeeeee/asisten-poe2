@@ -938,33 +938,11 @@ local function essenceType(item)
 	return ESSENCE_TYPES[item.base.type] or item.base.type
 end
 
--- Gives `work` the loaded build as it is in its file, to change it, with a function that chooses the main skill
--- of the player in it. Afterwards the loaded build is there again.
-local function withCopy(work)
+-- Lets `work` open other builds. The loaded build, if there was one, is there again afterwards.
+local function aside(work)
 	local previous = loaded
 	loaded = nil
-	local ok, result = pcall(function()
-		local build = openBuild(previous.xml)
-		return work(build, function()
-			if previous.skill then
-				applySkill(build, previous.skill)
-			end
-		end)
-	end)
-	loaded = reload(previous)
-	if not ok then
-		error(result, 0)
-	end
-	return result
-end
-
--- Gives `work` a new build, with nothing in it. The loaded build is there again afterwards, if there was one.
-local function withNew(work)
-	local previous = loaded
-	loaded = nil
-	local ok, result = pcall(function()
-		return work(openBuild(nil))
-	end)
+	local ok, result = pcall(work, previous)
 	loaded = previous and reload(previous)
 	if not ok then
 		error(result, 0)
@@ -972,10 +950,31 @@ local function withNew(work)
 	return result
 end
 
+-- Gives `work` the loaded build as it is in its file, to change it, with a function that chooses the main skill
+-- of the player in it.
+local function withCopy(work)
+	return aside(function(previous)
+		local build = openBuild(previous.xml)
+		return work(build, function()
+			if previous.skill then
+				applySkill(build, previous.skill)
+			end
+		end)
+	end)
+end
+
+-- Gives `work` a new build, with nothing in it.
+local function withNew(work)
+	return aside(function()
+		return work(openBuild(nil))
+	end)
+end
+
 core = {
 	loaded = function()
 		return loaded
 	end,
+	aside = aside,
 	withNew = withNew,
 	isGearSlot = function(slot)
 		return GEAR_SLOTS[baseWeaponSlotName(slot.slotName)] and (slot.weaponSet or slot.shown())
@@ -1005,5 +1004,6 @@ dofile(directory .. "/trade.lua")(api, core)
 dofile(directory .. "/levelup.lua")(api, core)
 dofile(directory .. "/flasks.lua")(api, core)
 dofile(directory .. "/edit.lua")(api, core)
+dofile(directory .. "/transfer.lua")(api, core)
 
 return api

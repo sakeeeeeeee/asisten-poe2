@@ -35,7 +35,7 @@ export function describeChange(newer: Snapshot, older: Snapshot): string[] {
 }
 
 /** Each name counts as often as it is there: two sockets can have the same rune. */
-function describeDifference(before: string[], after: string[]): string {
+export function describeDifference(before: string[], after: string[]): string {
   const rest = [...before];
   const added = after.filter((name) => {
     const at = rest.indexOf(name);

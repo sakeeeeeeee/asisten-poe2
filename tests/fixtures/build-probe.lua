@@ -51,6 +51,29 @@ function methods.allocateSocket()
 	return { xml = save(build), node = best.id }
 end
 
+-- Puts a code in the box for it in PoB, and returns what PoB makes of it.
+function methods.readCodeInPob(params)
+	local importTab = main.modes["BUILD"].importTab
+	importTab.controls.importCodeIn:SetText(params.code, true)
+	return { isValid = importTab.importCodeValid, xml = importTab.importCodeXML }
+end
+
+-- Lets PoB take the passives in a file for the build planner of the game, and returns how many it knows.
+function methods.readPlanner(params)
+	local build = main.modes["BUILD"]
+	local spec = new("PassiveSpec"):PassiveSpec(build, latestTreeVersion)
+	local planned = require("dkjson").decode(params.text)
+	require("Modules.BuildExportPoE2").ImportTree(spec, planned)
+	local known, count = {}, 0
+	for _, node in pairs(spec.allocNodes) do
+		known[node.stringId or ""] = true
+	end
+	for _, passive in ipairs(planned.passives) do
+		count = count + (known[passive.id] and 1 or 0)
+	end
+	return count
+end
+
 -- Makes the next calculations break inside PoB.
 function methods.breakPob(params)
 	local calcsTab = common.classes.CalcsTab

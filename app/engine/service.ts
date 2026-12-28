@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -156,6 +156,17 @@ export class EngineService {
   /** The build file of a character with nothing yet. */
   newBuild(params: { className: string; level: number; act: number }): Promise<string> {
     return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "newBuild", params) });
+  }
+
+  /** What is in another build. The one that is open stays open. */
+  inspect(xml: string, skill?: SkillChoice, enemy?: Build["enemy"]): Promise<Inspected> {
+    return this.#enqueue({ later: false, run: (engine) => this.#call(engine, "inspectBuild", { xml, skill, enemy }) });
+  }
+
+  /** The open build as a file for the build planner in the game. Fails with `no_planner` when this PoB cannot do that. */
+  async plannerFile(name: string): Promise<string> {
+    const { text } = await this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "plannerFile", { name }) });
+    return text;
   }
 
   /** Passives with these words in their name or in what they do, the closest first. */
