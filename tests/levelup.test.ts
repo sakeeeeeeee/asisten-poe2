@@ -10,7 +10,7 @@ const nilai = (score: number, lain: Partial<LevelUpNumbers> = {}): LevelUpNumber
   const stats = (n: number) => ({ Life: 1, ...Object.fromEntries(HITS.map((t) => [`${t}MaximumHitTaken`, 1000 * (1 + n / 100)])) }) as Stats;
   const dps = { value: null, kind: "skill" } as const;
   const caps = { Fire: 75, Cold: 75, Lightning: 75, Chaos: 75 };
-  return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null, mana: { before: 10, after: 12 }, ...lain };
+  return { before: stats(0), after: stats(score), dps: { before: dps, after: dps }, resistCaps: { before: caps, after: caps }, unmet: [], skillBlocked: null, mana: { before: 10, after: 12 }, ehp: { before: 1000, after: 1000 }, ...lain };
 };
 const passive = (id: number, points: number, lain: Partial<Passive> = {}): Passive =>
   ({ id, name: `P${id}`, kind: "Notable", points, path: Array.from({ length: points }, (_, i) => `j${i}`), hasAttributes: false, stats: ["10% x"], uncounted: [], ...lain });

@@ -552,6 +552,52 @@ export type PassiveTree = {
   taken: { id: number; set: number }[];
 };
 
+// ---- A plan for the next points ----------------------------------------------------
+
+/** Damage first, both, or survival first. */
+export const DIRECTIONS = ["sakit", "dua", "tahan"] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+export const PLAN_POINTS = [10, 20, 40] as const;
+
+/** How much more, as a logarithm, so that several can be added up. */
+export type Gain = { damage: number; survival: number };
+/** dps: null when PoB has no number for the main skill. ehp: PoB's effective hit pool. */
+export type PlanNumbers = { dps: number | null; ehp: number };
+
+/** What the passives around the character do. start: the character as it is, or null when nothing could be tried. */
+export type Around = {
+  start: { dps: Dps; stats: Stats; ehp: number } | null;
+  gains: Map<number, Gain>;
+  /** The notables that change something, in percent. toughness: of the effective hit pool. */
+  worth: PassiveWorth[];
+};
+export type PassiveWorth = { id: number; points: number; dps: number | null; toughness: number };
+
+export type RouteStep = PlanNumbers & {
+  /** The passive that it is about, and all that have to be taken for it, in that order. */
+  id: number;
+  name: string;
+  kind: "Normal" | "Notable";
+  nodes: number[];
+  stats: string[];
+  /** What this step adds, like for an item. The numbers of the step are of the character after it. */
+  score: number;
+};
+export type Route = { direction: Direction; steps: RouteStep[]; end: PlanNumbers };
+
+/** The route that the player chose. */
+export type BuildPlan = {
+  direction: Direction;
+  /** For how many points it was made. */
+  points: number;
+  /** What the character had then. */
+  had: number[];
+  start: PlanNumbers;
+  steps: RouteStep[];
+  /** Everything else that the numbers depend on, to notice when that changes. */
+  basis: string;
+};
+
 // ---- Changes that the player made ----------------------------------------------
 
 /** A passive that the player looked for by name. points: how many it takes, or gives back when the character has it. */

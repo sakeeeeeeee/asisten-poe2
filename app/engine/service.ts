@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FoundGem, FoundPassive, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -184,9 +184,14 @@ export class EngineService {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "levelUp") });
   }
 
-  /** About 5 ms for each trial, and 20 ms for a character with much on it. */
-  tryLevelUp(trials: LevelUpTrial[]): Promise<(LevelUpNumbers | { error: string })[]> {
-    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "tryLevelUp", { trials }) });
+  /** Every passive with its place, and those that the character has. */
+  passiveTree(): Promise<PassiveTree> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "passiveTree") });
+  }
+
+  /** About 5 ms for each trial, and 20 ms for a character with much on it. later: lets the requests of the player go first. */
+  tryLevelUp(trials: LevelUpTrial[], { later = false } = {}): Promise<(LevelUpNumbers | { error: string })[]> {
+    return this.#enqueue({ later, build: this.#buildNumber, run: (engine) => this.#call(engine, "tryLevelUp", { trials }) });
   }
 
   /** The names of all runes and essences that PoB knows. */

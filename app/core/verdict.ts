@@ -17,7 +17,7 @@ type Context = {
   matched?: CompareResult;
 };
 
-const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
+export const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
 export const ELEMENTS = ["Fire", "Cold", "Lightning"] as const;
 const RESISTS = [...ELEMENTS, "Chaos"] as const;
 const ATTRIBUTES = { Str: "Strength", Dex: "Dexterity", Int: "Intelligence" };

@@ -5,5 +5,9 @@
   "craft": { "useful": 1, "share": 25, "max": 3, "shelf": 12 },
   "trade": { "target": 5, "stats": 12, "smallest": 0.2, "speed": 10, "level": 25 },
   "levelUp": { "passives": 5, "perPoint": 0.2, "supports": 3, "gemLevels": 3, "refunds": 3, "swapFrom": 8 },
+  "plan": {
+    "weights": { "sakit": 1, "dua": 0.4, "tahan": 0 },
+    "reach": 9, "shown": 1, "least": 0.0008, "margin": 1.1, "batch": 16
+  },
   "enemy": { "tooHard": 20 }
 }
