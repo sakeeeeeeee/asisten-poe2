@@ -15,7 +15,4 @@ Asalnya dari game: pemilik menekan Ctrl+C di atas helm putih, mendapat PAKAI, da
 - Angka tanpa satu baris sama dengan item yang sungguh tidak punya baris itu, untuk item baru dan item lama.
 - Di salinan karakter pemilik, helm putih itu dijelaskan dengan "25% reduced Damage" di unique-nya.
 - Putusan cepat dan putusan penuh memberi kalimat yang sama.
-
-## Belum terbukti
-
-- Kotak dengan alasannya belum dilihat di atas game sungguhan.
+- Pemilik mencobanya di game pada 29 Des 2026 dan bilang sudah jalan.

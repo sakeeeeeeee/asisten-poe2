@@ -28,6 +28,8 @@ Buka **Mesin waktu** di Naik level, dan catat DPS untuk level berikutnya yang ak
 
 ## 2. Catat otomatis
 
+Sejak 29 Des 2026 sudah menyala di laptop pemilik, dan namanya ditemukan di log. Yang belum terbukti: level yang tercatat sendiri setelah naik level.
+
 1. Klik **Catat otomatis dari game** di kolom karakter, lalu **Cari namaku di log**, dan pilih namamu.
 2. Naik satu level, atau masuk Act baru. Beberapa detik kemudian level di aplikasi ikut berubah.
 3. Kalau salah, klik **Batalkan**.
