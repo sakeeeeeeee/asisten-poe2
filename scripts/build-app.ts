@@ -10,11 +10,11 @@ import { zip } from "./zip.ts";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DIST = join(ROOT, "app/dist");
 
-/** The typefaces of the screens, in the weights that styles.css uses. */
+/** The typefaces of the screens, in the weights that styles.css and the card use. */
 const FONTS = [
   { family: "Alegreya SC", from: "alegreya-sc", weights: [800] },
-  { family: "Barlow", from: "barlow", weights: [400, 500, 600] },
-  { family: "Barlow Condensed", from: "barlow-condensed", weights: [600, 700] },
+  { family: "Barlow", from: "barlow", weights: [400, 500, 600, 700, 800] },
+  { family: "Barlow Condensed", from: "barlow-condensed", weights: [500, 600, 700, 800] },
 ];
 
 await rm(DIST, { recursive: true, force: true });
@@ -81,6 +81,7 @@ for (const [from, to] of [
   ["app/ui/styles.css", "ui/styles.css"],
   ["app/ui/assets/label.webp", "ui/assets/label.webp"],
   ["app/ui/assets/tombol.webp", "ui/assets/tombol.webp"],
+  ["app/ui/assets/kartu", "ui/assets/kartu"],
   ["packaging/icon.ico", "icon.ico"],
   [`.dev/bin/${host}`, `engine/${host}`],
   ["engine/lua", "engine/lua"],

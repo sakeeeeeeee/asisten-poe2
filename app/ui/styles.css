@@ -24,7 +24,7 @@ html:has(.opening) { overflow: hidden; }
 nav { display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: baseline; margin: 0 34px; padding: 15px 0 11px; border-bottom: 3px double #4d3f22; }
 nav button { border: 0; background: none; min-width: 32px; text-align: left; min-height: 28px; padding: 1px 0; color: var(--dim); font: 600 19px/1.3 var(--narrow); }
 nav button:hover { color: var(--text); }
-nav button[aria-current] { color: var(--title); font-weight: 700; text-decoration: underline var(--gold) 3px; text-underline-offset: 8px; }
+nav button[aria-current] { color: var(--title); font-weight: 600; text-decoration: underline var(--gold) 3px; text-underline-offset: 8px; }
 .count { font-weight: 600; }
 nav .busy { margin-left: auto; }
 main { padding: 24px 34px 56px; min-width: 0; max-width: 1120px; width: 100%; }
@@ -338,5 +338,17 @@ body.quick { background: none; overflow: hidden; display: flex; justify-content:
 .clock { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: #b8963f; transform-origin: left; animation: run-out linear forwards; }
 @keyframes appear { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes run-out { to { transform: scaleX(0); } }
+
+/* ---- Kartu karakter ---- */
+.showcase h2 { margin: 0; }
+.showcase .frame { position: relative; aspect-ratio: 16 / 9; margin: 12px 0 14px; background: var(--field); outline: 1px solid var(--rule); display: grid; place-items: center; }
+.showcase canvas { display: block; width: 100%; height: 100%; } .showcase canvas[hidden] { display: none; }
+.showcase .frame p { color: var(--dim); }
+.showcase .check { align-items: center; }
+.arts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 20px 0 8px; padding: 0; border: 0; min-width: 0; } .arts legend { padding: 0; margin-bottom: 8px; color: var(--dim); font-size: 14px; }
+.arts label { position: relative; cursor: pointer; line-height: 0; } .arts img { display: block; width: 78px; height: 112px; object-fit: cover; outline: 1px solid var(--rule); filter: brightness(.72); transition: filter .18s; }
+.arts input { position: absolute; z-index: 1; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.arts label:hover img { filter: none; } .arts input:checked + img { filter: none; outline: 3px solid var(--gold); } .arts input:focus-visible + img { outline: 3px solid var(--title); outline-offset: 3px; }
+.shift { display: flex; gap: 14px; align-items: center; } .shift input { flex: 1; max-width: 360px; }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

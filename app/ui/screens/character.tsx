@@ -14,14 +14,14 @@ const HISTORY_SHOWN = 8;
 
 type Props = { view: View; character: CharacterView; open: (step: NextStep) => void };
 
-export function CharacterScreen({ view, character, open }: Props) {
+export function CharacterScreen({ view, character, open, openCard }: Props & { openCard: () => void }) {
   return (
     <>
       <EnemyTooHard character={character} />
       {character.skillQuestion === "changed-in-pob" && <SkillChanged character={character} />}
       <Next view={view} character={character} open={open} />
       <NextAct character={character} />
-      <Gear gear={character.info.gear} weakest={view.craft.hint?.slot ?? null} />
+      <Gear gear={character.info.gear} weakest={view.craft.hint?.slot ?? null} openCard={openCard} />
       <Unread character={character} />
       <History character={character} />
     </>
@@ -91,11 +91,14 @@ function Next({ view, character, open }: Props) {
 const DOLL = ["Weapon 1", "Helmet", "Amulet", "Ring 1", "Body Armour", "Ring 2", "Gloves", "Belt", "Boots"];
 
 /** weakest: the slot that is easiest to improve while playing. */
-function Gear({ gear, weakest }: { gear: CharacterView["info"]["gear"]; weakest: string | null }) {
+function Gear({ gear, weakest, openCard }: { gear: CharacterView["info"]["gear"]; weakest: string | null; openCard: () => void }) {
   const others = gear.filter(({ slot }) => !DOLL.includes(slot));
   return (
     <section>
-      <h2>Gear yang dipakai</h2>
+      <div class="row section">
+        <h2>Gear yang dipakai</h2>
+        <button class="link end" onClick={openCard}>Buat kartu untuk dipamerkan</button>
+      </div>
       <ul class="doll">
         {DOLL.map((slot) => {
           const item = gear.find((one) => one.slot === slot);

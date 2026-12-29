@@ -15,7 +15,7 @@ const HITS = ["Physical", ...RESISTS] as const;
 /** What the character would be with something that it does not wear. */
 export type Trial = { who: string; stats: Stats; dps: Dps };
 /** What is open above the screen. */
-export type Panel = "characters" | "skill" | "logbook" | "health" | null;
+export type Panel = "characters" | "skill" | "logbook" | "health" | "card" | null;
 
 type SideProps = {
   view: View;
@@ -94,6 +94,7 @@ export function Side({ view, character, trial, isWaiting, panel, setPanel, child
         <Against character={character} />
         <p class="dim small">{character.isEdited ? `Diperbarui di aplikasi ini, ${formatDate(character.savedAt)}.` : `Data per ${formatDate(character.savedAt)}.`}</p>
         <div class="row">
+          <button class="link" aria-expanded={panel === "card"} onClick={() => toggle("card")}>Kartu karakter</button>
           <button class="link" aria-expanded={panel === "characters"} onClick={() => toggle("characters")}>Ganti karakter</button>
           <button class="link" aria-expanded={panel === "health"} onClick={() => toggle("health")}>Periksa aplikasi</button>
         </div>

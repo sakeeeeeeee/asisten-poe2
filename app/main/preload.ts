@@ -9,7 +9,7 @@ const listen = (channel: string) => (listener: (value: any) => void) => {
 const ask = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args);
 
 contextBridge.exposeInMainWorld("assistant", {
-  ...Object.fromEntries([...METHODS, "hello", "setOnTop", "setQuick", "showQuickPlace", "health", "copyReport", "openLink", "choosePobFolder", "chooseRulesFile", "chooseLogFile", "chooseBuildFile", "copyBuildCode", "saveBuild", "showClaudeExtension", "copyQuestion", "openTrade"].map((method) => [method, ask(method)])),
+  ...Object.fromEntries([...METHODS, "hello", "setOnTop", "setQuick", "showQuickPlace", "health", "copyReport", "openLink", "choosePobFolder", "chooseRulesFile", "chooseLogFile", "chooseBuildFile", "copyBuildCode", "saveBuild", "cardPicture", "chooseCardPicture", "copyCard", "saveCard", "showClaudeExtension", "copyQuestion", "openTrade"].map((method) => [method, ask(method)])),
   onView: listen("view"),
   onItem: listen("item"),
   onQuick: listen("quick"),

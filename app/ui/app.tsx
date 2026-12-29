@@ -8,6 +8,7 @@ import { LogbookPanel, SparePoints } from "./logbook.tsx";
 import { Opening } from "./opening.tsx";
 import { Notices, SkillPicker } from "./parts.tsx";
 import { BuyScreen } from "./screens/buy.tsx";
+import { CardPanel } from "./screens/card.tsx";
 import { Characters, CharacterScreen } from "./screens/character.tsx";
 import { CheckScreen } from "./screens/check.tsx";
 import { ClaudeScreen } from "./screens/claude.tsx";
@@ -112,6 +113,7 @@ function App() {
               <SkillPicker character={character} onDone={() => setPanel(null)} onCancel={() => setPanel(null)} />
             </section>
           )}
+          {panel === "card" && <CardPanel character={character} onClose={() => setPanel(null)} />}
           {panel === "health" && <HealthPanel view={view} onClose={() => setPanel(null)} />}
           {panel === "logbook" && <LogbookPanel character={character} onClose={() => setPanel(null)} />}
           {CHANGING.includes(tab) && <LastChange character={character} />}
@@ -119,7 +121,7 @@ function App() {
             setPart("tree");
             setTab("levelup");
           }} />}
-          {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} open={({ tab, plate }) => {
+          {tab === "character" && <CharacterScreen key={character.id} view={view} character={character} openCard={() => setPanel("card")} open={({ tab, plate }) => {
             if (tab === "levelup") setPart(plate.kind === "gem" ? "gems" : "tree");
             setTab(tab);
           }} />}

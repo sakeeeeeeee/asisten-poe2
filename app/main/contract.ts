@@ -6,7 +6,7 @@ import type { Answer, ImportAnswer, SaveAnswer, TradeBudget, TradeChoices, View 
 
 export const METHODS = [
   "rescan", "addCharacter", "previewImport", "dissect", "applyImport", "activate", "removeCharacter", "skillDps", "confirmSkill", "setFocus", "setEnemy", "setLeague",
-  "setCount", "check", "glance", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "outlook", "toughSlots", "passiveTree", "exploreTree", "tryPassive", "rearrange", "forecast", "choosePlan", "edit", "undo", "findPassives", "findGems", "describeBuild",
+  "setCount", "check", "glance", "shelve", "discard", "markDone", "undoDone", "setCraftOptions", "setClaudeAccess", "planTrade", "planLevelUp", "outlook", "toughSlots", "passiveTree", "exploreTree", "tryPassive", "rearrange", "forecast", "card", "choosePlan", "edit", "undo", "findPassives", "findGems", "describeBuild",
   "startOptions", "createCharacter", "findPlayers", "setLogbook",
 ] as const;
 
@@ -53,6 +53,14 @@ export type Bridge = Pick<Assistant, (typeof METHODS)[number]> & {
   copyBuildCode(): Promise<Answer>;
   /** Saves the character where the player chooses: for PoB, for the build planner in the game, or as an item filter. Never over another file. */
   saveBuild(kind: "pob" | "game" | "plan" | "filter"): Promise<SaveAnswer>;
+  /** One of the pictures for the card, by its name. */
+  cardPicture(name: string): Promise<Uint8Array<ArrayBuffer>>;
+  /** Lets the player choose a picture of their own for the card. It is only read. null: none was chosen. */
+  chooseCardPicture(): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> | null } | { ok: false; message: string }>;
+  /** Copies the card, as a PNG. */
+  copyCard(png: Uint8Array): Promise<Answer>;
+  /** Saves the card where the player chooses. Never over another file. */
+  saveCard(png: Uint8Array): Promise<SaveAnswer>;
   /** Shows the extension for the Claude app in the file manager, to drag it from there. */
   showClaudeExtension(): Promise<void>;
   /** Opens the search on the trade site in the player's browser. The page never sees its address. */

@@ -5,7 +5,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { release } from "node:os";
 import { basename, dirname, join, parse } from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, type Rectangle, screen, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, nativeTheme, type Rectangle, screen, session, shell } from "electron";
 import { Assistant } from "../assistant.ts";
 import { QUESTIONS } from "../claude/questions.ts";
 import { isSource } from "../core/craft-rules.ts";
@@ -45,6 +45,9 @@ const FILES = {
 const PROGRAM_FILES = app.commandLine.getSwitchValue("program-files").split(";").concat(app.commandLine.hasSwitch("program-files") ? [] : [process.env["ProgramFiles(x86)"] ?? "", process.env.ProgramFiles ?? ""]).filter(Boolean);
 /** Far more than any build. */
 const MOST_BYTES = 20_000_000;
+/** Of a picture that the player chooses, and of the card itself. */
+const MOST_PICTURE = 40_000_000;
+const PICTURES = join(HERE, "ui/assets/kartu");
 /** Only in the package for the player: while developing, the app takes the PoB that is installed. */
 const BUNDLED = folder("pob", join(ENGINE, "pob"));
 const HOST = join(ENGINE, process.platform === "win32" ? "pobhost.exe" : "pobhost");
@@ -266,18 +269,45 @@ function answerScreens(assistant: Assistant): void {
     const { title, folder, type } = FILES[kind as keyof typeof FILES];
     const build = await assistant.exportBuild(kind as keyof typeof FILES);
     if (!build.ok) return build;
-    const { filePath } = await dialog.showSaveDialog(window!, {
-      title, defaultPath: freePath(folder && existsSync(folder) ? folder : documents, build.fileName), filters: [type],
-    });
-    if (!filePath) return { ok: true, path: null };
-    try {
-      // The builds of the player are never written over, also not when they say yes to the question of Windows.
-      await writeFile(filePath, build.text, { flag: "wx" });
-      return { ok: true, path: filePath };
-    } catch (error) {
-      return refusal((error as NodeJS.ErrnoException).code === "EEXIST" ? "file_exists" : "cannot_save");
-    }
+    return saveAs({ title, defaultPath: freePath(folder && existsSync(folder) ? folder : documents, build.fileName), filters: [type] }, build.text);
   });
+
+  answer("cardPicture", (name: unknown) => {
+    if (typeof name !== "string" || !/^[a-z-]+$/.test(name)) throw new Error("no such picture");
+    return readFile(join(PICTURES, `${name}.webp`));
+  });
+  answer("chooseCardPicture", async () => {
+    const { filePaths: [path] } = await dialog.showOpenDialog(window!, {
+      title: "Pilih gambar untuk kartumu", properties: ["openFile"], filters: [{ name: "Gambar", extensions: ["png", "jpg", "jpeg", "webp"] }],
+    });
+    if (!path) return { ok: true, bytes: null };
+    const bytes = await stat(path).then(({ size }) => (size <= MOST_PICTURE ? readFile(path) : null)).catch(() => null);
+    return bytes ? { ok: true, bytes } : refusal("unreadable_picture");
+  });
+  answer("copyCard", async (png: unknown): Promise<Answer> => {
+    if (!isPng(png)) return refusal("bad_params");
+    await clipboard.write([new ClipboardItem({ "image/png": new Blob([png], { type: "image/png" }) })]);
+    return { ok: true };
+  });
+  answer("saveCard", (png: unknown): Promise<SaveAnswer> | SaveAnswer => {
+    if (!isPng(png)) return refusal("bad_params");
+    const pictures = folder("documents", app.getPath("pictures"));
+    return saveAs({ title: "Simpan kartu karakter", defaultPath: freePath(pictures, assistant.fileName("kartu", "png")), filters: [{ name: "Gambar PNG", extensions: ["png"] }] }, png);
+  });
+}
+
+const isPng = (value: unknown): value is Uint8Array<ArrayBuffer> => value instanceof Uint8Array && value.length <= MOST_PICTURE && Buffer.from(value.subarray(0, 4)).toString("latin1") === "\x89PNG";
+
+async function saveAs(options: Electron.SaveDialogOptions, content: string | Uint8Array): Promise<SaveAnswer> {
+  const { filePath } = await dialog.showSaveDialog(window!, options);
+  if (!filePath) return { ok: true, path: null };
+  try {
+    // The files of the player are never written over, also not when they say yes to the question of Windows.
+    await writeFile(filePath, content, { flag: "wx" });
+    return { ok: true, path: filePath };
+  } catch (error) {
+    return refusal((error as NodeJS.ErrnoException).code === "EEXIST" ? "file_exists" : "cannot_save");
+  }
 }
 
 const refusal = (code: string) => ({ ok: false as const, message: messageFor(new AppError(code, code)) });
