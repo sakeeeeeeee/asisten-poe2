@@ -273,6 +273,8 @@ return function(api, core)
 		build.configTab:BuildModList()
 	end
 	core.setAct = setAct
+	core.setLevel = setLevel
+	core.takeAll = takeAll
 
 	-- choice.group: the group of the main skill in the file.
 	local function apply(build, change, choice)

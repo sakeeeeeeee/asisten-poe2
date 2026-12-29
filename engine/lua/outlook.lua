@@ -22,6 +22,8 @@ return function(api, core)
 		return low, high
 	end
 
+	core.levelsOf = levelsOf
+
 	-- For how the numbers come about see `TotalNumberOfHits` in PoB's CalcDefence: the average, with what is evaded and blocked.
 	local function stage(build, id, act, level)
 		core.setAct(build, act)

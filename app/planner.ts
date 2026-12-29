@@ -1,12 +1,13 @@
 // Looks around in the passive tree for the character that is open: what is worth taking, and which ways there are to go.
 // Keeps what it found until the character changes.
-import { measureAround, planRoutes } from "./core/build-plan.ts";
+import { measureAround, planOne, planRoutes } from "./core/build-plan.ts";
 import { AppError } from "./core/errors.ts";
 import { round1 } from "./core/numbers.ts";
 import { dependents, type Graph, makeGraph, pathTo } from "./core/passive-tree.ts";
 import type { Around, BuildInfo, Direction, Inspected, LevelUpTrial, PassiveTree, Route, TreePassive, TreeSearch } from "./core/types.ts";
 import { followPlan } from "./crafts.ts";
 import type { EngineService } from "./engine/service.ts";
+import { Forecasting } from "./forecasting.ts";
 import { Rearranging } from "./rearranging.ts";
 
 export class RoutePlanner {
@@ -34,6 +35,13 @@ export class RoutePlanner {
   async rearrange(info: BuildInfo, direction: Direction, again: boolean, inspect: (xml: string) => Promise<Inspected>): Promise<TreeSearch> {
     const search = await this.#once(info, `rearrange ${direction}`, async () => new Rearranging(this.#service, await this.tree(info), direction, inspect));
     return search.advance(again);
+  }
+
+  /** Takes the character a few levels further, with the gear of now and the passives of this direction. */
+  async forecast(info: BuildInfo, direction: Direction): ReturnType<Forecasting["advance"]> {
+    const plan = async (points: number) => (await followPlan(planOne(await this.tree(info), await this.around(info), direction, points), this.#try))?.steps.flatMap(({ nodes }) => nodes) ?? [];
+    const forecasting = await this.#once(info, `forecast ${direction}`, async () => new Forecasting(this.#service, { direction, level: info.level, gem: info.mainSkill, plan }));
+    return forecasting.advance();
   }
 
   /** What one passive would do with everything on the way to it, or what goes when it is given back.

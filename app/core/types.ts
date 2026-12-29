@@ -714,6 +714,15 @@ export type Inspected = {
   version: string | null;
 };
 
+// ---- The character at later levels ------------------------------------------------
+
+/** With the gear of now. dps: against a normal monster of that level, or null when PoB has no number. life: of such a monster. hits: of a
+ * normal boss that the character survives. gemLevel: of the main skill, or null when it has no gem. unmet: attributes that are lacking. */
+export type FutureStop = { level: number; act: number; dps: number | null; life: number; hits: number; gemLevel: number | null; unmet: Unmet[] };
+/** nodes: the passives that are taken on the way, one for each level, in that order. gem: the main skill. The first stop is now. */
+export type Forecast = { direction: Direction; nodes: number[]; stops: FutureStop[]; gem: string | null };
+export type ForecastAnswer = { ok: true; done: number; total: number; result: Forecast | null } | { ok: false; message: string };
+
 // ---- What makes another build stronger -------------------------------------------
 
 /** What can be taken over from another build by itself. tree: with the jewels in it and the ascendancy. config: what is assumed in PoB's Config tab. */

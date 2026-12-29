@@ -20,7 +20,7 @@ import type { Health } from "./core/health.ts";
 import { isGear, isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
   Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
-  LogbookView, OutlookAnswer, PlayersAnswer, DissectAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
+  LogbookView, OutlookAnswer, PlayersAnswer, DissectAnswer, ForecastAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
@@ -886,6 +886,16 @@ export class Assistant {
     try {
       if (!DIRECTIONS.includes(direction)) throw new AppError("bad_params", String(direction));
       return { ok: true, search: await this.#forCharacter(({ info }) => this.#planner.rearrange(info, direction, again === true, (xml) => this.#inspect(xml))) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** What the character will be like at the next levels with the gear of now. Until there is a result the screen asks again. */
+  async forecast(direction: Direction): Promise<ForecastAnswer> {
+    try {
+      if (!DIRECTIONS.includes(direction)) throw new AppError("bad_params", String(direction));
+      return { ok: true, ...(await this.#forCharacter(({ info }) => this.#planner.forecast(info, direction))) };
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

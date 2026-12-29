@@ -13,6 +13,7 @@
     "loss": 0.01, "hitLoss": 0.05, "worthIt": 0.01, "shares": [0.35, 0.7, 1],
     "reach": 8, "rounds": 16, "stalls": 4, "moves": 2500, "kept": 12, "starts": 14, "polish": 100, "fresh": 6, "caps": [2, 3, 5, 8, 14, 1000]
   },
+  "future": { "slower": 1.5, "stops": 14, "until": 65, "ahead": 20 },
   "enemy": { "tooHard": 20 },
   "outlook": { "weaker": 1.25, "slots": 3 }
 }
