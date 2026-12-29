@@ -2,15 +2,19 @@
 import { itemName } from "./item-text.ts";
 import { hasScore, verdictText } from "./messages.ts";
 import { percent } from "./numbers.ts";
-import type { CheckAnswer, Verdict } from "./types.ts";
+import type { CheckAnswer, SlotVerdict, Verdict } from "./types.ts";
+import { canWear } from "./verdict.ts";
 
 export const QUICK_PLACES = { top: "Tengah atas", "top-left": "Kiri atas", "top-right": "Kanan atas", bottom: "Tengah bawah" } as const;
 export type QuickPlace = keyof typeof QUICK_PLACES;
 
+/** What the player presses in the game after putting an item on, as Electron and as the player write it. */
+export const WEAR_KEY = { code: "Control+Shift+C", name: "Ctrl+Shift+C" };
+
 /** What the player chose. */
 export type QuickChoice = { isOn: boolean; place: QuickPlace };
-/** problem: for the player, why it does not work although it is on. */
-export type QuickView = QuickChoice & { problem: string | null };
+/** problem: for the player, why it does not work although it is on. isKeyTaken: another program has WEAR_KEY. */
+export type QuickView = QuickChoice & { problem: string | null; isKeyTaken: boolean };
 
 export type QuickBox =
   | { kind: "busy"; name: string; /** What is going on, when it is not calculating. */ text?: string }
@@ -23,10 +27,19 @@ export type QuickBox =
     hasNotes: boolean;
     /** offer: pressing Ctrl+C again puts the item on the shelf. there: it is on the shelf already. */
     shelf: "offer" | "there" | null;
+    /** Pressing WEAR_KEY says that the item is worn now. */
+    wear: boolean;
   }
   | { kind: "note"; name: string | null; text: string };
 
-export function quickBox(answer: CheckAnswer, text: string, shelf: { canOffer: boolean; isThere: boolean } = { canOffer: false, isThere: false }): QuickBox {
+/** Where the player would put it on, or null when the app would not advise that or does not know where. */
+export function placeToWear(answer: CheckAnswer): SlotVerdict | null {
+  const best = answer.ok ? answer.verdict.slots[0] : undefined;
+  return best && best.verdict !== "LEWATI" && canWear(best) ? best : null;
+}
+
+/** hasKey: WEAR_KEY works now. */
+export function quickBox(answer: CheckAnswer, text: string, shelf: { canOffer: boolean; isThere: boolean } = { canOffer: false, isThere: false }, hasKey = false): QuickBox {
   if (!answer.ok) return { kind: "note", name: itemName(text), text: answer.message };
   const { itemName: name, rarity, slots: [best], noSlot } = answer.verdict;
   if (!best) return { kind: "note", name, text: noSlot ?? "" };
@@ -37,6 +50,7 @@ export function quickBox(answer: CheckAnswer, text: string, shelf: { canOffer: b
     reasons: best.reasons, remarks: best.remarks, hasNotes: best.notes.length > 0,
     // What is worse than the gear in use is not worth a place, and then a second press only shows it again.
     shelf: shelf.isThere ? "there" : shelf.canOffer && best.verdict !== "LEWATI" ? "offer" : null,
+    wear: hasKey && placeToWear(answer) !== null,
   };
 }
 

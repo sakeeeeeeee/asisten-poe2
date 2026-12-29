@@ -22,6 +22,11 @@ after(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDela
 const PENGAMAT = () => `--watcher=${join(folder, "watch-file.lua")}`;
 const sakelar = (page: Page) => page.getByLabel("Tampilkan putusan di atas game setelah Ctrl+C");
 
+const helm = (nama: string, efek: string) => `Item Class: Helmets\nRarity: ${efek ? "Rare" : "Normal"}\n${nama}Hooded Mask\n--------\nEvasion Rating: 46\nEnergy Shield: 19\n--------\nRequires: Level 16, 15 Dex, 15 Int\n--------\nItem Level: 20\n${efek && `--------\n${efek}\n`}`;
+const helmPolos = helm("", "");
+/** Wears something that is worse than an empty mask. */
+const helmBuruk = pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet", helm("Grim Veil\n", "+46 to maximum Life\n+300 to maximum Mana\n25% reduced Damage"));
+
 /** The app of a player who has done the setup, with the watcher of the test. */
 async function siapKilat(xml = kuat): Promise<Jendela> {
   const jendela = await siap(xml, [PENGAMAT()]);
@@ -100,10 +105,9 @@ test("mati dulu, dijelaskan, lalu putusan muncul setelah Ctrl+C di game dan item
 });
 
 test("kenapa: kotaknya menyebut efek yang membuat bedanya, sama dengan Cek item", async () => {
-  const helm = (nama: string, efek: string) => `Item Class: Helmets\nRarity: ${efek ? "Rare" : "Normal"}\n${nama}Hooded Mask\n--------\nEvasion Rating: 46\nEnergy Shield: 19\n--------\nRequires: Level 16, 15 Dex, 15 Int\n--------\nItem Level: 20\n${efek && `--------\n${efek}\n`}`;
-  const jendela = await siapKilat(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet", helm("Grim Veil\n", "+46 to maximum Life\n+300 to maximum Mana\n25% reduced Damage")));
+  const jendela = await siapKilat(helmBuruk);
   const layar = await nyalakan(jendela);
-  await salin(jendela, helm("", ""));
+  await salin(jendela, helmPolos);
   await layar.locator(".stamp").waitFor();
   const kenapa = await layar.locator(".why").allInnerTexts();
   assert.equal(kenapa[0], "DPS naik terutama karena 25% reduced Damage di Grim Veil ikut hilang.");
@@ -119,6 +123,57 @@ test("kenapa: kotaknya menyebut efek yang membuat bedanya, sama dengan Cek item"
     await layar.screenshot({ path: join(process.env.POTRET, "kotak-kenapa.png") });
     await page.screenshot({ path: join(process.env.POTRET, "cek-kenapa.png"), fullPage: true });
   }
+});
+
+test("Ctrl+Shift+C mencatat item yang dipasang, hanya selama game di depan, dan sekali lagi membatalkannya", async () => {
+  const jendela = await siapKilat(helmBuruk);
+  const { app, page } = jendela;
+  await app.evaluate(({ globalShortcut }) => {
+    const g = globalThis as any;
+    g.tombol = null;
+    globalShortcut.register = ((code: string, tekan: () => void) => ((g.tombol = { code, tekan }), true)) as any;
+    globalShortcut.unregister = () => void (g.tombol = null);
+  });
+  const tombol = () => app.evaluate(() => (globalThis as any).tombol?.code ?? null);
+  const tekan = () => app.evaluate(() => (globalThis as any).tombol.tekan());
+  const tunggu = async (isi: string | null) => { for (let i = 0; i < 200 && (await tombol()) !== isi; i++) await page.waitForTimeout(20); assert.equal(await tombol(), isi); };
+  const layar = await nyalakan(jendela);
+  const dipakai = () => page.evaluate(async () => (await (window as any).assistant.hello()).view.character.info.gear.map(({ name }: { name: string }) => name) as Promise<string[]>);
+  const semula = await dipakai();
+  await kata("front");
+  await page.waitForTimeout(100);
+  assert.equal(await tombol(), null, "belum ada item");
+  await salin(jendela, helmPolos);
+  await layar.getByText("Sudah kamu pasang? Tekan Ctrl+Shift+C.").waitFor();
+  assert.equal(await tombol(), "Control+Shift+C");
+  // Another program is in front: the key is its own again.
+  await kata("open");
+  await tunggu(null);
+  await kata("front");
+  await tunggu("Control+Shift+C");
+
+  await tekan();
+  await layar.getByText(/^Tercatat dipakai di Helmet/).waitFor();
+  assert.ok((await dipakai()).includes("Hooded Mask"), String(await dipakai()));
+  assert.equal(await dibaca(jendela), 1, "clipboard tidak dibaca lagi");
+  await tekan();
+  await layar.getByText("Dibatalkan. Karaktermu kembali seperti tadi.").waitFor();
+  assert.deepEqual(await dipakai(), semula);
+
+  await sakelar(page).uncheck();
+  assert.equal(await tombol(), null);
+});
+
+test("tombol yang dipakai program lain dikatakan, dan tidak ditawarkan", async () => {
+  const jendela = await siapKilat(helmBuruk);
+  await jendela.app.evaluate(({ globalShortcut }) => void (globalShortcut.register = (() => false) as any));
+  const layar = await nyalakan(jendela);
+  await kata("front");
+  await jendela.page.waitForTimeout(100);
+  await salin(jendela, helmPolos);
+  await layar.locator(".stamp").waitFor();
+  assert.equal(await layar.getByText(/Ctrl\+Shift\+C/).count(), 0);
+  await jendela.page.getByText("Ctrl+Shift+C sedang dipakai program lain.").waitFor();
 });
 
 test("kotaknya hilang sendiri, dan muncul lagi untuk item yang sama", async () => {
@@ -174,7 +229,7 @@ test("catatan disebut, dan isi yang panjang tetap di dalam jendelanya", async ()
     const box = BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Putusan kilat")!;
     box.webContents.send("box", { place: "top", stays: 60_000, box: {
       kind: "verdict", verdict: "SIMPAN", stamp: "SIMPAN sampai level 100", gain: "+1.234,5%", isLoss: false, name: "Corpsewade of the Unbroken Circle, Runeforged Expert Waxed Footwraps", rarity: "RARE",
-      where: "Body Armour, mengganti Morbid Shelter, Expert Hexer's Robe", reasons: [panjang, `${panjang}.`, `${panjang}!`], hasNotes: true, shelf: "offer",
+      where: "Body Armour, mengganti Morbid Shelter, Expert Hexer's Robe", reasons: [panjang, `${panjang}.`, `${panjang}!`], hasNotes: true, shelf: "offer", wear: true,
       remarks: ["Ketahanan turun terutama karena Fire Damage from Hits Contributes to Shock Chance instead of Flammability Magnitude and Ignite Chance di Corpsewade of the Unbroken Circle ikut hilang.", "Mana turun 12.345 → 1.234 (−90,0%). Itu tidak masuk nilai."] } });
   }, panjang);
   await layar.getByText("SIMPAN sampai level 100").waitFor();

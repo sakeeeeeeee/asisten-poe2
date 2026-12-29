@@ -23,6 +23,8 @@ CARA MEMAKAI
    - Kalau tidak mau pindah jendela, nyalakan Putusan kilat di bagian bawah
      Cek item. Putusannya lalu muncul beberapa detik di atas game setelah
      Ctrl+C. Game-nya harus memakai mode Windowed atau Windowed Fullscreen.
+     Kalau itemnya kamu pasang, tekan Ctrl+Shift+C di game, dan aplikasi
+     mencatatnya. Tekan sekali lagi untuk membatalkan.
    - Setelah ada yang berubah di game, catat dengan tombol "Naik ke level",
      "Sudah kuambil", "Sudah kupasang", atau "Sudah kupakai". Salah tekan
      bisa dibatalkan. Impor lagi lewat PoB juga bisa.

@@ -43,6 +43,9 @@ export function judgeItem(result: CompareResult, context: Context): ItemVerdict 
 /** The slot whose verdict is worth a reason, or null when the item cannot be used or is not gear. */
 export const bestSlot = ({ slots: [best] }: ItemVerdict): string | null => (best && !best.isOwnScale && (best.verdict !== "LEWATI" || best.lostOnScore) ? best.slot : null);
 
+/** Not with a level that the character does not have yet, or when a charm has to go and the app does not know which. */
+export const canWear = ({ verdict, slot, replaces }: SlotVerdict): boolean => verdict !== "SIMPAN" && !(slot === "Charm" && !replaces && verdict === "TERGANTUNG");
+
 /** Whether the item could still win with the quality and runes of the worn one. */
 export const needsMatched = (verdict: ItemVerdict): boolean => verdict.slots[0]?.lostOnScore ?? false;
 

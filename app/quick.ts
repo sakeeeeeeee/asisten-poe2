@@ -1,8 +1,8 @@
 // Putusan kilat, without its window: reads what the player copied in the game exactly once, and has it judged. Copying the
-// same item again while its verdict is there puts it on the shelf.
+// same item again while its verdict is there puts it on the shelf, and WEAR_KEY says that the character wears it now.
 import { itemName, looksLikeItem } from "./core/item-text.ts";
 import { messageFor } from "./core/messages.ts";
-import { type QuickBox, quickBox } from "./core/quick.ts";
+import { placeToWear, type QuickBox, quickBox, WEAR_KEY } from "./core/quick.ts";
 import type { Answer, CheckAnswer } from "./core/types.ts";
 
 type Options = {
@@ -12,15 +12,27 @@ type Options = {
   check: (text: string) => Promise<CheckAnswer>;
   isShelved?: (text: string) => boolean;
   shelve?: (text: string) => Promise<Answer>;
+  /** The character wears it in this slot now. */
+  wear?: (text: string, slot: string) => Promise<Answer>;
+  /** It does not after all. */
+  unwear?: () => Promise<Answer>;
+  /** Whether WEAR_KEY would do something now. Returns whether it is free to use. */
+  wantKey?: (isWanted: boolean) => boolean;
   show: (box: QuickBox) => void;
   /** In milliseconds: how long the full calculation leaves room for a next item. The engine cannot be interrupted. */
   waits?: number;
   /** In milliseconds: how long a box is there. */
   stays?: number;
+  /** In milliseconds: how long the player has to put the item on in the game and press WEAR_KEY. */
+  keeps?: number;
 };
 
-/** The item that was copied last. pending: its verdict is still to come. offer: the box says that it can be put on the shelf. */
-type Last = { text: string; state: "pending" | "offer" | "shown" | "saving" | "saved"; until: number; wantsShelf: boolean };
+/** The item that was copied last. pending: its verdict is still to come. offer: the box says that it can be put on the shelf.
+ * place: where it can be worn. until, keyUntil: how long its box is there, and how long WEAR_KEY is about it. */
+type Last = {
+  text: string; state: "pending" | "offer" | "shown" | "saving" | "saved" | "wearing" | "worn"; until: number; wantsShelf: boolean;
+  place: { slot: string; replaces: string | null } | null; keyUntil: number;
+};
 
 export class QuickVerdict {
   #options: Options;
@@ -30,6 +42,7 @@ export class QuickVerdict {
   #isBusy = false;
   /** The engine is at the full calculation, which cannot be interrupted. */
   #isFull = false;
+  #keyTimer: NodeJS.Timeout | undefined;
   /** Ends the wait for a next item. */
   #hurry = () => {};
   /** The item on the clipboard now, as far as it is known without reading it again. */
@@ -48,8 +61,10 @@ export class QuickVerdict {
     const text = copied.replaceAll("\r\n", "\n");
 
     const last = this.#last;
+    // The game can take WEAR_KEY for another copy.
+    if (last?.text === text && last.state === "wearing") return;
     if (last?.text === text && Date.now() < last.until) {
-      if (last.state === "saving") return;
+      if (last.state === "saving" || last.state === "worn") return;
       if (last.state === "offer") return this.#save(last);
       if (last.state === "pending") {
         last.wantsShelf = true;
@@ -57,7 +72,8 @@ export class QuickVerdict {
       }
     }
 
-    this.#last = { text, state: "pending", until: Infinity, wantsShelf: false };
+    this.#last = { text, state: "pending", until: Infinity, wantsShelf: false, place: null, keyUntil: 0 };
+    this.#wantKey(0);
     this.#next = text;
     // During a full calculation it can take a while before it is the turn of this one.
     if (this.#isFull || !glance) show({ kind: "busy", name: itemName(text) });
@@ -75,6 +91,46 @@ export class QuickVerdict {
   /** Something else is on the clipboard now, or nobody watches it any more. */
   forget(): void {
     this.item = null;
+  }
+
+  /** The player does not want any of this any more. */
+  drop(): void {
+    this.forget();
+    this.#last = null;
+    this.#wantKey(0);
+  }
+
+  /** The player pressed WEAR_KEY: the last item is worn now, or is not after all. */
+  async pressed(): Promise<void> {
+    const last = this.#last;
+    if (!last?.place || Date.now() >= last.keyUntil || last.state === "wearing" || last.state === "saving") return;
+    const { wear, unwear, show, stays = 6000, keeps = 120_000 } = this.#options;
+    const name = itemName(last.text);
+    const { slot, replaces } = last.place;
+    const isBack = last.state === "worn";
+    last.state = "wearing";
+    show({ kind: "busy", name, text: isBack ? "Membatalkan…" : "Mencatat…" });
+    const answer = await (isBack ? unwear!() : wear!(last.text, slot)).catch((error): Answer => ({ ok: false, message: messageFor(error) }));
+    const isWorn = answer.ok !== isBack;
+    last.state = isWorn ? "worn" : "shown";
+    // The player may have copied something else meanwhile.
+    if (this.#last !== last) return;
+    last.until = Date.now() + stays;
+    // Only as long as the box says that it can be taken back.
+    this.#wantKey((last.keyUntil = Date.now() + (isWorn ? stays : keeps)));
+    show({
+      kind: "note", name,
+      text: !answer.ok ? answer.message : isBack ? "Dibatalkan. Karaktermu kembali seperti tadi."
+        : `Tercatat dipakai di ${slot}${replaces ? `, menggantikan ${replaces}` : ""}. ${WEAR_KEY.name} lagi untuk membatalkan.`,
+    });
+  }
+
+  /** until: how long WEAR_KEY does something. Returns whether it is free to use. */
+  #wantKey(until: number): boolean {
+    clearTimeout(this.#keyTimer);
+    const left = until - Date.now();
+    if (left > 0) this.#keyTimer = setTimeout(() => this.#options.wantKey?.(false), left);
+    return this.#options.wantKey?.(left > 0) ?? false;
   }
 
   async #judge(item: string): Promise<void> {
@@ -96,18 +152,24 @@ export class QuickVerdict {
     this.#isFull = true;
     const answer = await check(item).catch((error): CheckAnswer => ({ ok: false, message: messageFor(error) }));
     this.#isFull = false;
+    if (this.#next !== null || this.#isKept()) return;
     const box = this.#box(answer, item);
     // The same again would only start its clock again.
-    if (this.#next === null && !this.#isKept() && JSON.stringify(box) !== JSON.stringify(first)) this.#present(box);
+    if (JSON.stringify(box) !== JSON.stringify(first)) this.#present(box);
   }
 
   #isKept(): boolean {
-    return this.#last?.state === "saving" || this.#last?.state === "saved";
+    return ["saving", "saved", "wearing", "worn"].includes(this.#last?.state ?? "");
   }
 
+  /** Only for the item that was copied last: WEAR_KEY is about this one from now on. */
   #box(answer: CheckAnswer, item: string): QuickBox {
-    const { isShelved, shelve } = this.#options;
-    return quickBox(answer, item, { canOffer: Boolean(shelve), isThere: isShelved?.(item) ?? false });
+    const { isShelved, shelve, wear, keeps = 120_000 } = this.#options;
+    const best = wear ? placeToWear(answer) : null;
+    const last = this.#last!;
+    last.place = best && { slot: best.slot, replaces: best.replaces };
+    last.keyUntil = best ? Date.now() + keeps : 0;
+    return quickBox(answer, item, { canOffer: Boolean(shelve), isThere: isShelved?.(item) ?? false }, this.#wantKey(last.keyUntil));
   }
 
   /** Shows the verdict of the last item, and does what the player asked for while it was still to come. */

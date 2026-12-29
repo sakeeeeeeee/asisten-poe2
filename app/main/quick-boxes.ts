@@ -1,8 +1,8 @@
 // Putusan kilat: watches for a copy in the game while the player wants that, and shows the verdict above the game for a
 // moment. The box never takes the focus, and the mouse goes through it.
 import { join } from "node:path";
-import { BrowserWindow, clipboard, screen } from "electron";
-import { placeOf, type QuickBox, type QuickChoice, type QuickPlace, type QuickView, QUICK_PLACES } from "../core/quick.ts";
+import { BrowserWindow, clipboard, globalShortcut, screen } from "electron";
+import { placeOf, type QuickBox, type QuickChoice, type QuickPlace, type QuickView, QUICK_PLACES, WEAR_KEY } from "../core/quick.ts";
 import type { Health } from "../core/health.ts";
 import type { Answer, CheckAnswer } from "../core/types.ts";
 import { type Copied, CopyWatcher, type GameState } from "../engine/copies.ts";
@@ -21,6 +21,8 @@ type Options = {
   glance: (text: string) => Promise<CheckAnswer | null>;
   isShelved: (text: string) => boolean;
   shelve: (text: string) => Promise<Answer>;
+  wear: (text: string, slot: string) => Promise<Answer>;
+  unwear: () => Promise<Answer>;
   onView: (view: QuickView) => void;
   /** For the tests: nothing appears on the screen. */
   isHidden: boolean;
@@ -43,14 +45,25 @@ export class QuickBoxes {
   #game: Copied = null;
   /** For Periksa aplikasi: null while nobody looks. */
   #state: GameState | null = null;
+  /** WEAR_KEY: whether there is something that it is for, and whether Windows gives it to this app now. */
+  #isKeyWanted = false;
+  #hasKey = false;
+  #isKeyTaken = false;
   #copiedAt: number | null = null;
   #shownAt: number | null = null;
 
   constructor(options: Options) {
     this.#options = options;
     this.#choice = options.choice;
-    const { check, glance, isShelved, shelve } = options;
-    this.#verdict = new QuickVerdict({ read: async () => clipboard.readText(), check, glance, isShelved, shelve, stays: STAYS, show: (box) => void this.#show(box) });
+    const { check, glance, isShelved, shelve, wear, unwear } = options;
+    this.#verdict = new QuickVerdict({
+      read: async () => clipboard.readText(), check, glance, isShelved, shelve, wear, unwear, stays: STAYS, show: (box) => void this.#show(box),
+      wantKey: (isWanted) => {
+        this.#isKeyWanted = isWanted;
+        this.#updateKey();
+        return !this.#isKeyTaken;
+      },
+    });
     this.update();
   }
 
@@ -59,7 +72,7 @@ export class QuickBoxes {
   }
 
   get view(): QuickView {
-    return { ...this.#choice, problem: this.#problem };
+    return { ...this.#choice, problem: this.#problem, isKeyTaken: this.#isKeyTaken };
   }
 
   get health(): Health["quick"] {
@@ -96,7 +109,10 @@ export class QuickBoxes {
         this.#copiedAt = Date.now();
         void this.#verdict.copied();
       },
-      onGame: (state) => (this.#state = state),
+      onGame: (state) => {
+        this.#state = state;
+        this.#updateKey();
+      },
       onStop: () => {
         this.close();
         this.#problem = "Putusan kilat berhenti sendiri. Matikan centangnya, lalu nyalakan lagi.";
@@ -120,9 +136,20 @@ export class QuickBoxes {
     void this.#watcher?.stop();
     this.#watcher = null;
     this.#state = null;
-    this.#verdict.forget();
+    this.#verdict.drop();
     this.#window?.box.destroy();
     this.#window = null;
+  }
+
+  /** Windows tells about this one key, and only while the game is in front: other programs use it too. Nothing else is seen of the keyboard. */
+  #updateKey(): void {
+    const isDue = this.#isKeyWanted && this.#state === "front";
+    if (isDue === this.#hasKey) return;
+    if (!isDue) globalShortcut.unregister(WEAR_KEY.code);
+    this.#hasKey = isDue && globalShortcut.register(WEAR_KEY.code, () => void this.#verdict.pressed());
+    if (!isDue || this.#isKeyTaken === !this.#hasKey) return;
+    this.#isKeyTaken = !this.#hasKey;
+    this.#options.onView(this.view);
   }
 
   #openWindow(): void {

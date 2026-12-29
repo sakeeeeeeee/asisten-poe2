@@ -105,6 +105,8 @@ export class Assistant {
   #loaded: Loaded | null = null;
   /** The versions of the loaded character before the last changes. */
   #undo: UndoStep[] = [];
+  /** What `wear` did last, to take exactly that back. steps: how many there were with it. */
+  #wornNow: { what: string; steps: number } | null = null;
   #stopWatching = () => {};
   #pending: Pending | null = null;
   readonly #evaluations = new Map<string, Evaluation>();
@@ -427,6 +429,21 @@ export class Assistant {
    * shelfId: the item of the shelf that is worn now. */
   edit(changes: BuildChange[], what: string, shelfId?: string): Promise<Answer> {
     return this.#answer(() => this.#change(() => this.#editNow(changes, what, shelfId)));
+  }
+
+  /** The player put it on in the game. Takes it from the shelf when it was there. */
+  async wear(text: string, slot: string): Promise<Answer> {
+    const what = `${itemName(text)} dipakai di ${slot}`;
+    const answer = await this.edit([{ wear: text, place: slot }], what, this.#store.state.shelf.find((item) => item.text === text && item.characterId === this.#loaded?.id)?.id);
+    if (answer.ok) this.#wornNow = { what, steps: this.#undo.length };
+    return answer;
+  }
+
+  /** The player did not put it on after all. Not when something else has changed since: that would be taken back then. */
+  unwear(): Promise<Answer> {
+    const worn = this.#wornNow;
+    const isLast = worn !== null && this.#undo.length === worn.steps && this.#undo.at(-1)?.what === worn.what;
+    return isLast ? this.undo() : Promise.resolve({ ok: false, message: messageFor(new AppError("changed_since", "there is a newer change")) });
   }
 
   /** Only inside a `#change`: nothing else may change the character meanwhile. */

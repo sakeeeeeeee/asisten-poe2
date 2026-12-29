@@ -1,6 +1,6 @@
 // Putusan kilat: the page in the small window above the game. Shows one box at a time, or nothing.
 import { render } from "preact";
-import type { QuickBox } from "../core/quick.ts";
+import { type QuickBox, WEAR_KEY } from "../core/quick.ts";
 import type { QuickMessage } from "../main/contract.ts";
 import { ItemName } from "./parts.tsx";
 
@@ -26,6 +26,7 @@ function Box({ box, stays }: { box: QuickBox; stays: number }) {
       {box.remarks.map((remark) => <p class="why" key={remark}>{remark}</p>)}
       {box.hasNotes && <p class="dim small">Ada catatan lain di Cek item.</p>}
       {box.shelf && <p class="dim small">{box.shelf === "there" ? "Sudah ada di Rak." : "Ctrl+C lagi untuk simpan ke Rak."}</p>}
+      {box.wear && <p class="dim small">Sudah kamu pasang? Tekan <b>{WEAR_KEY.name}</b>.</p>}
       {clock}
     </div>
   );

@@ -1,6 +1,10 @@
 # Catatan perubahan
 
-## Belum dirilis
+## 0.23.0 (29 Des 2026)
+
+### Baru
+
+- **Ctrl+Shift+C di dalam game** mencatat item yang baru kamu pasang, tanpa membuka aplikasi. Cek itemnya dengan Ctrl+C, pasang, lalu tekan Ctrl+Shift+C paling lama dua menit kemudian. Tekan sekali lagi untuk membatalkan. Kalau item itu ada di Rak, ia ikut keluar dari Rak.
 
 ### Berubah
 

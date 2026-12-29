@@ -28,8 +28,9 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 22. `docs/superpowers/notes/2026-12-29-tahap-19-keputusan.md`: keputusan Tahap 19 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-29-tahap-19-mesin-waktu.md`. Rancangannya di `docs/superpowers/specs/2026-12-29-mesin-waktu-design.md`.
 23. `docs/superpowers/notes/2026-12-29-tahap-20-keputusan.md`: keputusan Tahap 20 dan yang belum terbukti. Berlaku di atas rencananya, `docs/superpowers/plans/2026-12-29-tahap-20-kartu-karakter.md`. Rancangannya di `docs/superpowers/specs/2026-12-29-kartu-karakter-design.md`.
 24. `docs/superpowers/notes/2026-12-29-tahap-21-keputusan.md`: keputusan Tahap 21 (alasan di putusan item). Kecil, jadi tanpa rancangan dan rencana sendiri.
-25. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
-26. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
+25. `docs/superpowers/notes/2026-12-29-tahap-22-keputusan.md`: keputusan Tahap 22 (Ctrl+Shift+C untuk gear yang dipasang). Kecil, jadi tanpa rancangan dan rencana sendiri.
+26. `docs/arsitektur.md`: letak setiap bagian, metode mesin, dan berkas data. `docs/panduan.md`: cara pakainya untuk pemain.
+27. `docs/superpowers/plans/2026-12-25-tahap-0-mesin-pob.md`: rencana Tahap 0.
 
 ## Status
 
@@ -55,6 +56,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 19 (Mesin waktu) sudah dibuat** di branch `tahap-19-mesin-waktu`: karakter di level-level berikutnya dengan gear yang sekarang, di Naik level. Angkanya sama dengan karakter yang sungguh diubah ke level itu; belum dibandingkan dengan game.
 - **Tahap 20 (Kartu karakter) sudah dibuat** di branch `tahap-20-kartu-karakter`: gambar karakter untuk dipamerkan, dengan sumbangan tiap gear dan sepuluh lukisan Jepang yang domain publik. Pemilik sudah menempelnya di Discord dan muncul utuh. Terbit bersama Tahap 18 dan 19 sebagai pra-rilis 0.21.0.
 - **Tahap 21 (Kenapa putusannya begitu) sudah dibuat** di branch `tahap-21-kenapa`, setelah pemilik bingung kenapa mask putih mendapat PAKAI: satu baris efek yang paling menyebabkan perubahannya, dan peringatan mana. Pemilik sudah mencobanya di game.
+- **Tahap 22 (Sudah kupakai dari dalam game) sudah dibuat** di branch `tahap-22-sudah-kupakai`, atas permintaan pemilik: Ctrl+Shift+C mencatat item yang baru dicek sebagai gear yang dipakai. Belum dicoba di game sungguhan.
 
 ## Kalau folder ini belum punya riwayat Git
 
@@ -83,7 +85,7 @@ Kalau Windows atau antivirus menahan program, berhenti dan beri tahu pemilik. Ja
 
 - Aplikasi hanya membaca file PoB dan build pemilik, tidak pernah mengubahnya.
 - Tidak menyentuh game: tidak membaca memori, tidak mengirim klik atau tombol.
-- Clipboard dibaca hanya saat jendela aplikasi dibuka, dan kalau Putusan kilat menyala, tepat satu kali untuk setiap Ctrl+C di game. Salinan di program lain tidak dibaca, dan keyboard tidak dipantau. Ini dari aturan GGG; melanggarnya bisa membuat akun pemilik ditutup.
+- Clipboard dibaca hanya saat jendela aplikasi dibuka, dan kalau Putusan kilat menyala, tepat satu kali untuk setiap Ctrl+C di game. Salinan di program lain tidak dibaca, dan keyboard tidak dipantau: satu-satunya tombol di luar jendela aplikasi adalah Ctrl+Shift+C, yang didaftarkan ke Windows hanya selama game di depan dan ada item yang baru dicek. Ini dari aturan GGG; melanggarnya bisa membuat akun pemilik ditutup.
 - Log game dibaca hanya kalau pemain menyalakan Catat otomatis, dan tidak pernah diubah. Yang dipakai hanya baris level, area, dan poin. Isi chat tidak disimpan, ditampilkan, atau dikirim, juga tidak saat memeriksa sesuatu untuk pemilik.
 - Tidak mengarang angka, peluang, atau harga. Kalau datanya tidak ada, katakan tidak ada.
 - Filter loot tidak pernah menyembunyikan item, dan berkasnya hanya memakai kata kunci dari dokumentasi resminya.

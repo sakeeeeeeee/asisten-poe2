@@ -18,6 +18,13 @@ Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi 
 | "Ctrl+C di game" Jalan, tapi kotaknya tidak terlihat | Buka jendela aplikasi sekali, lalu kembali ke game |
 | Game terasa tersendat saat kotaknya tampil | Matikan centangnya |
 
+## Ctrl+Shift+C untuk gear yang dipasang
+
+1. Tekan Ctrl+C di atas item yang putusannya bukan LEWATI, lalu pasang item itu.
+2. Tekan **Ctrl+Shift+C**. Kotaknya harus menulis "Tercatat dipakai di …", dan game tidak boleh ikut melakukan sesuatu.
+3. Tekan sekali lagi selama kotaknya tampil. Kotaknya harus menulis "Dibatalkan".
+4. Pindah ke program lain dan pakai Ctrl+Shift+C di sana. Tombolnya harus bekerja seperti biasa.
+
 ## Kalau mau mencoba Susun ulang
 
 Buka passive tree di Naik level, klik **Susun ulang**, dan cari. Sebelum memakai gold, lihat dulu di game berapa harganya, dan apakah urutan "Kembalikan dulu" bisa diikuti tanpa ada yang ditolak. Setelah dikerjakan, bandingkan DPS di panel Skills game dengan "Di panel Skills game" di kolom karakter.

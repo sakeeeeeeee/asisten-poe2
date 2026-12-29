@@ -138,6 +138,8 @@ function openWindow(assistant: Assistant): void {
     glance: (text) => assistant.glance(text),
     isShelved: (text) => assistant.view.shelf.some((item) => item.text === text),
     shelve: (text) => assistant.shelve(text),
+    wear: (text, slot) => assistant.wear(text, slot),
+    unwear: () => assistant.unwear(),
     onView: (view) => webContents.send("quick", view),
   });
   const stop = assistant.onChange((view) => {

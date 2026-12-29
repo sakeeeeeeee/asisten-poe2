@@ -17,7 +17,7 @@ const jawaban = (slots: SlotVerdict[], noSlot: string | null = null): CheckAnswe
 test("kotak menampilkan slot terbaik dengan semua alasannya, juga yang turun", () => {
   assert.deepEqual(quickBox(jawaban([slot(), slot({ slot: "Ring 2", score: 1 })]), ringFire30), {
     kind: "verdict", verdict: "PAKAI", stamp: "PAKAI", gain: "+5,8%", isLoss: false, name: "Cinder Coil, Iron Ring", rarity: "RARE",
-    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], remarks: [], hasNotes: false, shelf: null,
+    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], remarks: [], hasNotes: false, shelf: null, wear: false,
   });
 });
 
@@ -237,4 +237,113 @@ test("clipboard yang tidak bisa dibaca dan hitungan yang gagal tidak menghentika
   });
   for (let i = 0; i < 3; i++) await kilat.copied();
   assert.deepEqual(kotak.map(({ kind }) => kind), ["busy", "note", "busy", "verdict"]);
+});
+
+/** The key for "I wear this now", with a character that takes everything. */
+function siapPakai(verdict: SlotVerdict["verdict"] = "PAKAI", { stays = 400, keeps = 1000, bebas = true } = {}) {
+  const k = { isi: ringFire30, kotak: [] as QuickBox[], dipakai: [] as string[], batal: 0, tombol: false, jawab: { ok: true } as { ok: true } | { ok: false; message: string } };
+  const kilat = new QuickVerdict({
+    read: async () => k.isi, check: async () => jawaban([slot({ verdict, lostOnScore: true }), slot({ slot: "Ring 2" })]), show: (box) => k.kotak.push(box), stays, keeps,
+    wear: async (text, place) => (await new Promise((resolve) => setTimeout(resolve, 5)), k.jawab.ok && k.dipakai.push(`${text.split("\n")[2]} di ${place}`), k.jawab),
+    unwear: async () => (k.batal++, { ok: true }),
+    wantKey: (isWanted) => ((k.tombol = isWanted), bebas),
+  });
+  const tulisan = () => { const box = k.kotak.at(-1)!; return box.kind === "note" ? box.text : box.kind; };
+  return { k, kilat, tulisan, jeda: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)) };
+}
+
+test("tombol pakai mencatat item terakhir di slot terbaiknya, dan sekali lagi membatalkannya", async () => {
+  const { k, kilat, tulisan } = siapPakai();
+  await kilat.pressed();
+  assert.deepEqual([k.dipakai, k.tombol], [[], false], "belum ada item");
+  await kilat.copied();
+  assert.deepEqual([(k.kotak.at(-1) as any).wear, k.tombol], [true, true]);
+  await kilat.pressed();
+  assert.deepEqual(k.dipakai, ["Cinder Coil di Ring 1"]);
+  assert.equal(tulisan(), "Tercatat dipakai di Ring 1, menggantikan Ember Loop, Ruby Ring. Ctrl+Shift+C lagi untuk membatalkan.");
+  // Some games see the same keys as another copy: that is not a new question.
+  await kilat.copied();
+  assert.equal(k.kotak.at(-1)!.kind, "note");
+  await kilat.pressed();
+  assert.deepEqual([k.batal, tulisan()], [1, "Dibatalkan. Karaktermu kembali seperti tadi."]);
+  await kilat.pressed();
+  assert.equal(k.dipakai.length, 2, "masih bisa dicatat lagi");
+});
+
+test("tombol pakai tetap berlaku setelah kotaknya hilang, tapi tidak selamanya, dan hanya untuk item terakhir", async () => {
+  const { k, kilat, jeda } = siapPakai("PAKAI", { stays: 20, keeps: 120 });
+  await kilat.copied();
+  await jeda(50);
+  await kilat.pressed();
+  assert.equal(k.dipakai.length, 1);
+  // The box that offers to take it back is gone, so the key does nothing any more.
+  await jeda(50);
+  await kilat.pressed();
+  assert.deepEqual([k.batal, k.dipakai.length, k.tombol], [0, 1, false]);
+
+  k.isi = item("Yang Lain");
+  await kilat.copied();
+  await kilat.pressed();
+  assert.equal(k.dipakai.at(-1), "Yang Lain di Ring 1");
+  k.isi = item("Terlambat");
+  await kilat.copied();
+  await jeda(180);
+  assert.equal(k.tombol, false);
+  await kilat.pressed();
+  assert.equal(k.dipakai.length, 2);
+});
+
+test("yang tidak bisa atau tidak layak dipakai tidak punya tombol, dan yang gagal dikatakan", async () => {
+  for (const verdict of ["LEWATI", "SIMPAN"] as const) {
+    const { k, kilat } = siapPakai(verdict);
+    await kilat.copied();
+    assert.deepEqual([(k.kotak.at(-1) as any).wear, k.tombol], [false, false], verdict);
+    await kilat.pressed();
+    assert.deepEqual(k.dipakai, []);
+  }
+  const dipakaiProgramLain = siapPakai("PAKAI", { bebas: false });
+  await dipakaiProgramLain.kilat.copied();
+  assert.equal((dipakaiProgramLain.k.kotak.at(-1) as any).wear, false, "tombolnya dipakai program lain");
+
+  const { k, kilat, tulisan } = siapPakai();
+  k.jawab = { ok: false, message: "Karaktermu baru saja berubah. Coba sekali lagi." };
+  await kilat.copied();
+  await kilat.pressed();
+  assert.equal(tulisan(), "Karaktermu baru saja berubah. Coba sekali lagi.");
+  k.jawab = { ok: true };
+  await kilat.pressed();
+  assert.equal(k.dipakai.length, 1);
+});
+
+test("setelah dimatikan tombolnya tidak berbuat apa-apa", async () => {
+  const { k, kilat } = siapPakai();
+  await kilat.copied();
+  kilat.drop();
+  await kilat.pressed();
+  assert.deepEqual([k.dipakai, k.tombol, kilat.item], [[], false, null]);
+});
+
+test("jawaban item lama yang terlambat tidak memberi slot ke item baru", async () => {
+  const selesai: ((answer: CheckAnswer) => void)[] = [];
+  const dipakai: string[] = [];
+  let isi = ringFire30;
+  let tombol = false;
+  const kilat = new QuickVerdict({
+    read: async () => isi, check: () => new Promise((resolve) => selesai.push(resolve)), show: () => {},
+    wear: async (_text, place) => (dipakai.push(place), { ok: true }), unwear: async () => ({ ok: true }), wantKey: (isWanted) => ((tombol = isWanted), true),
+  });
+  const jeda = () => new Promise((resolve) => setImmediate(resolve));
+  void kilat.copied();
+  await jeda();
+  isi = item("Yang Baru");
+  void kilat.copied();
+  await jeda();
+  selesai[0](jawaban([slot({ slot: "Helmet" })]));
+  await jeda();
+  await kilat.pressed();
+  assert.deepEqual([dipakai, tombol], [[], false]);
+  selesai[1](jawaban([slot({ slot: "Ring 2" })]));
+  await jeda();
+  await kilat.pressed();
+  assert.deepEqual(dipakai, ["Ring 2"]);
 });

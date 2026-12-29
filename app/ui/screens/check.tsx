@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { itemLines, looksLikeItem } from "../../core/item-text.ts";
 import { FOCUS_NAMES, hasScore, verdictText } from "../../core/messages.ts";
 import { formatNumber, percent } from "../../core/numbers.ts";
+import { canWear } from "../../core/verdict.ts";
 import type { CharacterView, CheckAnswer, CompareResult, Focus, ItemVerdict, SlotResult, SlotVerdict } from "../../core/types.ts";
 import { api } from "../bridge.ts";
 import { Did } from "../changes.tsx";
@@ -157,9 +158,6 @@ function Result({ verdict, result, slot, setPlace, character, text }: ResultProp
     </div>
   );
 }
-
-/** Not with a level that the character does not have yet, or when a charm has to go and the app does not know which. */
-export const canWear = ({ verdict, slot, replaces }: SlotVerdict) => verdict !== "SIMPAN" && !(slot === "Charm" && !replaces && verdict === "TERGANTUNG");
 
 type Row = { name: string; now: number | null; then: (number | null)[]; format: (value: number) => string };
 

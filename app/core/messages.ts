@@ -43,6 +43,7 @@ const MESSAGES: Record<string, string> = {
   no_game_log: "Log Path of Exile 2 tidak ditemukan di laptop ini. Pilih sendiri berkas Client.txt, di folder logs milik game.",
   no_players: "Belum ada baris naik level di log itu. Naik satu level dulu di game, lalu cari lagi.",
   nothing_to_undo: "Tidak ada perubahan yang bisa dibatalkan.",
+  changed_since: "Sejak itu ada perubahan lain di karaktermu. Batalkan lewat aplikasi, di atas layar Karakterku.",
 };
 
 export function messageFor(error: unknown): string {

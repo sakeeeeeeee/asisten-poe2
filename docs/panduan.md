@@ -238,9 +238,10 @@ Supaya tidak perlu pindah jendela untuk setiap item. Nyalakan di bagian bawah Ce
 - Kalau kotaknya tidak muncul, buka jendela aplikasi ini sekali, lalu kembali ke game. Windows bisa menolak jendela di atas game dari program yang baru dibuka saat kamu bermain.
 - Kotaknya tidak menghalangi mouse. Kamu tetap bisa mengeklik yang ada di bawahnya.
 - **Tekan Ctrl+C sekali lagi** di item yang sama selama kotaknya masih tampil, dan itemnya tersimpan di Rak. Item yang putusannya LEWATI tidak ditawarkan. Salah simpan bisa dihapus di layar Rak.
+- **Tekan Ctrl+Shift+C** setelah item itu kamu pasang di game, paling lama dua menit setelah Ctrl+C. Aplikasi mencatatnya sebagai gear-mu di slot yang disebut kotaknya, jadi item berikutnya dibandingkan dengan yang benar. Selama kotak "Tercatat" masih tampil, Ctrl+Shift+C sekali lagi membatalkannya. Setelah itu, pakai **Batalkan** di aplikasi. Kalau ring-nya kamu pasang di slot yang lain, catat lewat Cek item. Aplikasi tidak bisa tahu sendiri gear apa yang kamu pasang, karena game tidak menulisnya di log.
 - Rincian item terakhir menunggu di Cek item.
 
-**Yang dibaca.** Selama menyala, aplikasi memperhatikan kapan ada yang disalin. Isinya baru dibaca kalau salinan itu berasal dari Path of Exile 2, tepat satu kali untuk setiap Ctrl+C. Yang kamu salin di program lain tidak dibaca. Aplikasi tidak memantau keyboard, dan tidak mengirim apa pun ke game.
+**Yang dibaca.** Selama menyala, aplikasi memperhatikan kapan ada yang disalin. Isinya baru dibaca kalau salinan itu berasal dari Path of Exile 2, tepat satu kali untuk setiap Ctrl+C. Yang kamu salin di program lain tidak dibaca. Aplikasi tidak memantau keyboard, dan tidak mengirim apa pun ke game. Untuk Ctrl+Shift+C, Windows memberi tahu aplikasi hanya tentang kombinasi itu, dan hanya selama game di depan dan ada item yang baru kamu cek. Menekannya tidak membaca clipboard.
 
 **Aturan Grinding Gear Games.** [Dokumen mereka](https://www.pathofexile.com/developer/docs) membolehkan clipboard dibaca sekali untuk setiap tombol yang ditekan pemain (dicek 28 Des 2026). Dokumen itu tidak menyebut Ctrl+C secara khusus. Bahwa satu Ctrl+C sama dengan satu kali baca adalah pembacaan kami, bukan jaminan dari mereka. Kalau kamu ragu, biarkan mati. Cek item tetap bisa dipakai dengan pindah jendela.
 
