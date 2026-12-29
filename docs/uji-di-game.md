@@ -24,10 +24,6 @@ Buka passive tree di Naik level, klik **Susun ulang**, dan cari. Sebelum memakai
 
 Buka **Mesin waktu** di Naik level, dan catat DPS untuk level berikutnya yang akan kamu capai. Kalau saat itu gear-mu masih sama, bandingkan dengan DPS di kolom karakter. Bedanya hanya dari passive dan gem yang benar-benar kamu ambil.
 
-## Kalau mau mencoba Kartu karakter
-
-Klik **Buat kartu untuk dipamerkan** di Karakterku, lalu **Salin gambar**, dan tempel di Discord. Gambarnya harus muncul utuh dan tulisannya terbaca setelah diklik.
-
 ## 2. Catat otomatis
 
 1. Klik **Catat otomatis dari game** di kolom karakter, lalu **Cari namaku di log**, dan pilih namamu.

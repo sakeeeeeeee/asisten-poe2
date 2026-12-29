@@ -19,11 +19,11 @@ Berlaku di atas rencananya. Pemilik memilih tampilannya sendiri dari contoh, set
 - Angka setiap slot kosong sama persis dengan melepas gear itu sungguhan, lalu membuka build-nya lagi.
 - Kartu untuk karakter contoh, salinan karakter pemilik, karakter level 1 tanpa skill, dan karakter karangan level 98 dengan sepuluh gear, DPS 12 juta, dan 87 passive: tidak ada tulisan yang bertumpuk atau keluar.
 - Yang disalin adalah PNG 2400 × 1350 yang utuh, dan Windows menyediakannya juga sebagai gambar biasa (CF_DIB). Diuji di window station tersendiri, supaya clipboard pemilik tidak tersentuh.
+- Pemilik menempelnya di Discord pada 29 Des 2026, dan kartunya muncul utuh.
 - Berkas yang sudah ada tidak ditimpa. Gambar yang rusak ditolak dengan alasannya.
 - Setiap lukisan yang diunduh cocok dengan sidik jari di Wikimedia Commons.
 
 ## Belum terbukti
 
-- Belum ditempel di Discord sungguhan.
 - Gambar sendiri belum dicoba dengan screenshot PoE2.
 - Kartu untuk ascendancy, dua weapon set, dan `Ring 3` belum dilihat dengan karakter sungguhan.

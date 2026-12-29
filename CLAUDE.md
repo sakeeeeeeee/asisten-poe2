@@ -52,7 +52,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 17 (Susun ulang poin passive) sudah dibuat** di branch `tahap-17-susunan-passive`: mencari susunan passive yang lebih baik dengan jumlah poin yang sama, dan cahaya yang mengalir di passive tree. Angkanya sama dengan build yang sungguh disusun begitu; belum dicoba di game. Terbit sebagai pra-rilis 0.18.0.
 - **Tahap 18 (Kenapa dia lebih sakit?) sudah dibuat** di branch `tahap-18-bedah-build`: membedah build orang lain bagian demi bagian terhadap karakter pemain, di Impor & ekspor. Dicoba dengan dua karakter publik level 98 dan 100.
 - **Tahap 19 (Mesin waktu) sudah dibuat** di branch `tahap-19-mesin-waktu`: karakter di level-level berikutnya dengan gear yang sekarang, di Naik level. Angkanya sama dengan karakter yang sungguh diubah ke level itu; belum dibandingkan dengan game.
-- **Tahap 20 (Kartu karakter) sudah dibuat** di branch `tahap-20-kartu-karakter`: gambar karakter untuk dipamerkan, dengan sumbangan tiap gear dan sepuluh lukisan Jepang yang domain publik. Menyalin terbukti di clipboard Windows; belum ditempel di Discord sungguhan.
+- **Tahap 20 (Kartu karakter) sudah dibuat** di branch `tahap-20-kartu-karakter`: gambar karakter untuk dipamerkan, dengan sumbangan tiap gear dan sepuluh lukisan Jepang yang domain publik. Pemilik sudah menempelnya di Discord dan muncul utuh. Terbit bersama Tahap 18 dan 19 sebagai pra-rilis 0.21.0.
 
 ## Kalau folder ini belum punya riwayat Git
 
