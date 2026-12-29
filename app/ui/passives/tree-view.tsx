@@ -70,14 +70,14 @@ export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = N
     lost: makeFlow(scene.curves, [...starts, ...kept], dropped),
   }), [scene, kept, order]);
   /** When the last change began, in seconds, and what it was. */
-  const change = useRef({ at: -100, key: "" });
+  const change = useRef({ at: -100, key: "", from: 0, ids: new Set<number>() });
   /** How far the light has come now. Without a light, or while nobody looks, everything is there at once. */
   const progress = () => {
     const { ahead } = flows;
     const speed = ahead.length / Math.min(SLOWEST, Math.max(QUICKEST, ahead.length / PACE)) || PACE;
     const since = clock() - change.current.at;
     const isMoving = now.current.isAwake && light.current !== null;
-    return { speed, since, front: isMoving ? (since - (dropped.size > 0 ? WAITS : 0)) * speed : 1e6, burn: isMoving ? Math.min(1, Math.max(0, since / BURNS)) : 1 };
+    return { speed, since, front: isMoving ? change.current.from + (since - (dropped.size > 0 ? WAITS : 0)) * speed : 1e6, burn: isMoving ? Math.min(1, Math.max(0, since / BURNS)) : 1 };
   };
   /** What of it the tree itself shows by now. */
   const shownBy = ({ front, burn }: { front: number; burn: number }) => ({
@@ -304,7 +304,12 @@ export function TreeView({ owner, tree, worth, route, dropped = NONE, trying = N
   useLayoutEffect(() => {
     const key = order.map(([id]) => id).join() + [...dropped].join();
     if (key === change.current.key) return;
-    change.current = { at: clock(), key };
+    // When a way only grows, the light goes on from where it was. When it gets shorter, nothing has to light up.
+    const [ids, had] = [new Set(order.map(([id]) => id)), change.current.ids];
+    const added = [...ids].filter((id) => !had.has(id));
+    const isGrowth = had.size > 0 && dropped.size === 0 && [...had].every((id) => ids.has(id));
+    const from = added.length === 0 ? 1e6 : isGrowth ? Math.max(0, Math.min(...added.map((id) => flows.ahead.reach.get(id) ?? 0)) - 160) : 0;
+    change.current = { at: clock(), key, from, ids };
     redraw();
   }, [order, dropped]);
   useEffect(() => {

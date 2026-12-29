@@ -9,11 +9,13 @@ import { Did, Took } from "../changes.tsx";
 import { Dots, ErrorText, NumbersChange, useAnswer } from "../parts.tsx";
 import { LIGHTS } from "../passives/draw.ts";
 import { TreeView } from "../passives/tree-view.tsx";
+import { FuturePanel, useFuture } from "./future.tsx";
 import { Rearrange, useRearranging } from "./rearrange.tsx";
 
 const ABOUT: Record<Direction, string> = {
   sakit: "Setiap poin dipilih untuk DPS.", dua: "DPS dan ketahanan naik bersama.", tahan: "Setiap poin dipilih untuk ketahanan.",
 };
+const MODES = { next: "Poin berikutnya", move: "Susun ulang", later: "Mesin waktu" };
 const WRONG = { ok: false as const, message: "Ada yang tidak beres di aplikasi ini. Coba lagi." };
 
 /** The last answer to a question that is asked again when `key` changes. isBusy: it belongs to the key before. */
@@ -39,8 +41,11 @@ export function PlanPart({ character }: { character: CharacterView }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [goal, setGoal] = useState<{ ids: number[] } | null>(null);
   const [query, setQuery] = useState("");
-  const [isMoving, setMoving] = useState(false);
+  /** next: for the points that are to come, move: for those that are taken, later: the levels ahead. */
+  const [mode, setMode] = useState<keyof typeof MODES>("next");
+  const isMoving = mode === "move";
   const rearranging = useRearranging(character, version);
+  const future = useFuture(character, version, mode === "later");
   const isAsking = !plan || isFinished || isChoosing;
 
   const { answer: treeAnswer } = useAsked<TreeAnswer>(version, () => api.passiveTree(), WRONG);
@@ -53,18 +58,20 @@ export function PlanPart({ character }: { character: CharacterView }) {
   const move = isMoving ? rearranging.shown : null;
   const route = useMemo(() => {
     if (isMoving) return (move?.take ?? []).map((id, i) => ({ id: tree!.nodes.find((node) => node.id === id)!.kind === "Notable" ? id : -1, nodes: [id], number: i + 1 }));
+    // The number of a notable is the level at which it is there.
+    if (mode === "later") return future.nodes.map((id, i) => ({ id: tree!.nodes.find((node) => node.id === id)!.kind === "Notable" ? id : -1, nodes: [id], number: character.info.level + i + 1 }));
     return (steps ?? []).map(({ id, nodes }, i) => ({ id, nodes, number: i + 1 })).filter(({ nodes }) => nodes.length > 0);
-  }, [steps, isMoving, move]);
+  }, [steps, mode, move, future.nodes.length, future.result]);
   const dropped = useMemo(() => new Set(move?.drop), [move]);
   const trying = isMoving && rearranging.isRunning ? rearranging.search?.trying : undefined;
   // While points move, only that lights up.
-  const worth = useMemo(() => (explored?.ok && !isMoving ? explored.worth : []), [explored, isMoving]);
+  const worth = useMemo(() => (explored?.ok && mode === "next" ? explored.worth : []), [explored, mode]);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = useMemo(() => (tree && words.length > 0 ? tree.nodes.filter((node) => isMatch(node, words)) : null), [tree, words.join(" ")]);
   const matches = useMemo(() => found && new Set(found.map(({ id }) => id)), [found]);
   // What was found is above everything else.
   const guide = useRef<HTMLDivElement>(null);
-  useEffect(() => guide.current?.scrollTo(0, 0), [matches, isAsking, isMoving]);
+  useEffect(() => guide.current?.scrollTo(0, 0), [matches, isAsking, mode]);
   const go = (ids: number[]) => setGoal({ ids });
   // Both what goes and what comes in its place.
   useEffect(() => {
@@ -85,20 +92,21 @@ export function PlanPart({ character }: { character: CharacterView }) {
           <input value={query} spellcheck={false} placeholder="Cari passive, misalnya cold" onInput={(e) => setQuery(e.currentTarget.value)} />
         </label>
         <ul class="legend small">
-          {(isMoving ? ([["own", "Punyamu dan yang baru"], ["lost", "Dikembalikan"]] as const) : ([["own", "Punyamu dan rencana"], ["damage", "Menambah DPS"], ["survival", "Menambah ketahanan"]] as const)).map(([light, text]) => <li key={light}><i style={{ background: LIGHTS[light] }} />{text}</li>)}
+          {(isMoving ? ([["own", "Punyamu dan yang baru"], ["lost", "Dikembalikan"]] as const) : mode === "later" ? ([["own", "Punyamu, dan yang akan kamu ambil di level itu"]] as const) : ([["own", "Punyamu dan rencana"], ["damage", "Menambah DPS"], ["survival", "Menambah ketahanan"]] as const)).map(([light, text]) => <li key={light}><i style={{ background: LIGHTS[light] }} />{text}</li>)}
         </ul>
-        {node && <About key={`${node.id} ${version}`} node={node} plan={isAsking || isMoving ? null : plan} onClose={() => setSelected(null)} />}
+        {node && <About key={`${node.id} ${version}`} node={node} plan={isAsking || mode !== "next" ? null : plan} onClose={() => setSelected(null)} />}
       </TreeView>
       <div class="beside" ref={guide}>
         {found && <Found found={found} tree={tree} select={select} />}
         <div class="row parts" role="group" aria-label="Untuk poin yang mana">
-          <button class="link" aria-pressed={!isMoving} onClick={() => {
-            rearranging.stop();
-            setMoving(false);
-          }}>Poin berikutnya</button>
-          <button class="link" aria-pressed={isMoving} onClick={() => setMoving(true)}>Susun ulang</button>
+          {(Object.keys(MODES) as (keyof typeof MODES)[]).map((one) => (
+            <button key={one} class="link" aria-pressed={one === mode} onClick={() => {
+              if (one !== "move") rearranging.stop();
+              setMode(one);
+            }}>{MODES[one]}</button>
+          ))}
         </div>
-        {isMoving ? <Rearrange rearranging={rearranging} tree={tree} select={select} /> : isAsking ? (
+        {isMoving ? <Rearrange rearranging={rearranging} tree={tree} select={select} /> : mode === "later" ? <FuturePanel future={future} name={character.name} /> : isAsking ? (
           <Directions
             explored={explored} isBusy={isBusy} shown={shown ?? null} points={points} setPoints={setPoints} isFinished={isFinished}
             look={(route) => {

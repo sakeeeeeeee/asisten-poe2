@@ -42,6 +42,8 @@ test("yang masih cukup, yang sudah gawat sekarang, dan yang tidak punya angka", 
   assert.deepEqual(judgeFuture([stop(60, 100, 100, 0.8), stop(80, 400, 400, 0.5)]).deadly, { level: 60, isNow: true });
   const { slower, atEnd } = judgeFuture([stop(60, null, 100), stop(80, null, 500)]);
   assert.deepEqual([slower, atEnd], [null, null]);
+  // "1,0" on the screen is still one whole hit.
+  assert.equal(judgeFuture([stop(60, 1, 1, 3), stop(70, 1, 1, 0.96)]).deadly, null);
   // What was lacking already is not news.
   assert.equal(judgeFuture([stop(60, 1, 1, 3, [kurang("Int", 50, 40)]), stop(70, 1, 1, 3, [kurang("Int", 60, 40)])]).lacking, null);
 });

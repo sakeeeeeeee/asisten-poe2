@@ -1,6 +1,7 @@
 // "Mesin waktu": until which level the gear of now is good enough. Which levels to look at, and what the numbers mean.
+import { round1 } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
-import { type FutureStop, INFINITE, type Unmet } from "./types.ts";
+import type { FutureStop, Unmet } from "./types.ts";
 
 const LIMITS = thresholds.future;
 
@@ -44,7 +45,8 @@ export function judgeFuture(stops: FutureStop[]): FutureVerdict {
     return before === null || time === null ? null : time / before;
   };
   const slower = stops.find((stop) => (timesAt(stop) ?? 0) >= LIMITS.slower);
-  const deadly = stops.find(({ hits }) => hits < 1 && hits < INFINITE);
+  // Rounded like the player sees it, so that "1,0" never means that one hit kills.
+  const deadly = stops.find(({ hits }) => round1(hits) < 1);
   const known = new Set(now.unmet.map(({ what, item }) => `${what} ${item}`));
   const lacking = stops.flatMap(({ level, unmet }) => unmet.filter(({ what, item }) => !known.has(`${what} ${item}`)).map((one) => ({ ...one, level })))[0];
   return {
