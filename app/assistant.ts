@@ -19,12 +19,13 @@ import { listPlayers, progressOf } from "./core/game-log.ts";
 import type { Health } from "./core/health.ts";
 import { isGear, isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
+  Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, CardAnswer, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
   LogbookView, OutlookAnswer, PlayersAnswer, DissectAnswer, ForecastAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
 import { judgeItem, needsMatched } from "./core/verdict.ts";
+import { Carding } from "./carding.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
 import { Dissecting } from "./dissecting.ts";
 import { RoutePlanner } from "./planner.ts";
@@ -118,6 +119,7 @@ export class Assistant {
   #trade: { info: BuildInfo; key: string; plan: TradeSearch } | null = null;
   #levelUp: { info: BuildInfo; key: string; plan: LevelUpPlan } | null = null;
   #outlook: { info: BuildInfo; answer: OutlookAnswer } | null = null;
+  #carding: { info: BuildInfo; maker: Carding } | null = null;
   readonly #planner: RoutePlanner;
   /** Working out the rest of the chosen plan again. */
   #replanning: Promise<void> | null = null;
@@ -320,6 +322,12 @@ export class Assistant {
     });
   }
 
+  /** For a file about the character, without what Windows does not allow in a name. what: which file it is, or "". */
+  fileName(what: string, ending: string): string {
+    const name = this.#active()?.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().replace(/[. ]+$/, "") || "Karakter";
+    return `${name}${what && ` ${what}`} level ${this.#loaded?.info.level ?? 1}.${ending}`;
+  }
+
   /** The character as the app knows it now, for PoB or for the game. */
   async exportBuild(kind: ExportKind): Promise<ExportAnswer> {
     try {
@@ -327,7 +335,7 @@ export class Assistant {
       const loaded = this.#loaded;
       if (!character || !loaded) throw new AppError("no_build", "no character is loaded");
       const plan = this.#planView(character, loaded.info);
-      const fileName = (ending: string) => `${character.name.replace(/[<>:"/\\|?*\x00-\x1f]+/g, " ").trim().replace(/[. ]+$/, "") || "Karakter"}${kind === "plan" ? " rencana" : ""} level ${loaded.info.level}.${ending}`;
+      const fileName = (ending: string) => this.fileName(kind === "plan" ? "rencana" : "", ending);
       if (kind === "game") return { ok: true, text: await this.#service.plannerFile(character.name), fileName: fileName("build") };
       if (kind === "plan") {
         const steps = plan?.steps.flatMap(({ name, nodes }, i) => (nodes.length > 0 ? [{ text: `Langkah ${i + 1}: ${name}`, nodes }] : [])) ?? [];
@@ -843,6 +851,21 @@ export class Assistant {
   async toughSlots(): Promise<ToughSlotsAnswer> {
     try {
       return { ok: true, slots: await this.#forCharacter(async () => (await this.#advisor.hints("durability")).slice(0, thresholds.outlook.slots)) };
+    } catch (error) {
+      return { ok: false, message: messageFor(error) };
+    }
+  }
+
+  /** What is on the card of the character. What each piece of gear does is worked out bit by bit, so the screen asks again. */
+  async card(): Promise<CardAnswer> {
+    try {
+      return await this.#forCharacter(async (loaded): Promise<CardAnswer> => {
+        const { info } = loaded;
+        if (this.#carding?.info !== info) this.#carding = { info, maker: new Carding(this.#service, info) };
+        const answer = await this.#carding.maker.advance();
+        this.#checkSame(loaded);
+        return { ok: true, ...answer };
+      });
     } catch (error) {
       return { ok: false, message: messageFor(error) };
     }

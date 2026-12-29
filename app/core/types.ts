@@ -285,6 +285,8 @@ export type GearDetail = {
   isUsed: boolean;
   name: string;
   base: string;
+  /** PoB's type of the base, for example "Quarterstaff". */
+  type: string;
   rarity: Rarity;
   quality: number;
   itemLevel: number | null;
@@ -722,6 +724,31 @@ export type FutureStop = { level: number; act: number; dps: number | null; life:
 /** nodes: the passives that are taken on the way, one for each level, in that order. gem: the main skill. The first stop is now. */
 export type Forecast = { direction: Direction; nodes: number[]; stops: FutureStop[]; gem: string | null };
 export type ForecastAnswer = { ok: true; done: number; total: number; result: Forecast | null } | { ok: false; message: string };
+
+// ---- The card of the character ------------------------------------------------------
+
+/** The order of the hits in EmptySlot. */
+export const CARD_HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
+/** The character without what it wears in this slot. dps: 0 when the skill cannot be used then, null when it went with the item or PoB
+ * has no number. hits: the biggest one of each type that it survives. */
+export type EmptySlot = { slot: string; dps: number | null; hits: number[] };
+/** What a piece of gear does, against an empty slot. source: the skill does not work without it. */
+export type Gift = { kind: "source" } | { kind: "dps" | "hit"; percent: number };
+/** base: null when the name says it already. lines: the ones that matter the most first, shortened. */
+export type CardGear = { slot: string; name: string; base: string | null; rarity: Rarity; icon: string; lines: string[]; gift: Gift | null };
+/** Everything that is written on the card, apart from the name of the character and the passive tree. */
+export type Card = {
+  who: string; level: number;
+  /** gemLevel: null for a skill without a gem. */
+  skill: string | null; gemLevel: number | null; supports: string[];
+  dps: number | null; enemy: string;
+  life: number; energyShield: number; physicalHit: number;
+  resists: { type: Resist; value: number; cap: number; hit: number }[];
+  points: number;
+  gear: CardGear[];
+};
+/** done, total: how far it is. The screen asks again until all is known: before that some gear has no gift yet. */
+export type CardAnswer = { ok: true; done: number; total: number; card: Card } | { ok: false; message: string };
 
 // ---- What makes another build stronger -------------------------------------------
 

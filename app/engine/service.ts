@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, Blend, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EssenceMod, FilterGear, FoundGem, FoundPassive, FutureStop, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, Part, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, Blend, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EmptySlot, EssenceMod, FilterGear, FoundGem, FoundPassive, FutureStop, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, Part, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -172,6 +172,11 @@ export class EngineService {
    * About 0.3 seconds for each. */
   future(stops: { level: number; nodes: number[]; isNow?: boolean }[]): Promise<FutureStop[]> {
     return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "future", { stops }) });
+  }
+
+  /** The character without what is worn in each of these slots, one at a time. About 0.3 seconds for each. */
+  emptySlots(slots: string[]): Promise<EmptySlot[]> {
+    return this.#enqueue({ later: false, build: this.#buildNumber, run: (engine) => this.#call(engine, "emptySlots", { slots }) });
   }
 
   /** The open build with these parts of another one, each mix calculated as a build of its own. skill: the one of the other build that counts.

@@ -21,6 +21,7 @@ const MESSAGES: Record<string, string> = {
   old_tree: "Build ini memakai passive tree dari patch lama, yang tidak ada di aplikasi ini. Cari versi build yang sudah diperbarui untuk patch sekarang.",
   old_preview: "Ringkasan ini sudah tidak berlaku. Baca lagi build-nya, lalu coba sekali lagi.",
   unreadable_file: "Berkas itu tidak bisa dibaca. Pilih berkas build dari PoB, yang berakhiran .xml.",
+  unreadable_picture: "Gambar itu tidak bisa dibaca. Pilih berkas PNG, JPG, atau WebP yang tidak lebih dari 40 MB.",
   file_exists: "Sudah ada berkas dengan nama itu, dan aplikasi ini tidak pernah menimpa berkas. Simpan lagi dengan nama lain.",
   cannot_save: "Berkasnya tidak bisa disimpan di sana. Pilih folder lain, lalu coba lagi.",
   no_plan: "Pilih dulu arah build-mu di Naik level.",

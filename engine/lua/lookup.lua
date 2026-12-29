@@ -60,6 +60,7 @@ return function(api, core)
 				isUsed = isUsed[worn.slot] or false,
 				name = item.name,
 				base = item.baseName,
+				type = item.base.type,
 				rarity = item.rarity,
 				quality = item.quality or 0,
 				itemLevel = item.itemLevel or json.null,

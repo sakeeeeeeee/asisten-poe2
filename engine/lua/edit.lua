@@ -272,6 +272,7 @@ return function(api, core)
 		build.configTab.configSets[build.configTab.activeConfigSetId].input.resistancePenalty = -10 * (act - 1)
 		build.configTab:BuildModList()
 	end
+	core.takeOff = takeOff
 	core.setAct = setAct
 	core.setLevel = setLevel
 	core.takeAll = takeAll

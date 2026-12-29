@@ -1068,5 +1068,6 @@ dofile(directory .. "/outlook.lua")(api, core)
 dofile(directory .. "/filter.lua")(api, core)
 dofile(directory .. "/blend.lua")(api, core)
 dofile(directory .. "/future.lua")(api, core)
+dofile(directory .. "/card.lua")(api, core)
 
 return api
