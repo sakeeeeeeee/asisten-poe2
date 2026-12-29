@@ -161,6 +161,22 @@ try {
   await page.screenshot({ path: join(out, "susun-ulang.png") });
   await page.emulateMedia({ reducedMotion: "reduce" });
   console.log("susun-ulang");
+  await page.getByRole("button", { name: "Mesin waktu" }).click();
+  const years = page.getByRole("slider", { name: "Level" });
+  await years.waitFor({ timeout: 90_000 });
+  await page.setViewportSize({ width: Math.max(width, 1440), height: 1280 });
+  await years.focus();
+  await page.keyboard.press("End");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await withLight();
+  // In a hidden window the tree is only in the picture when it was drawn after the light.
+  await page.keyboard.press("ArrowRight");
+  await years.blur();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: join(out, "mesin-waktu.png") });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: Math.max(width, 1440), height: 900 });
+  console.log("mesin-waktu");
   await page.getByRole("button", { name: "Poin berikutnya" }).click();
   for (let i = 0; i < 3; i++) await page.evaluate(() => (window as any).assistant.undo());
   await page.getByRole("button", { name: /^Pakai arah/ }).click();

@@ -57,7 +57,8 @@ export function useFuture(character: CharacterView, version: string, isOpen: boo
     })();
     return () => void (isCurrent = false);
   }, [key, isOpen]);
-  const last = (result?.stops.length ?? 1) - 1;
+  // At level 100 there are no levels at all, and the place must still be good for the next answer.
+  const last = Math.max(0, (result?.stops.length ?? 1) - 1);
   // The first time it plays by itself, because that shows what it is.
   useEffect(() => {
     if (!result) return;
@@ -121,6 +122,7 @@ function Years({ future: { at, setAt, isPlaying, play }, result }: { future: Fut
   return (
     <>
       <Conclusion result={result} />
+      <p class="dim small">Apa yang dicari supaya tidak ketinggalan ada di Resource.</p>
       <div class="travel">
         <button class="main" onClick={() => play(!isPlaying)}>{isPlaying ? "Jeda" : "Putar"}</button>
         <label>
@@ -156,7 +158,7 @@ function Years({ future: { at, setAt, isPlaying, play }, result }: { future: Fut
         </table>
       </details>
       <p class="dim small">
-        Satu passive point per level{nodes.length < levels.at(-1)! - levels[0] && `, sampai ${nodes.length} poin karena sesudahnya tidak ada lagi yang berguna di dekatmu`}; hadiah quest tidak dihitung.
+        {nodes.length === 0 ? "Untuk arah ini tidak ada passive yang berguna di dekatmu, jadi poin barunya tidak dihitung." : `Satu passive point per level${nodes.length < levels.at(-1)! - levels[0] ? `, sampai ${nodes.length} poin karena sesudahnya tidak ada lagi yang berguna di dekatmu` : ""}; hadiah quest tidak dihitung.`}
         {gem && now.gemLevel !== null && ` ${gem} dianggap selalu dinaikkan sampai batas levelmu.`} Musuhnya monster biasa dan boss biasa selevelmu, menurut perkiraan PoB.
       </p>
     </>

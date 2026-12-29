@@ -17,7 +17,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 | Layar | Gunanya |
 |---|---|
 | **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, apakah karaktermu siap ke Act berikutnya, gear yang dipakai, dan riwayat perkembangannya |
-| **Naik level** | Passive tree lengkap dengan tiga arah untuk poin berikutnya, **susunan yang lebih baik** untuk poin yang sudah dipakai, dan support gem serta level skill gem yang paling berguna |
+| **Naik level** | Passive tree lengkap dengan tiga arah untuk poin berikutnya, **susunan yang lebih baik** untuk poin yang sudah dipakai, **mesin waktu** yang menunjukkan sampai level berapa gear-mu cukup, dan support gem serta level skill gem yang paling berguna |
 | **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
 | **Catat otomatis** | Level dan Act dicatat sendiri dari log game, kalau kamu menyalakannya. Ada juga pengingat poin passive yang belum dicatat |
 | **Cek item** | Tekan Ctrl+C di atas item dalam game, lalu lihat putusannya: PAKAI, TERGANTUNG, LEWATI, atau SIMPAN sampai level tertentu. Dengan **Putusan kilat**, putusannya muncul beberapa detik di atas game |

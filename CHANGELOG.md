@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## 0.20.0 (29 Des 2026)
+
+### Baru
+
+- **Mesin waktu** di Naik level: karaktermu di level-level berikutnya dengan gear yang sekarang. Kamu melihat di level berapa gear itu mulai ketinggalan, kapan satu pukulan boss bisa membunuh, dan attribute yang akan kurang untuk gem. Geser levelnya atau putar, dan passive tree-nya ikut tumbuh.
+
 ## 0.19.0 (29 Des 2026)
 
 ### Baru

@@ -37,6 +37,8 @@ CARA MEMAKAI
      level berapa skill gem utamamu bisa dinaikkan.
    - Di passive tree itu ada juga "Susun ulang": aplikasi mencari tempat yang
      lebih baik untuk poin yang sudah kamu pakai, dengan jumlah yang sama.
+     "Mesin waktu" di sebelahnya menunjukkan sampai level berapa gear-mu yang
+     sekarang masih cukup.
    - Kalau karaktermu masih di campaign, ganti "Dihitung melawan" di
      Karakterku ke monster biasa. Bawaan PoB adalah boss akhir game.
    - Item yang lumayan bisa disimpan ke Rak. Nanti dihitung ulang sendiri.

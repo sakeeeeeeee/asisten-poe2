@@ -38,9 +38,14 @@ test("sampai level 65, satu passive per level di arah yang dipilih, tanpa mengub
 test("karakter yang berubah mulai lagi, level 100 tidak punya kelanjutan, dan arah yang salah ditolak", async () => {
   const { app } = await siap(muda);
   await sampaiSelesai(app, "dua");
+  // The character changes while the engine is still busy with the old one.
+  const lama = app.forecast("sakit");
   await app.edit([{ level: 31 }], "Level 31");
+  await lama;
   const answer = await app.forecast("dua");
   assert.ok(answer.ok && answer.result === null && answer.done <= 1);
+  const baru = await sampaiSelesai(app, "sakit");
+  assert.deepEqual([baru.hasil.stops[0].level, app.view.character!.info.level], [31, 31]);
   await app.edit([{ level: 100 }], "Level 100");
   const { hasil } = await sampaiSelesai(app, "dua");
   assert.deepEqual([hasil.stops, hasil.nodes], [[], []]);

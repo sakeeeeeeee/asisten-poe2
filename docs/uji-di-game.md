@@ -20,6 +20,10 @@ Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi 
 
 Buka passive tree di Naik level, klik **Susun ulang**, dan cari. Sebelum memakai gold, lihat dulu di game berapa harganya, dan apakah urutan "Kembalikan dulu" bisa diikuti tanpa ada yang ditolak. Setelah dikerjakan, bandingkan DPS di panel Skills game dengan "Di panel Skills game" di kolom karakter.
 
+## Kalau mau mencoba Mesin waktu
+
+Buka **Mesin waktu** di Naik level, dan catat DPS untuk level berikutnya yang akan kamu capai. Kalau saat itu gear-mu masih sama, bandingkan dengan DPS di kolom karakter. Bedanya hanya dari passive dan gem yang benar-benar kamu ambil.
+
 ## 2. Catat otomatis
 
 1. Klik **Catat otomatis dari game** di kolom karakter, lalu **Cari namaku di log**, dan pilih namamu.

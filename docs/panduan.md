@@ -143,6 +143,23 @@ Sebelum mengerjakannya:
 - Keystone, soket jewel, Ascendancy, dan poin khusus weapon set tidak dipindah.
 - Mengembalikan passive memakai gold. PoB tidak punya data jumlahnya, jadi lihat dulu di game.
 
+**Mesin waktu: sampai kapan gear ini cukup?**
+
+![Mesin waktu](gambar/mesin-waktu.png)
+
+Klik **Mesin waktu** di samping Susun ulang. Aplikasi menghitung karaktermu di level-level berikutnya **dengan gear yang sekarang**, sekitar 10 sampai 25 detik. Pertanyaannya bukan seberapa kuat kamu nanti, tapi kapan gear ini mulai ketinggalan.
+
+- Kesimpulannya di atas: di level berapa membunuh monster mulai jauh lebih lama dari sekarang, di level berapa satu pukulan boss biasa bisa membunuhmu, dan attribute yang akan kurang untuk gem-mu.
+- Geser levelnya, atau klik **Putar**. Passive tree-nya ikut tumbuh menurut arah yang kamu pilih.
+- Di grafik DPS, garis putus-putus adalah DPS yang dibutuhkan supaya monster mati secepat sekarang. Klik grafiknya untuk memilih level, dan angka lengkapnya ada di **Lihat tabelnya**.
+
+Anggapannya:
+
+- Gear, support, dan attribute dari gear tetap seperti sekarang. Kalau kamu ganti gear, hitungannya mulai lagi.
+- Satu passive point per level, tanpa hadiah quest, dan gem utamamu selalu dinaikkan sampai batas levelmu.
+- Musuhnya monster biasa dan boss biasa selevelmu, dan resist-mu turun setiap pindah act. Boss biasa di sini perkiraan PoB. Area yang levelnya di atasmu lebih berat dari ini.
+- Di endgame, life monster melonjak di level 70, 75, dan 80. Itu dari data PoB, jadi grafiknya memang naik seperti tangga di sana.
+
 **Cahaya di pohon** mengalir di jalur milikmu selama jendela aplikasinya dipakai, dan bintang kebiruan saat mencari adalah susunan yang sedang dihitung. Begitu kamu kembali ke game, semuanya diam, jadi tidak membebani laptop. Kalau tidak suka, matikan "Animation effects" di pengaturan Windows.
 
 ### Gem dan pindah poin

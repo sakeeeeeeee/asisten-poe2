@@ -62,11 +62,17 @@ test("level demi level: kesimpulan, penggeser, grafik, dan pohon yang tumbuh", a
   await page.getByRole("region", { name: "Pilih arah" }).waitFor();
 });
 
-test("level 100 tidak punya kelanjutan", async () => {
+test("level 100 tidak punya kelanjutan, sampai levelnya diperbaiki", async () => {
   const { page } = await siap(muda.replace('level="30"', 'level="100"'));
   await pilihTab(page, "Naik level");
   const pakai = page.getByRole("button", { name: "Pakai monster level 100" });
   if (await pakai.count()) await pakai.click();
   await page.getByRole("button", { name: "Mesin waktu" }).click();
   await panel(page).getByText("Tidak ada level berikutnya").waitFor();
+  // The level was a mistake: with a lower one there are levels ahead again.
+  await page.evaluate(() => (window as any).assistant.edit([{ level: 97 }], "Level 97"));
+  const geser = panel(page).getByRole("slider", { name: "Level" });
+  await geser.waitFor({ timeout: 30_000 });
+  assert.equal(await geser.getAttribute("aria-valuetext"), "Level 97");
+  assert.deepEqual(await masalah(page), []);
 });
