@@ -177,6 +177,22 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: Math.max(width, 1440), height: 900 });
   console.log("mesin-waktu");
+  await tab("Karakterku");
+  await page.getByRole("button", { name: "Buat kartu untuk dipamerkan" }).click();
+  const showcase = page.getByRole("region", { name: "Kartu karakter" });
+  await showcase.getByRole("button", { name: "Salin gambar" }).and(page.locator(":enabled")).waitFor({ timeout: 60_000 });
+  const card = await page.evaluate(() => {
+    const full = document.querySelector<HTMLCanvasElement>(".showcase canvas")!;
+    const small = Object.assign(document.createElement("canvas"), { width: 1600, height: 900 });
+    const c = small.getContext("2d")!;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(full, 0, 0, 1600, 900);
+    return small.toDataURL("image/jpeg", 0.88).split(",")[1];
+  });
+  await writeFile(join(out, "kartu-karakter.jpg"), Buffer.from(card, "base64"));
+  console.log("kartu-karakter");
+  await showcase.getByRole("button", { name: "Tutup" }).click();
+  await tab("Naik level");
   await page.getByRole("button", { name: "Poin berikutnya" }).click();
   for (let i = 0; i < 3; i++) await page.evaluate(() => (window as any).assistant.undo());
   await page.getByRole("button", { name: /^Pakai arah/ }).click();

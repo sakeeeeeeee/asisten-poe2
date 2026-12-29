@@ -16,7 +16,7 @@ Nama karaktermu sudah terukir selama aplikasi menyiapkan mesinnya:
 
 | Layar | Gunanya |
 |---|---|
-| **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, apakah karaktermu siap ke Act berikutnya, gear yang dipakai, dan riwayat perkembangannya |
+| **Karakterku** | Tiga hal yang paling berguna dikerjakan sekarang, apakah karaktermu siap ke Act berikutnya, gear yang dipakai, riwayat perkembangannya, dan **kartu karakter** untuk dipamerkan |
 | **Naik level** | Passive tree lengkap dengan tiga arah untuk poin berikutnya, **susunan yang lebih baik** untuk poin yang sudah dipakai, **mesin waktu** yang menunjukkan sampai level berapa gear-mu cukup, dan support gem serta level skill gem yang paling berguna |
 | **Ubah karakter** | Mencatat gear, gem, passive, dan hadiah quest dengan tangan, atau mengisi karakter baru dari nol |
 | **Catat otomatis** | Level dan Act dicatat sendiri dari log game, kalau kamu menyalakannya. Ada juga pengingat poin passive yang belum dicatat |
@@ -82,10 +82,11 @@ npm start
 - [docs/uji-di-game.md](docs/uji-di-game.md): yang masih harus dicoba di game sungguhan
 - [docs/arsitektur.md](docs/arsitektur.md): cara kerjanya dan letak setiap bagian
 - [packaging/tampilan/](packaging/tampilan/): gambar aplikasi, dan cara merendernya ulang
+- [packaging/kartu/](packaging/kartu/): lukisan dan ikon untuk Kartu karakter, dengan sumber dan lisensinya
 - [CHANGELOG.md](CHANGELOG.md): perubahan di setiap versi
 - [docs/superpowers/](docs/superpowers/): rancangan, rencana, dan keputusan di setiap tahap
 - [CLAUDE.md](CLAUDE.md): petunjuk untuk Claude Code di repositori ini
 
 ## Lisensi
 
-Kode di repositori ini memakai [lisensi MIT](LICENSE). Path of Building juga MIT. Di repositori ini hanya ada satu berkas darinya, di [engine/vendor/](engine/vendor/) bersama lisensinya. Selebihnya ikut di dalam zip untuk pemain, dengan lisensinya di `resources/app/engine/pob/LICENSE.md`. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`.
+Kode di repositori ini memakai [lisensi MIT](LICENSE). Path of Building juga MIT. Di repositori ini hanya ada satu berkas darinya, di [engine/vendor/](engine/vendor/) bersama lisensinya. Selebihnya ikut di dalam zip untuk pemain, dengan lisensinya di `resources/app/engine/pob/LICENSE.md`. Lisensi pustaka yang ikut di dalam zip ada di `LICENSES.txt`. Lukisan di Kartu karakter domain publik atau CC0, dan sumbernya dicatat di [packaging/kartu/README.md](packaging/kartu/README.md).

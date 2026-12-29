@@ -31,6 +31,9 @@ CARA MEMAKAI
    - Kalau pindah act, ganti "Sampai di". Setiap act mengurangi resist-mu.
    - Sebelum pindah act, lihat "Siap ke Act ...?" di Karakterku. Di sana ada
      berapa pukulan boss yang bisa kamu tahan, dan slot yang paling menolong.
+   - "Buat kartu untuk dipamerkan" di Karakterku membuat gambar karaktermu.
+     Klik Salin gambar, lalu tempel di Discord. Aplikasi tidak mengirimnya
+     sendiri.
    - Setelah naik level, buka Naik level. Di sana ada passive tree lengkap,
      dengan sampai tiga arah untuk poin berikutnya yang dihitung dari
      karaktermu. Bagian keduanya menunjukkan support gem yang berguna, dan

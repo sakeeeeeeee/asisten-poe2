@@ -82,6 +82,21 @@ Selalu ada di samping, di semua layar. Di jendela yang sempit isinya satu baris 
 - **Gear yang dipakai** disusun seperti di inventory. Slot bergaris putus-putus hijau adalah yang paling mudah diperbaiki sambil grinding. Rinciannya ada di [Resource](#resource).
 - **Riwayat** menyebut apa yang berubah di setiap versi. Grafiknya muncul setelah ada tiga versi dengan skill dan musuh yang sama.
 
+### Kartu karakter
+
+![Kartu karakter](gambar/kartu-karakter.jpg)
+
+Klik **Buat kartu untuk dipamerkan** di atas daftar gear, atau **Kartu karakter** di kolom karakter. Kartunya langsung tampil, dan label di gear menyusul dalam 5 sampai 15 detik.
+
+- **Salin gambar**, lalu tekan Ctrl+V di Discord atau aplikasi lain. **Simpan gambar** membuat berkas PNG 2400 × 1350.
+- **Label di gear** adalah sumbangannya. PoB menghitung karaktermu lagi dengan slot itu kosong. **+20% DPS** berarti dengan gear itu DPS-mu 20% lebih besar daripada tanpa apa-apa di sana, dan **+20% max hit** berarti pukulan yang bisa kamu tahan rata-rata 20% lebih besar. Yang ditulis yang lebih besar dari keduanya. **Sumber DPS** berarti skill utamamu tidak bisa dipakai tanpa gear itu.
+- Labelnya tidak bisa dijumlahkan, karena gear saling memengaruhi. Gear tanpa label tidak menaikkan DPS atau max hit, tapi bisa berguna untuk hal lain, misalnya movement speed atau attribute.
+- **Lukisan**: setiap class punya satu, dan kamu bebas memilih yang mana saja. Aplikasi mengingat pilihanmu untuk tiap class.
+- **Pakai gambar sendiri** untuk memakai berkas gambarmu, misalnya screenshot karaktermu. Kalau gambarnya lebar, geser sampai karaktermu terlihat. Gambarnya tidak disimpan aplikasi dan tidak dikirim ke mana pun.
+- Hilangkan centang **Tulis nama karakter** kalau kamu tidak mau namamu terlihat.
+- DPS di kartu melawan musuh yang kamu pilih di "Dihitung melawan", dan musuhnya ikut tertulis.
+- Jewel, flask, dan charm tidak dimuat.
+
 ### Siap ke Act berikutnya?
 
 ![Siap ke Act berikutnya](gambar/siap-act.png)

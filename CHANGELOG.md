@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.21.0 (29 Des 2026)
+
+### Baru
+
+- **Kartu karakter**: satu gambar tentang karaktermu untuk dipamerkan, misalnya di Discord. Isinya skill utama dan DPS, daya tahan, passive tree, dan semua gear dengan stat terpentingnya. Setiap gear diberi label sumbangannya: seberapa besar DPS atau max hit naik dibanding slot itu kosong. Klik **Salin gambar**, lalu tempel.
+- **Sepuluh lukisan** cetak kayu Jepang abad ke-19 yang bebas dipakai, satu untuk setiap class, dan warna kartunya mengikuti lukisannya. Gambar sendiri, misalnya screenshot karaktermu, juga bisa dipakai.
+
 ## 0.20.0 (29 Des 2026)
 
 ### Baru
