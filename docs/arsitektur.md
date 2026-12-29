@@ -74,12 +74,15 @@ Setiap baris adalah satu JSON: `{ id, method, params }`, dijawab `{ id, result }
 | `outlook` | `outlook.lua` | Berapa pukulan boss biasa yang bisa ditahan sekarang dan di Act berikutnya |
 | `future` | `future.lua` | Karakter di level-level berikutnya dengan gear yang sekarang: DPS, life monster, dan pukulan boss yang bisa ditahan |
 | `blendBuilds` | `blend.lua` | Karakter yang terbuka dengan beberapa bagian dari build lain, masing-masing dihitung sebagai build sendiri |
+| `explainItem` | `explain.lua` | Apa yang dilakukan setiap baris di item lama dan item baru, untuk satu slot, dengan hitungan cepat |
 | `emptySlots` | `card.lua` | Karakter dengan satu slot kosong, untuk setiap slot yang diminta: DPS dan max hit |
 | `plannerFile` | `transfer.lua` | Berkas `.build` untuk build planner di game, dibuat modul milik PoB |
 
 Hitungan cepat memakai `GetMiscCalculator` milik PoB dan butuh sekitar 3 sampai 20 ms, tergantung karakternya. Hitungan penuh butuh 0,3 sampai 1,5 detik karena build-nya dibuka lagi setelahnya. Tesnya memastikan keduanya memberi angka yang sama.
 
 Cek item dan Putusan kilat menampilkan hitungan cepat dulu (`glance`, `compareItem` dengan `quick`), lalu memastikannya dengan hitungan penuh. Yang cepat hanya menjawab kalau pasti: untuk senjata jenis lain, item yang memberi skill, dan jewel dengan radius, ia tidak menjawab dan hitungan penuh yang ditunggu. Kotak putusan menunggu 0,6 detik sebelum memastikan, supaya item berikutnya tidak tertahan: mesin tidak bisa disela.
+
+Setelah putusannya ada, `explainItem` menghapus setiap baris efek satu per satu dan menghitung lagi, sekitar 10 ms per baris. `core/explain.ts` memilih baris yang menjelaskan paling sedikit separuh perubahannya; kalau tidak ada, tidak ada yang ditulis. Hanya slot terbaik yang dijelaskan, dan hanya kalau hitungan cepat pasti benar. Batasnya di `cause` di `thresholds.json`.
 
 ## Passive tree dan arah build
 
@@ -133,6 +136,7 @@ Dengan begitu aturannya bisa dites dengan mesin tiruan, dan `followPlan` memecah
 | Berkas | Memutuskan |
 |---|---|
 | `verdict.ts` | PAKAI, TERGANTUNG, LEWATI, atau SIMPAN |
+| `explain.ts` | Kenapa putusannya begitu, dan peringatan mana |
 | `craft.ts` | Langkah craft, dengan aturan currency di `craft-rules.json` |
 | `trade.ts` | Pencarian di situs trade |
 | `levelup.ts` | Passive, support gem, dan level skill gem berikutnya |

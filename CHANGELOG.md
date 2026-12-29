@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.22.0 (29 Des 2026)
+
+### Baru
+
+- **Kenapa putusannya begitu**: Cek item dan kotak Putusan kilat menyebut satu baris efek yang paling menyebabkan perubahannya, misalnya "DPS naik terutama karena 25% reduced Damage di helm lamamu ikut hilang". Barisnya dicari dengan hitungan PoB, dan tidak ditulis kalau tidak ada satu penyebab yang jelas.
+- **Mana yang turun banyak** ikut disebut, karena mana tidak masuk nilai.
+
 ## 0.21.0 (29 Des 2026)
 
 ### Baru

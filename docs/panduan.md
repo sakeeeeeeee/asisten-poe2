@@ -215,6 +215,8 @@ Di sini semuanya bisa diisi dengan tangan:
 
 Kalau itemnya cocok di beberapa slot, misalnya ring, pilih slotnya di bawah putusan. Kolom karakter ikut berubah.
 
+- **Kalimat di bawah alasannya** menyebut kenapa: satu baris efek yang paling menyebabkan perubahannya, di item baru atau di item lama yang ikut hilang. Item putih bisa saja PAKAI kalau item lamamu punya efek buruk, misalnya "25% reduced Damage". Kalau kalimatnya tidak ada, penyebabnya lebih dari satu baris, atau datang dari base item itu sendiri.
+- **Mana** tidak masuk nilai. Kalau turun 15% atau lebih, itu disebut supaya kamu bisa menimbangnya sendiri.
 - **Fokus** mengatur bobot DPS dan ketahanan.
 - **Jewel** dinilai di soket passive tree yang sudah kamu ambil.
 - **Flask** dinilai dari jumlah yang dipulihkan, kecepatannya, dan berapa kali bisa dipakai. Nilainya tentang flask itu sendiri, bukan karaktermu.
