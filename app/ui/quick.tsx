@@ -23,6 +23,7 @@ function Box({ box, stays }: { box: QuickBox; stays: number }) {
       <p class={`name ${box.rarity}`}><ItemName name={box.name} /></p>
       <p class="dim">{box.where}</p>
       <ul>{box.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+      {box.remarks.map((remark) => <p class="why" key={remark}>{remark}</p>)}
       {box.hasNotes && <p class="dim small">Ada catatan lain di Cek item.</p>}
       {box.shelf && <p class="dim small">{box.shelf === "there" ? "Sudah ada di Rak." : "Ctrl+C lagi untuk simpan ke Rak."}</p>}
       {clock}

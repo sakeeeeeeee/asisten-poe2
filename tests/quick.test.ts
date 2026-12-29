@@ -8,7 +8,7 @@ import { ringFire30 } from "./fixtures/items.ts";
 // The small box above the game: what is in it, and that every copy is read exactly once.
 
 const slot = (more: Partial<SlotVerdict> = {}): SlotVerdict => ({
-  slot: "Ring 1", replaces: "Ember Loop, Ruby Ring", verdict: "PAKAI", keepUntilLevel: null, score: 5.81, durability: 0, dpsChange: 0, changes: [], notes: [],
+  slot: "Ring 1", replaces: "Ember Loop, Ruby Ring", verdict: "PAKAI", keepUntilLevel: null, score: 5.81, durability: 0, dpsChange: 0, changes: [], notes: [], remarks: [],
   reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], hasNoScore: false, lostOnScore: false, isOwnScale: false, ...more,
 });
 const jawaban = (slots: SlotVerdict[], noSlot: string | null = null): CheckAnswer =>
@@ -17,7 +17,7 @@ const jawaban = (slots: SlotVerdict[], noSlot: string | null = null): CheckAnswe
 test("kotak menampilkan slot terbaik dengan semua alasannya, juga yang turun", () => {
   assert.deepEqual(quickBox(jawaban([slot(), slot({ slot: "Ring 2", score: 1 })]), ringFire30), {
     kind: "verdict", verdict: "PAKAI", stamp: "PAKAI", gain: "+5,8%", isLoss: false, name: "Cinder Coil, Iron Ring", rarity: "RARE",
-    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], hasNotes: false, shelf: null,
+    where: "Ring 1, mengganti Ember Loop, Ruby Ring", reasons: ["DPS +12", "Life +30", "Fire Resistance −4%"], remarks: [], hasNotes: false, shelf: null,
   });
 });
 

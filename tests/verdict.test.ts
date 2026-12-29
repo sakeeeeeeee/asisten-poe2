@@ -27,7 +27,7 @@ function slot({ before, after, dps = [100, 100], kind = "skill", ...rest }: Chan
     slot: "Ring 1", replaces: "Ring Lama", alsoRemoves: [], before: old, after: { ...old, ...after },
     dps: { before: { value: dps[0], kind }, after: { value: dps[1], kind } },
     resistCaps: { before: CAPS, after: CAPS }, unreadOld: [], unmet: [], skillBlocked: null,
-    weaponSet: { before: 1, after: 1 }, added: null, ...rest,
+    weaponSet: { before: 1, after: 1 }, mana: { before: 200, after: 200 }, added: null, ...rest,
   };
 }
 

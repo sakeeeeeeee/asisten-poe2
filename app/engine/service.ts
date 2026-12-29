@@ -2,7 +2,7 @@
 // engine with the same build when the old one hangs or crashes.
 import { AppError } from "../core/errors.ts";
 import type {
-  BaseTarget, Blend, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EmptySlot, EssenceMod, FilterGear, FoundGem, FoundPassive, FutureStop, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, Part, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
+  BaseTarget, Blend, BuildChange, BuildInfo, BuildParts, CompareResult, CraftTarget, DataAnswer, DataQuery, EmptySlot, EssenceMod, Explained, FilterGear, FoundGem, FoundPassive, FutureStop, GearDetail, Inspected, LevelUp, LevelUpNumbers, LevelUpTrial, Outlook, Part, PassiveTree, PoolEntry, SkillChoice, SkillDps, StartOptions, TradeSlot, Trial, TrialResult,
 } from "../core/types.ts";
 import { PobEngine } from "./client.ts";
 
@@ -88,6 +88,11 @@ export class EngineService {
   /** The same at once, or null when PoB's fast calculator is not sure to be right for this item. */
   compareQuick(text: string, options: { matchWorn?: boolean; later?: boolean } = {}): Promise<CompareResult | null> {
     return this.#enqueue({ later: options.later ?? false, build: this.#buildNumber, run: (engine) => this.#call(engine, "compareItem", { text, matchWorn: options.matchWorn, quick: true }) });
+  }
+
+  /** What every line of the old and the new item does in this slot, or null when that is not sure to be right. About 10 ms for each line. */
+  explain(text: string, slot: string, options: { later?: boolean } = {}): Promise<Explained | null> {
+    return this.#enqueue({ later: options.later ?? false, build: this.#buildNumber, run: (engine) => this.#call(engine, "explainItem", { text, slot }) });
   }
 
   skillDps(): Promise<SkillDps[]> {

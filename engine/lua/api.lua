@@ -656,6 +656,7 @@ local function describeOutput(build, output, replaced)
 		resistCaps = pickResistCaps(output),
 		unmet = unmetAttributes(build, output, replaced),
 		weaponSet = build.calcsTab.mainEnv.weaponSet or 1,
+		mana = toJsonNumber(output.Mana),
 	}
 end
 
@@ -760,6 +761,7 @@ local function compare(build, item, slotName, before, after)
 		resistCaps = { before = before.resistCaps, after = after.resistCaps },
 		unmet = setmetatable(newlyUnmet(build, item, slotName, before, after), { __jsontype = "array" }),
 		skillBlocked = after.skillBlocked or json.null,
+		mana = { before = before.mana, after = after.mana },
 		weaponSet = { before = before.weaponSet, after = after.weaponSet },
 	}
 end
@@ -1041,6 +1043,7 @@ core = {
 	toJsonNumber = toJsonNumber,
 	wear = wear,
 	jewelSlot = jewelSlot,
+	isPlain = isPlain,
 	parseItem = parseItem,
 	unreadLines = unreadLines,
 	lineText = lineText,
@@ -1069,5 +1072,6 @@ dofile(directory .. "/filter.lua")(api, core)
 dofile(directory .. "/blend.lua")(api, core)
 dofile(directory .. "/future.lua")(api, core)
 dofile(directory .. "/card.lua")(api, core)
+dofile(directory .. "/explain.lua")(api, core)
 
 return api

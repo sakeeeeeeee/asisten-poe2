@@ -16,6 +16,7 @@ return function(api, core)
 	local function copyOf(item)
 		return new("Item"):Item(item:BuildRaw())
 	end
+	core.copyOf = copyOf
 
 	local function listOf(item, side)
 		return side == "Prefix" and item.prefixes or item.suffixes

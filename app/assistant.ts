@@ -19,12 +19,12 @@ import { listPlayers, progressOf } from "./core/game-log.ts";
 import type { Health } from "./core/health.ts";
 import { isGear, isUnidentified, itemName, looksLikeItem } from "./core/item-text.ts";
 import type {
-  Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, CardAnswer, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
+  Answer, BuildChange, BuildFile, BuildInfo, BuildPlan, CardAnswer, Character, CheckAnswer, CompareResult, CraftChoices, CraftView, DataAnswer, DataQuery, Direction, EnemyChoice, Explained, ExploreAnswer, ExportAnswer, ExportKind, FindAnswer, Focus, GearDetail, GemsAnswer, ImportAnswer, ImportPreview, Inspected, ItemVerdict, LevelUpAnswer, LevelUpPlan, NewCharacter, PartsAnswer, PassiveAnswer, PlanView, PobStatus, Resources, ShelfView,
   LogbookView, OutlookAnswer, PlayersAnswer, DissectAnswer, ForecastAnswer, RearrangeAnswer, SetupStep, SkillChoice, SkillDps, SkillQuestion, Snapshot, StartAnswer, State, ToughSlotsAnswer, TradeAnswer, TradeBudget, TradeChoices, TradeCurrency, TradeView, TreeAnswer, UndoStep, View,
 } from "./core/types.ts";
 import { CURRENCIES, DIRECTIONS, ENEMY_CHOICES, INFINITE, PLAN_POINTS, SUPPORT_TIERS, TRADE_CURRENCIES, TRADE_TARGETS } from "./core/types.ts";
 import thresholds from "./core/thresholds.json" with { type: "json" };
-import { judgeItem, needsMatched } from "./core/verdict.ts";
+import { bestSlot, judgeItem, needsMatched } from "./core/verdict.ts";
 import { Carding } from "./carding.ts";
 import { CraftAdvisor, type CraftInput, followPlan } from "./crafts.ts";
 import { Dissecting } from "./dissecting.ts";
@@ -62,7 +62,7 @@ type Options = {
 type Loaded = { id: string; xml: string; info: BuildInfo; savedAt: number; history: Snapshot[]; question: SkillQuestion | null };
 
 /** What the engine said about an item, or why it could not. */
-type Evaluation = { result: CompareResult; matched?: CompareResult } | { note: string };
+type Evaluation = { result: CompareResult; matched?: CompareResult; explained?: { slot: string; lines: Explained } } | { note: string };
 
 /** A step that the player has done. The app does not know the new item until it is imported or copied again. */
 type Done = { itemId: string; resource: string; uses: number; league: string };
@@ -637,7 +637,7 @@ export class Assistant {
   /** later: lets the requests of the player go first. */
   async check(text: string, { later = false } = {}): Promise<CheckAnswer> {
     try {
-      const evaluation = await this.#evaluate(text, later);
+      const evaluation = await this.#explain(text, await this.#evaluate(text, later), later);
       return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
     } catch (error) {
       this.#noticeUnknown(error, text);
@@ -649,7 +649,8 @@ export class Assistant {
   async glance(text: string): Promise<CheckAnswer | null> {
     try {
       const loaded = this.#mustCheck(text);
-      const evaluation = await this.#compareQuick(text, false);
+      const compared = await this.#compareQuick(text, false);
+      const evaluation = compared && (await this.#explain(text, compared, false));
       if (!evaluation || this.#loaded !== loaded) return null;
       return { ok: true, verdict: this.#judge(evaluation), result: evaluation.result };
     } catch (error) {
@@ -1373,9 +1374,16 @@ export class Assistant {
     return matched && { result, matched };
   }
 
-  #judge({ result, matched }: { result: CompareResult; matched?: CompareResult }): ItemVerdict {
+  /** Adds which line does what in the best slot. The verdict is still right without that. */
+  async #explain(text: string, evaluation: Exclude<Evaluation, { note: string }>, later: boolean): Promise<Exclude<Evaluation, { note: string }>> {
+    const slot = bestSlot(this.#judge(evaluation));
+    const lines = slot && (await this.#service.explain(text, slot, { later }).catch(() => null));
+    return slot && lines ? { ...evaluation, explained: { slot, lines } } : evaluation;
+  }
+
+  #judge({ result, matched, explained }: Exclude<Evaluation, { note: string }>): ItemVerdict {
     const { info } = this.#loaded!;
-    return judgeItem(result, { focus: this.#active()?.focus ?? "seimbang", level: info.level, skillName: info.mainSkill, matched });
+    return judgeItem(result, { focus: this.#active()?.focus ?? "seimbang", level: info.level, skillName: info.mainSkill, matched, explained });
   }
 
   /** Calculates in the background the items on the shelf that are new or for which `isDue` holds. */

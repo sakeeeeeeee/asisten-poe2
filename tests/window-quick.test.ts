@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Page } from "playwright-core";
-import { kuat } from "./fixtures/builds.ts";
+import { dukung, kuat, pakai } from "./fixtures/builds.ts";
 import { ringDenganBarisNgawur, ringFire30 } from "./fixtures/items.ts";
 import { fixture } from "./paths.ts";
 import { type Jendela, kotak, masalah, pilihTab, putusan, salinLaluBuka, teks, useJendela } from "./window-helpers.ts";
@@ -23,8 +23,8 @@ const PENGAMAT = () => `--watcher=${join(folder, "watch-file.lua")}`;
 const sakelar = (page: Page) => page.getByLabel("Tampilkan putusan di atas game setelah Ctrl+C");
 
 /** The app of a player who has done the setup, with the watcher of the test. */
-async function siapKilat(): Promise<Jendela> {
-  const jendela = await siap(kuat, [PENGAMAT()]);
+async function siapKilat(xml = kuat): Promise<Jendela> {
+  const jendela = await siap(xml, [PENGAMAT()]);
   await pilihTab(jendela.page, "Cek item");
   return jendela;
 }
@@ -99,6 +99,28 @@ test("mati dulu, dijelaskan, lalu putusan muncul setelah Ctrl+C di game dan item
   assert.equal(await dibaca(jendela), 1);
 });
 
+test("kenapa: kotaknya menyebut efek yang membuat bedanya, sama dengan Cek item", async () => {
+  const helm = (nama: string, efek: string) => `Item Class: Helmets\nRarity: ${efek ? "Rare" : "Normal"}\n${nama}Hooded Mask\n--------\nEvasion Rating: 46\nEnergy Shield: 19\n--------\nRequires: Level 16, 15 Dex, 15 Int\n--------\nItem Level: 20\n${efek && `--------\n${efek}\n`}`;
+  const jendela = await siapKilat(pakai(dukung(kuat, "Ice Strike", "Rapid Attacks I"), "Helmet", helm("Grim Veil\n", "+46 to maximum Life\n+300 to maximum Mana\n25% reduced Damage")));
+  const layar = await nyalakan(jendela);
+  await salin(jendela, helm("", ""));
+  await layar.locator(".stamp").waitFor();
+  const kenapa = await layar.locator(".why").allInnerTexts();
+  assert.equal(kenapa[0], "DPS naik terutama karena 25% reduced Damage di Grim Veil ikut hilang.");
+  assert.match(kenapa[1], /^Mana turun .* Itu tidak masuk nilai\.$/);
+  const { app, page } = jendela;
+  await app.evaluate(({ app, BrowserWindow }) => app.emit("browser-window-focus", {}, BrowserWindow.getAllWindows()[0]));
+  await putusan(page).waitFor();
+  await page.locator(".why").first().waitFor();
+  assert.deepEqual(await page.locator(".why").allInnerTexts(), kenapa);
+  assert.deepEqual(await masalah(page), []);
+  if (process.env.POTRET) {
+    await layar.evaluate(() => void (document.documentElement.style.background = "#2a2620"));
+    await layar.screenshot({ path: join(process.env.POTRET, "kotak-kenapa.png") });
+    await page.screenshot({ path: join(process.env.POTRET, "cek-kenapa.png"), fullPage: true });
+  }
+});
+
 test("kotaknya hilang sendiri, dan muncul lagi untuk item yang sama", async () => {
   const jendela = await siapKilat();
   const layar = await nyalakan(jendela);
@@ -152,7 +174,8 @@ test("catatan disebut, dan isi yang panjang tetap di dalam jendelanya", async ()
     const box = BrowserWindow.getAllWindows().find((w) => w.getTitle() === "Putusan kilat")!;
     box.webContents.send("box", { place: "top", stays: 60_000, box: {
       kind: "verdict", verdict: "SIMPAN", stamp: "SIMPAN sampai level 100", gain: "+1.234,5%", isLoss: false, name: "Corpsewade of the Unbroken Circle, Runeforged Expert Waxed Footwraps", rarity: "RARE",
-      where: "Body Armour, mengganti Morbid Shelter, Expert Hexer's Robe", reasons: [panjang, `${panjang}.`, `${panjang}!`], hasNotes: true } });
+      where: "Body Armour, mengganti Morbid Shelter, Expert Hexer's Robe", reasons: [panjang, `${panjang}.`, `${panjang}!`], hasNotes: true, shelf: "offer",
+      remarks: ["Ketahanan turun terutama karena Fire Damage from Hits Contributes to Shock Chance instead of Flammability Magnitude and Ignite Chance di Corpsewade of the Unbroken Circle ikut hilang.", "Mana turun 12.345 → 1.234 (−90,0%). Itu tidak masuk nilai."] } });
   }, panjang);
   await layar.getByText("SIMPAN sampai level 100").waitFor();
   assert.deepEqual(await muat(), [], "isi terpanjang");

@@ -18,6 +18,7 @@ return function(api, core)
 	local function rolledText(modLine)
 		return modLine.range and itemLib.applyRange(modLine.line, modLine.range, modLine.valueScalar, modLine.corruptedRange) or modLine.line
 	end
+	core.rolledText = rolledText
 
 	local function describeLines(item)
 		local lines = array()

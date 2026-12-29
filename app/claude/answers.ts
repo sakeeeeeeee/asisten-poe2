@@ -178,6 +178,7 @@ const describeVerdict = (slot: SlotVerdict): object => ({
   ketahanan: percent(slot.durability),
   DPS: slot.dpsChange === null ? "tidak ikut dinilai" : percent(slot.dpsChange),
   alasan: slot.reasons,
+  ...(slot.remarks.length ? { penyebab: slot.remarks } : {}),
   ...(slot.notes.length ? { catatan: slot.notes } : {}),
 });
 

@@ -1,9 +1,10 @@
 // The rules that turn the numbers of the engine into PAKAI, SIMPAN, TERGANTUNG or LEWATI.
 // All limits are in thresholds.json. The rules are in section 5.2 of the design.
+import { findCause, warnMana } from "./explain.ts";
 import { formatNumber, percent, round1, signed } from "./numbers.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 import {
-  type CharmResult, type CompareResult, type Element, type FlaskResult, type Focus, INFINITE, type ItemVerdict, type SlotResult, type SlotVerdict, type Stats, type Unmet,
+  type CharmResult, type CompareResult, type Element, type Explained, type FlaskResult, type Focus, INFINITE, type ItemVerdict, type SlotResult, type SlotVerdict, type Stats, type Unmet,
   type Verdict,
 } from "./types.ts";
 
@@ -15,6 +16,8 @@ type Context = {
   skillName: string | null;
   /** The same item with the quality and runes of the worn one; see needsMatched. */
   matched?: CompareResult;
+  /** What every line does in one of the slots; see bestSlot. */
+  explained?: { slot: string; lines: Explained };
 };
 
 export const HITS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
@@ -36,6 +39,9 @@ export function judgeItem(result: CompareResult, context: Context): ItemVerdict 
   if (result.skippedSockets > 0) slots[0].notes.push(`${result.skippedSockets} Jewel Socket lain hasilnya lebih rendah.`);
   return { itemName: result.itemName, rarity: result.rarity, slots, noSlot: slots.length ? null : noSlot(result.itemType) };
 }
+
+/** The slot whose verdict is worth a reason, or null when the item cannot be used or is not gear. */
+export const bestSlot = ({ slots: [best] }: ItemVerdict): string | null => (best && !best.isOwnScale && (best.verdict !== "LEWATI" || best.lostOnScore) ? best.slot : null);
 
 /** Whether the item could still win with the quality and runes of the worn one. */
 export const needsMatched = (verdict: ItemVerdict): boolean => verdict.slots[0]?.lostOnScore ?? false;
@@ -106,6 +112,7 @@ function judgeSlot(slot: SlotResult, item: CompareResult, context: Context, matc
     ...numbers,
     reasons: (reasons.length ? reasons : ["Tidak ada angka yang berubah"]).slice(0, MAX_REASONS),
     changes: differences.flatMap((d) => d.short ?? []).slice(0, MAX_REASONS),
+    remarks: isBlocked ? [] : [context.explained?.slot === slot.slot ? findCause(slot, context.explained.lines, context.focus) : null, warnMana(slot)].filter((text) => text !== null),
     notes,
     lostOnScore,
   };
@@ -154,7 +161,7 @@ function special(
 ): SlotVerdict {
   const isTooHigh = level > context.level;
   return {
-    slot, replaces, score, notes, durability: 0, dpsChange: null, changes: reasons.slice(0, 1), lostOnScore: false, isOwnScale: true,
+    slot, replaces, score, notes, remarks: [], durability: 0, dpsChange: null, changes: reasons.slice(0, 1), lostOnScore: false, isOwnScale: true,
     verdict: isTooHigh && verdict !== "LEWATI" ? "SIMPAN" : verdict,
     keepUntilLevel: isTooHigh && verdict !== "LEWATI" ? level : null,
     reasons: [...(isTooHigh ? [`Hanya level yang kurang: butuh level ${level}, kamu level ${context.level}`] : []), ...(reasons.length ? reasons : ["Tidak ada angka yang berubah"])].slice(0, MAX_REASONS),

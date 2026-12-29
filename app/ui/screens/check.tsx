@@ -140,6 +140,7 @@ function Result({ verdict, result, slot, setPlace, character, text }: ResultProp
       )}
       {item}
       <ul class="num reasons" data-testid="alasan">{slot.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+      {slot.remarks.map((remark) => <p class="why" key={remark}>{remark}</p>)}
       {slot.notes.length > 0 && <div class="notes small">{slot.notes.map((note) => <p key={note}>{note}</p>)}</div>}
       <div class="row">
         {verdict.slots.filter(canWear).map(({ slot: name }) => (

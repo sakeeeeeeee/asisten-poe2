@@ -29,7 +29,7 @@ type Options = {
 /** In milliseconds: long enough to read a verdict, and for the box to fade away. */
 const [STAYS, FADES] = [6000, 160];
 /** More than the box needs, which is as high as its text. */
-const SIZE = { width: 412, height: 480 };
+const SIZE = { width: 412, height: 660 };
 
 export class QuickBoxes {
   #options: Options;

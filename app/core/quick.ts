@@ -18,7 +18,7 @@ export type QuickBox =
     kind: "verdict"; verdict: Verdict; stamp: string;
     /** null when the score says nothing. */
     gain: string | null; isLoss: boolean;
-    name: string; rarity: string; where: string; reasons: string[];
+    name: string; rarity: string; where: string; reasons: string[]; remarks: string[];
     /** There is more to know, in Cek item. */
     hasNotes: boolean;
     /** offer: pressing Ctrl+C again puts the item on the shelf. there: it is on the shelf already. */
@@ -34,7 +34,7 @@ export function quickBox(answer: CheckAnswer, text: string, shelf: { canOffer: b
     kind: "verdict", verdict: best.verdict, stamp: verdictText(best), gain: hasScore(best) ? percent(best.score) : null, isLoss: best.score < 0,
     name, rarity, where: `${best.slot}, ${best.replaces ? `mengganti ${best.replaces}` : "masih kosong"}`,
     // All of them: the one that goes down is often the last.
-    reasons: best.reasons, hasNotes: best.notes.length > 0,
+    reasons: best.reasons, remarks: best.remarks, hasNotes: best.notes.length > 0,
     // What is worse than the gear in use is not worth a place, and then a second press only shows it again.
     shelf: shelf.isThere ? "there" : shelf.canOffer && best.verdict !== "LEWATI" ? "offer" : null,
   };

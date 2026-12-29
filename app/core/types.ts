@@ -91,6 +91,8 @@ export type SlotResult = {
   unreadOld: string[];
   /** Everything the new item needs and the character lacks, and other gear that lacks something because of it. */
   unmet: Unmet[];
+  /** The most that the character has. It is not in the score. */
+  mana: { before: number; after: number };
   /** PoB's reason why the main skill cannot be used with the item. */
   skillBlocked: string | null;
   /** The weapon set that the main skill uses. */
@@ -144,6 +146,8 @@ export type SlotVerdict = {
   reasons: string[];
   /** The largest changes in a few words, at most three, for the shelf. */
   changes: string[];
+  /** In sentences: which line the change comes from, and what else goes that is not in the score. */
+  remarks: string[];
   /** What the player should know besides the reasons, such as lines that are not in the numbers. */
   notes: string[];
   /** true: there was nothing alike to compare it with, so the score says nothing. */
@@ -153,6 +157,11 @@ export type SlotVerdict = {
   /** true: LEWATI only because of the score, so quality and runes could still save the item. */
   lostOnScore: boolean;
 };
+
+/** The character with one line less on an item. hits: the biggest one of each type that it survives, in the order of CARD_HITS. */
+export type WithoutLine = { text: string; dps: number | null; hits: number[] };
+/** For one slot. old: of the character as it is. now: of the character with the new item. */
+export type Explained = { old: WithoutLine[]; now: WithoutLine[] };
 
 export type ItemVerdict = {
   itemName: string;
