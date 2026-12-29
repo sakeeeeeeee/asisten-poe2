@@ -171,6 +171,7 @@ test("rencana disimpan untuk game, dan semuanya muat di jendela kecil", async ()
   await rencana(page).getByRole("button", { name: "Simpan untuk game (.build)…" }).click();
   await rencana(page).getByText(`Tersimpan: ${tujuan}`).waitFor();
   assert.match(await readFile(tujuan, "utf8"), /Langkah 1: /);
+  assert.match(await rencana(page).innerText(), /tidak perlu dibuka[\s\S]*tekan P[\s\S]*kiri atas[\s\S]*berakhiran “rencana”/);
 });
 
 test("diam tidak menggambar apa pun, dan menggambar seluruh pohon tetap cepat", async () => {

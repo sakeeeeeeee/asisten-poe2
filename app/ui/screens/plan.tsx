@@ -251,7 +251,15 @@ function Steps({ plan, tree, select, change }: { plan: PlanView; tree: NonNullab
         })}>Simpan untuk game (.build)…</button>
         <button class="link" disabled={isBusy} onClick={() => run(() => api.choosePlan(null, points))}>Hapus rencana</button>
       </div>
-      {saved && <p class="small path" role="status">Tersimpan: {saved}</p>}
+      {saved && (
+        <div role="status">
+          <p class="small path">Tersimpan: {saved}</p>
+          <ol class="how">
+            <li>Berkasnya tidak perlu dibuka. Di game, tekan <b>P</b> untuk membuka passive tree.</li>
+            <li>Di kiri atas, pilih build yang namanya berakhiran “rencana”. Jalurnya lalu ditandai di pohon.</li>
+          </ol>
+        </div>
+      )}
       <ErrorText>{error}</ErrorText>
     </section>
   );

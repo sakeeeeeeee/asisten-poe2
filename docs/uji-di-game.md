@@ -44,7 +44,9 @@ Sejak 29 Des 2026 sudah menyala di laptop pemilik, dan namanya ditemukan di log.
 
 ## 4. Rencana build
 
+**Lulus pada 29 Des 2026**: rencananya muncul di passive tree game.
+
 1. Di Naik level, pilih satu arah, lalu klik **Simpan untuk game (.build)…**.
-2. Buka build planner di game dan cari namanya.
+2. Di game, tekan **P**, lalu pilih namanya di kiri atas passive tree.
 
 Hasilnya dicatat di `docs/superpowers/notes/2026-12-29-tahap-13-keputusan.md`, di bagian Belum terbukti.

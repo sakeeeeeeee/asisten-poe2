@@ -117,6 +117,7 @@ test("ekspor: kode ke clipboard, berkas ke tempat yang dipilih, dan tidak ada ya
   await mkdir(planner, { recursive: true });
   await writeFile(join(planner, "monk level 60.build"), "{}");
   await pilihBerkas(jendela, null);
+  assert.match(await teks(page), /Di game, tekan P, lalu pilih namanya di kiri atas/);
   await page.getByRole("button", { name: "Simpan berkas .build…" }).click();
   while ((await ditanya(jendela)).length === 0) await page.waitForTimeout(50);
   assert.equal((await ditanya(jendela))[0].defaultPath, join(planner, "monk level 60 (2).build"));

@@ -130,7 +130,7 @@ function Export({ character: { name, info } }: { character: CharacterView }) {
         Berkas .xml yang bisa dibuka PoB. Di folder Builds milik PoB, berkasnya langsung muncul di daftar build.
       </Out>
       <Out title="Build planner di dalam game" action="Simpan berkas .build…" work={save("game")}>
-        Berisi passive, skill, support, dan gear. Game mencarinya di Documents, My Games, Path of Exile 2, BuildPlanner.
+        Berisi passive, skill, support, dan gear. Game mencarinya di Documents, My Games, Path of Exile 2, BuildPlanner. Di game, tekan P, lalu pilih namanya di kiri atas. Berkasnya tidak perlu dibuka.
       </Out>
     </section>
   );

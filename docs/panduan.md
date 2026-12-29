@@ -131,7 +131,7 @@ Seluruh passive tree, dengan Ascendancy class-mu di tepinya.
 2. Bandingkan arahnya: **Sakit dulu**, **Dua-duanya**, dan **Tahan dulu**. Yang ditampilkan adalah DPS dan ketahananmu di ujungnya, dengan gear, gem, dan level yang sekarang. Arah yang kalah di dua-duanya tidak ditampilkan, jadi kadang hanya ada satu atau dua.
 3. Klik **Pakai arah**. Langkahnya tampil berurutan, langkah berikutnya muncul di Karakterku, dan item dinilai menurut arah itu.
 
-Setiap naik level kamu mendapat satu poin, jadi satu langkah bisa butuh beberapa level. **Baru 1 poin** mencatat satu passive di jalurnya. Kalau kamu mengambil passive lain, atau gear, gem, dan skill-mu berganti, sisa rencananya dihitung ulang untuk arah yang sama. **Simpan untuk game** membuat berkas untuk build planner di dalam game, dengan nomor langkah di setiap passive.
+Setiap naik level kamu mendapat satu poin, jadi satu langkah bisa butuh beberapa level. **Baru 1 poin** mencatat satu passive di jalurnya. Kalau kamu mengambil passive lain, atau gear, gem, dan skill-mu berganti, sisa rencananya dihitung ulang untuk arah yang sama. **Simpan untuk game** membuat berkas untuk build planner di dalam game, dengan nomor langkah di setiap passive. Di game, tekan **P**, lalu pilih namanya di kiri atas passive tree. Berkasnya tidak perlu dibuka.
 
 Yang perlu diingat:
 
