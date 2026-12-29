@@ -73,7 +73,7 @@ Disetujui pemilik di chat pada 29 Des 2026 ("boleh men, lakukan apa yang bisa ka
 Semuanya butuh game terbuka, kecuali yang terakhir. Langkahnya di `docs/uji-di-game.md`.
 
 - Filter loot dimuat game tanpa ditolak.
-- Putusan kilat di atas game, dan Catat otomatis selama game berjalan.
+- Catat otomatis selama game berjalan. Putusan kilat di atas game sudah terbukti pada 29 Des 2026.
 - Passive tree saat game terbuka, dan berkas `.build` di build planner game.
 - Seberapa dekat "boss biasa" PoB dengan boss di campaign.
 - Gear, support, dan level gem yang dicatat di aplikasi dibanding impor baru, Ice Strike level 6, dan pembelian pertama di level 25.

@@ -4,6 +4,8 @@ Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi 
 
 ## 1. Putusan kilat
 
+**Lulus pada 29 Des 2026** untuk versi Steam di Windowed Fullscreen 1920 × 1080: kotaknya muncul, dan Ctrl+C kedua menyimpan ke Rak. Langkahnya tetap berguna untuk laptop lain.
+
 1. Di aplikasi, buka Cek item, gulir ke bawah, dan centang **Tampilkan putusan di atas game setelah Ctrl+C**.
 2. Masuk ke game. Pastikan modenya **Windowed Fullscreen** (Options, Display).
 3. Tekan **Ctrl+C** di atas satu item. Kotak putusan harus langsung muncul, dan hilang setelah enam detik. Untuk senjata jenis lain kotaknya menulis "Menghitung…" dulu, satu sampai dua detik.

@@ -33,7 +33,7 @@ Pemilik diberi tahu bahwa "satu Ctrl+C, satu kali baca" adalah tafsiran kita, bu
 
 ## Belum terbukti
 
-- **Di atas game sungguhan.** Judul jendela game diambil dari petunjuk [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), alat lain untuk PoE2, dan belum dilihat langsung di laptop ini.
+- ~~Di atas game sungguhan.~~ **Terbukti pada 29 Des 2026** oleh pemilik dengan versi Steam, Windowed Fullscreen 1920 × 1080: kotaknya muncul setelah Ctrl+C, dan isi Rak bertambah satu setelah Ctrl+C kedua. Judul jendela game diambil dari petunjuk [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2), alat lain untuk PoE2.
 - Apakah permainan terasa terganggu selama kotaknya tampil.
 - Dua layar, dan layar dengan skala yang berbeda.
 - Yang dari tahap sebelumnya: passive tree dan berkas `.build` di game, gear, support, dan level gem yang dicatat di aplikasi dibanding impor baru, Ice Strike level 6, dan pembelian pertama di level 25.
