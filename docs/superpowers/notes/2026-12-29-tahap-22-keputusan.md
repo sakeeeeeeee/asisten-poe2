@@ -16,7 +16,4 @@ Pemilik bertanya apakah item yang ia pasang di game langsung tercatat lewat Cata
 - Item yang dicatat jadi gear di slotnya, keluar dari Rak, dan semuanya kembali kalau dibatalkan.
 - Tombolnya hilang begitu program lain di depan, dan kembali saat game di depan lagi.
 - Jawaban item lama yang terlambat tidak pernah memberi slotnya ke item baru.
-
-## Belum terbukti
-
-- Di game sungguhan: apakah game ikut bereaksi terhadap Ctrl+Shift+C.
+- Pemilik mencobanya di game pada 30 Des 2026 dan puas. Di data aplikasinya, gear yang ia pasang tercatat semenit setelah versi ini dibuka.

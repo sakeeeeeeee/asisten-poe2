@@ -20,6 +20,8 @@ Yang belum bisa dibuktikan tanpa game terbuka. Butuh sekitar 10 menit. Aplikasi 
 
 ## Ctrl+Shift+C untuk gear yang dipasang
 
+**Lulus pada 30 Des 2026.** Langkahnya tetap berguna untuk laptop lain.
+
 1. Tekan Ctrl+C di atas item yang putusannya bukan LEWATI, lalu pasang item itu.
 2. Tekan **Ctrl+Shift+C**. Kotaknya harus menulis "Tercatat dipakai di …", dan game tidak boleh ikut melakukan sesuatu.
 3. Tekan sekali lagi selama kotaknya tampil. Kotaknya harus menulis "Dibatalkan".

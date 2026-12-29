@@ -56,7 +56,7 @@ Aplikasi Windows yang membantu pemain Path of Exile 2 memilih upgrade. Angkanya 
 - **Tahap 19 (Mesin waktu) sudah dibuat** di branch `tahap-19-mesin-waktu`: karakter di level-level berikutnya dengan gear yang sekarang, di Naik level. Angkanya sama dengan karakter yang sungguh diubah ke level itu; belum dibandingkan dengan game.
 - **Tahap 20 (Kartu karakter) sudah dibuat** di branch `tahap-20-kartu-karakter`: gambar karakter untuk dipamerkan, dengan sumbangan tiap gear dan sepuluh lukisan Jepang yang domain publik. Pemilik sudah menempelnya di Discord dan muncul utuh. Terbit bersama Tahap 18 dan 19 sebagai pra-rilis 0.21.0.
 - **Tahap 21 (Kenapa putusannya begitu) sudah dibuat** di branch `tahap-21-kenapa`, setelah pemilik bingung kenapa mask putih mendapat PAKAI: satu baris efek yang paling menyebabkan perubahannya, dan peringatan mana. Pemilik sudah mencobanya di game.
-- **Tahap 22 (Sudah kupakai dari dalam game) sudah dibuat** di branch `tahap-22-sudah-kupakai`, atas permintaan pemilik: Ctrl+Shift+C mencatat item yang baru dicek sebagai gear yang dipakai. Belum dicoba di game sungguhan.
+- **Tahap 22 (Sudah kupakai dari dalam game) sudah dibuat** di branch `tahap-22-sudah-kupakai`, atas permintaan pemilik: Ctrl+Shift+C mencatat item yang baru dicek sebagai gear yang dipakai. Pemilik sudah mencobanya di game pada 30 Des 2026.
 
 ## Kalau folder ini belum punya riwayat Git
 
