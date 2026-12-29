@@ -272,7 +272,8 @@ Di bagian bawah Resource, **Simpan filter…** membuat berkas yang mewarnai item
 | Kecil dan redup | Tidak cocok untukmu. Tetap bisa diambil |
 
 1. Simpan berkasnya di folder yang diusulkan.
-2. Di game, tekan Esc, buka **Options**, cari **Item Filter**, lalu pilih berkas itu.
+2. Berkasnya tidak perlu dibuka. Kalau Windows bertanya mau membukanya dengan apa, tutup saja: hanya game yang membacanya.
+3. Di game, tekan Esc, buka **Options**, tab **Game**. Di **Item Filter**, klik panah melingkar untuk memuat ulang daftarnya, pilih berkas itu, lalu klik **Save**.
 
 - **Tidak ada yang disembunyikan**, jadi tebakan yang salah tidak membuatmu kehilangan item.
 - **"Bisa dipakai"** dilihat dari jenis senjatamu, termasuk weapon set kedua, dan jenis armour yang attribute-nya kamu penuhi.

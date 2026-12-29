@@ -36,8 +36,10 @@ Sejak 29 Des 2026 sudah menyala di laptop pemilik, dan namanya ditemukan di log.
 
 ## 3. Filter loot
 
+**Lulus pada 29 Des 2026**: game mencatat filternya sebagai berhasil dimuat. Langkahnya tetap berguna untuk laptop lain.
+
 1. Buka Resource, gulir ke bawah, dan klik **Simpan filter…**. Simpan di folder yang diusulkan.
-2. Di game: Esc, Options, lalu cari **Item Filter**. Pilih berkas "Asisten PoE2 …".
+2. Di game: Esc, Options, tab Game. Di **Item Filter**, klik panah melingkar, pilih berkas "Asisten PoE2 …", lalu klik Save. Berkasnya sendiri tidak perlu dibuka.
 3. Kalau game menolaknya, catat nomor baris yang disebutnya, lalu pilih kembali filter yang lama. Item yang jatuh tidak terpengaruh.
 
 ## 4. Rencana build

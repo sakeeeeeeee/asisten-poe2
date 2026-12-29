@@ -32,7 +32,12 @@ test("filter loot disimpan di folder game, tanpa menimpa yang sudah ada", async 
   assert.match(isi, /Class == "Quarterstaves"/);
   assert.match(isi, /BaseType "Uncut Skill Gem"\r\n\tGemLevel >= \d+/);
   assert.doesNotMatch(isi, /^Hide/m);
-  assert.match(await bagian.innerText(), /cari Item Filter/);
+  // Windows asks with which program to open it, when the player clicks on the file.
+  const petunjuk = await bagian.getByRole("listitem").allInnerTexts();
+  assert.equal(petunjuk.length, 3);
+  assert.match(petunjuk[0], /tidak perlu dibuka.*Options.*Game/);
+  assert.match(petunjuk[1], /Item Filter.*panah melingkar/);
+  assert.match(petunjuk[2], /None.*Asisten PoE2 monk level 60.*Save/);
 
   await writeFile(pertama.defaultPath, "punya pemain");
   const kedua = await simpan();

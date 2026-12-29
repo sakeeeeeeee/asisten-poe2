@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## Belum dirilis
+
+### Berubah
+
+- Petunjuk memasang filter loot lebih jelas: berkasnya tidak perlu dibuka, dan tombol mana yang diklik di game.
+
 ## 0.22.0 (29 Des 2026)
 
 ### Baru

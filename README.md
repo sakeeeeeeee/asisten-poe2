@@ -43,7 +43,7 @@ PoB tidak wajib dipasang: mesin hitungnya sudah ada di dalam aplikasi. Karakter 
 
 Aplikasinya belum ditandatangani, jadi Windows bisa menampilkan "Windows protected your PC" saat pertama dibuka. Kalau mau lanjut, klik **More info**, lalu **Run anyway**. Kalau antivirus menahannya, jangan matikan pengamannya: laporkan saja.
 
-**Versi ini pra-rilis.** Hitungannya sudah dicocokkan dengan PoB, dan Putusan kilat sudah jalan di atas game, tapi Catat otomatis, filter loot, berkas `.build`, dan urutan di Susun ulang belum dicoba di dalam game sungguhan. Yang masih harus dicoba ada di [docs/uji-di-game.md](docs/uji-di-game.md).
+**Versi ini pra-rilis.** Hitungannya sudah dicocokkan dengan PoB, Putusan kilat sudah jalan di atas game, dan filter loot-nya diterima game. Tapi Catat otomatis, berkas `.build`, dan urutan di Susun ulang belum dicoba di dalam game sungguhan. Yang masih harus dicoba ada di [docs/uji-di-game.md](docs/uji-di-game.md).
 
 Ada yang tidak jalan? Klik **Periksa aplikasi**, lalu **Salin laporan**, dan tempel isinya di [laporan masalah](https://github.com/sakeeeeeeee/asisten-poe2/issues/new/choose).
 

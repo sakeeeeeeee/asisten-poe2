@@ -25,8 +25,9 @@ export function LootFilter({ character: { info } }: { character: CharacterView }
         <div role="status">
           <p class="small path">Tersimpan: {saved}</p>
           <ol class="how">
-            <li>Di game, tekan Esc, buka <b>Options</b>, lalu cari <b>Item Filter</b>.</li>
-            <li>Pilih berkas itu di daftarnya. Kalau belum muncul, muat ulang daftarnya.</li>
+            <li>Berkasnya tidak perlu dibuka, karena hanya game yang membacanya. Di game, tekan Esc, lalu buka <b>Options</b>, tab <b>Game</b>.</li>
+            <li>Di <b>Item Filter</b>, klik tombol panah melingkar untuk memuat ulang daftarnya.</li>
+            <li>Klik <b>None</b> atau nama filter lamamu, pilih <b>{saved.split(/[\\/]/).at(-1)!.replace(/\.filter$/, "")}</b>, lalu klik <b>Save</b>.</li>
           </ol>
         </div>
       )}

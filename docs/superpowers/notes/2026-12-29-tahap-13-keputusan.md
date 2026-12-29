@@ -72,7 +72,7 @@ Disetujui pemilik di chat pada 29 Des 2026 ("boleh men, lakukan apa yang bisa ka
 
 Semuanya butuh game terbuka, kecuali yang terakhir. Langkahnya di `docs/uji-di-game.md`.
 
-- Filter loot dimuat game tanpa ditolak.
+- ~~Filter loot dimuat game tanpa ditolak.~~ **Terbukti pada 29 Des 2026**: `item_filter_loaded_successfully` di pengaturan game berisi filter dari aplikasi ini. Pemilik sempat mengklik berkasnya di Windows dan bingung karena ditanya mau dibuka dengan apa, jadi petunjuknya diperjelas.
 - Catat otomatis selama game berjalan. Putusan kilat di atas game sudah terbukti pada 29 Des 2026.
 - Passive tree saat game terbuka, dan berkas `.build` di build planner game.
 - Seberapa dekat "boss biasa" PoB dengan boss di campaign.
